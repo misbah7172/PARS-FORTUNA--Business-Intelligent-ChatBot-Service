@@ -45,11 +45,17 @@ export function SupportView({
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isFirstLoad = useRef(true);
+  const wsRef = useRef<WebSocket | null>(null);
+  const activeThreadIdRef = useRef(selectedThreadId);
 
-  // 1. Load threads & set up real-time live poll
+  useEffect(() => {
+    activeThreadIdRef.current = selectedThreadId;
+  }, [selectedThreadId]);
+
+  // 1. Load threads & set up real-time live WebSocket
   const loadThreads = async (silent = false) => {
     try {
-      if (!silent) setLoading(true);
+      if (!silent && isFirstLoad.current) setLoading(true);
       const data = await listSupportThreads(activeTenant.id);
       setThreads(data);
       if (data.length > 0 && !selectedThreadId) {
@@ -59,18 +65,63 @@ export function SupportView({
       console.error("Failed to load threads:", err);
     } finally {
       if (!silent) setLoading(false);
+      isFirstLoad.current = false;
     }
   };
 
   useEffect(() => {
     loadThreads();
+
+    // Global WS for thread updates
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const host = window.location.hostname || "127.0.0.1";
+    const wsUrl = `${protocol}//${host}:8000/api/v1/support/ws/global`;
+    let ws: WebSocket | null = null;
+    let reconnectTimeout: any = null;
+
+    const connectGlobalWs = () => {
+      try {
+        ws = new WebSocket(wsUrl);
+        ws.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            if (data.type === "thread_created" && data.thread && data.thread.tenantId === activeTenant.id) {
+              setThreads((prev) => [data.thread, ...prev.filter((t) => t.id !== data.thread.id)]);
+            } else if (data.type === "thread_updated") {
+              setThreads((prev) =>
+                prev.map((t) =>
+                  t.id === data.thread_id
+                    ? { ...t, lastMessage: data.last_message, updatedAt: data.updated_at }
+                    : t
+                )
+              );
+            }
+          } catch (e) {
+            console.debug("WS parse error:", e);
+          }
+        };
+        ws.onclose = () => {
+          reconnectTimeout = setTimeout(connectGlobalWs, 3000);
+        };
+      } catch (e) {
+        console.debug("Global WS error:", e);
+      }
+    };
+
+    connectGlobalWs();
+
     const interval = setInterval(() => {
       loadThreads(true);
-    }, 2500);
-    return () => clearInterval(interval);
+    }, 5000);
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(reconnectTimeout);
+      if (ws) ws.close();
+    };
   }, [activeTenant.id]);
 
-  // 2. Load messages for selected thread & real-time poll
+  // 2. Load messages for selected thread & WebSocket connection
   const loadMessages = async (threadId: string, silent = false) => {
     try {
       if (!silent) setMsgsLoading(true);
@@ -84,15 +135,60 @@ export function SupportView({
   };
 
   useEffect(() => {
-    if (selectedThreadId) {
-      loadMessages(selectedThreadId);
-      const interval = setInterval(() => {
-        loadMessages(selectedThreadId, true);
-      }, 2000);
-      return () => clearInterval(interval);
-    } else {
+    if (!selectedThreadId) {
       setMessages([]);
+      return;
     }
+
+    loadMessages(selectedThreadId);
+
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const host = window.location.hostname || "127.0.0.1";
+    const wsUrl = `${protocol}//${host}:8000/api/v1/support/ws/threads/${selectedThreadId}`;
+    let ws: WebSocket | null = null;
+    let reconnectTimeout: any = null;
+
+    const connectThreadWs = () => {
+      try {
+        ws = new WebSocket(wsUrl);
+        wsRef.current = ws;
+
+        ws.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            if (data.type === "new_message" && data.message) {
+              setMessages((prev) => {
+                if (prev.some((m) => m.id === data.message.id)) return prev;
+                return [...prev, data.message];
+              });
+            }
+          } catch (e) {
+            console.debug("Thread WS message error:", e);
+          }
+        };
+
+        ws.onclose = () => {
+          if (activeThreadIdRef.current === selectedThreadId) {
+            reconnectTimeout = setTimeout(connectThreadWs, 3000);
+          }
+        };
+      } catch (e) {
+        console.debug("Thread WS connection error:", e);
+      }
+    };
+
+    connectThreadWs();
+
+    const interval = setInterval(() => {
+      loadMessages(selectedThreadId, true);
+    }, 4000);
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(reconnectTimeout);
+      if (ws) ws.close();
+      wsRef.current = null;
+    };
   }, [selectedThreadId]);
 
   useEffect(() => {
@@ -107,8 +203,9 @@ export function SupportView({
     setSending(true);
 
     // Optimistic message append
+    const tempId = crypto.randomUUID();
     const optimisticMsg: SupportMessage = {
-      id: crypto.randomUUID(),
+      id: tempId,
       threadId: selectedThreadId,
       senderType: "client",
       senderName: activeTenant.name,
@@ -117,16 +214,34 @@ export function SupportView({
     };
     setMessages((prev) => [...prev, optimisticMsg]);
 
+    // Send via WebSocket if open, else fallback to HTTP API
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      try {
+        wsRef.current.send(
+          JSON.stringify({
+            sender_type: "client",
+            sender_name: activeTenant.name,
+            content: text,
+          })
+        );
+        setSending(false);
+        return;
+      } catch (e) {
+        console.warn("WS send failed, fallback to HTTP:", e);
+      }
+    }
+
     try {
-      await sendSupportMessage(selectedThreadId, {
+      const created = await sendSupportMessage(selectedThreadId, {
         sender_type: "client",
         sender_name: activeTenant.name,
         content: text,
       });
-      await loadMessages(selectedThreadId, true);
-      await loadThreads(true);
+      setMessages((prev) =>
+        prev.map((m) => (m.id === tempId ? (created as SupportMessage) : m))
+      );
     } catch (err) {
-      console.error("Failed to send message:", err);
+      console.error("Failed to send message via HTTP:", err);
     } finally {
       setSending(false);
     }

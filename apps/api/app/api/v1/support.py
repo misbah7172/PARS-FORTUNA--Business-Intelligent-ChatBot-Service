@@ -1,18 +1,78 @@
-"""Support and communications router — client portal inquiries and admin live desk."""
+"""Support and communications router — client portal inquiries and admin live desk with WebSocket support."""
 
 import uuid
+import logging
+from collections import defaultdict
 from datetime import datetime
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.database import get_db
+from app.database import get_db, async_session
 from app.domain.models import SupportThread, SupportMessage, Tenant
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/support", tags=["Support & Communications"])
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# WebSocket Connection Manager
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+class SupportWSManager:
+    def __init__(self):
+        self.thread_connections: dict[str, set[WebSocket]] = defaultdict(set)
+        self.global_connections: set[WebSocket] = set()
+
+    async def connect_thread(self, websocket: WebSocket, thread_id: str):
+        await websocket.accept()
+        self.thread_connections[thread_id].add(websocket)
+        logger.info(f"WebSocket connected to thread {thread_id}. Total: {len(self.thread_connections[thread_id])}")
+
+    def disconnect_thread(self, websocket: WebSocket, thread_id: str):
+        if thread_id in self.thread_connections:
+            self.thread_connections[thread_id].discard(websocket)
+            if not self.thread_connections[thread_id]:
+                del self.thread_connections[thread_id]
+        logger.info(f"WebSocket disconnected from thread {thread_id}")
+
+    async def connect_global(self, websocket: WebSocket):
+        await websocket.accept()
+        self.global_connections.add(websocket)
+        logger.info(f"WebSocket connected to global support stream. Total: {len(self.global_connections)}")
+
+    def disconnect_global(self, websocket: WebSocket):
+        self.global_connections.discard(websocket)
+        logger.info("WebSocket disconnected from global support stream")
+
+    async def broadcast_thread(self, thread_id: str, message: dict):
+        if thread_id in self.thread_connections:
+            dead = set()
+            for ws in list(self.thread_connections[thread_id]):
+                try:
+                    await ws.send_json(message)
+                except Exception as e:
+                    logger.debug(f"Failed to send to thread socket: {e}")
+                    dead.add(ws)
+            for ws in dead:
+                self.thread_connections[thread_id].discard(ws)
+
+    async def broadcast_global(self, message: dict):
+        dead = set()
+        for ws in list(self.global_connections):
+            try:
+                await ws.send_json(message)
+            except Exception as e:
+                logger.debug(f"Failed to send to global socket: {e}")
+                dead.add(ws)
+        for ws in dead:
+            self.global_connections.discard(ws)
+
+
+ws_manager = SupportWSManager()
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -135,7 +195,7 @@ async def create_support_thread(
     await db.commit()
     await db.refresh(thread)
 
-    return SupportThreadResponse(
+    resp = SupportThreadResponse(
         id=str(thread.id),
         tenantId=str(thread.tenant_id),
         tenantName=tenant.name,
@@ -148,6 +208,14 @@ async def create_support_thread(
         messageCount=1,
         lastMessage=payload.initial_message,
     )
+
+    # Broadcast thread creation event globally
+    await ws_manager.broadcast_global({
+        "type": "thread_created",
+        "thread": resp.model_dump(),
+    })
+
+    return resp
 
 
 @router.get("/threads/{thread_id}/messages", response_model=List[SupportMessageResponse])
@@ -203,7 +271,7 @@ async def post_thread_message(
     await db.commit()
     await db.refresh(msg)
 
-    return SupportMessageResponse(
+    resp = SupportMessageResponse(
         id=str(msg.id),
         threadId=str(msg.thread_id),
         senderType=msg.sender_type,
@@ -211,6 +279,20 @@ async def post_thread_message(
         content=msg.content,
         createdAt=msg.created_at.isoformat(),
     )
+
+    # Broadcast message via WebSocket
+    await ws_manager.broadcast_thread(str(thread_id), {
+        "type": "new_message",
+        "message": resp.model_dump(),
+    })
+    await ws_manager.broadcast_global({
+        "type": "thread_updated",
+        "thread_id": str(thread_id),
+        "last_message": payload.content,
+        "updated_at": resp.createdAt,
+    })
+
+    return resp
 
 
 @router.patch("/threads/{thread_id}/status", response_model=SupportThreadResponse)
@@ -236,7 +318,7 @@ async def update_thread_status(
     await db.refresh(thread)
 
     last_msg = thread.messages[-1].content if thread.messages else None
-    return SupportThreadResponse(
+    resp = SupportThreadResponse(
         id=str(thread.id),
         tenantId=str(thread.tenant_id),
         tenantName=thread.tenant.name if thread.tenant else None,
@@ -249,3 +331,87 @@ async def update_thread_status(
         messageCount=len(thread.messages),
         lastMessage=last_msg,
     )
+
+    await ws_manager.broadcast_global({
+        "type": "thread_status_changed",
+        "thread_id": str(thread_id),
+        "status": payload.status,
+    })
+
+    return resp
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# WebSocket Endpoints
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+@router.websocket("/ws/threads/{thread_id}")
+async def websocket_thread_chat(websocket: WebSocket, thread_id: str):
+    """Real-time bi-directional chat socket for a support inquiry thread."""
+    await ws_manager.connect_thread(websocket, thread_id)
+    try:
+        while True:
+            data = await websocket.receive_json()
+            sender_type = data.get("sender_type", "client")
+            sender_name = data.get("sender_name", "User")
+            content = data.get("content", "").strip()
+
+            if content:
+                async with async_session() as db:
+                    t_uuid = uuid.UUID(thread_id)
+                    msg = SupportMessage(
+                        thread_id=t_uuid,
+                        sender_type=sender_type,
+                        sender_name=sender_name,
+                        content=content,
+                    )
+                    db.add(msg)
+
+                    thread_res = await db.execute(select(SupportThread).where(SupportThread.id == t_uuid))
+                    thread = thread_res.scalar_one_or_none()
+                    if thread:
+                        thread.updated_at = datetime.utcnow()
+                        if sender_type == "client" and thread.status == "resolved":
+                            thread.status = "open"
+
+                    await db.commit()
+                    await db.refresh(msg)
+
+                    msg_resp = {
+                        "type": "new_message",
+                        "message": {
+                            "id": str(msg.id),
+                            "threadId": str(msg.thread_id),
+                            "senderType": msg.sender_type,
+                            "senderName": msg.sender_name,
+                            "content": msg.content,
+                            "createdAt": msg.created_at.isoformat(),
+                        }
+                    }
+                    await ws_manager.broadcast_thread(thread_id, msg_resp)
+                    await ws_manager.broadcast_global({
+                        "type": "thread_updated",
+                        "thread_id": thread_id,
+                        "last_message": content,
+                        "updated_at": msg.created_at.isoformat(),
+                    })
+    except WebSocketDisconnect:
+        ws_manager.disconnect_thread(websocket, thread_id)
+    except Exception as e:
+        logger.error(f"WebSocket error in thread {thread_id}: {e}")
+        ws_manager.disconnect_thread(websocket, thread_id)
+
+
+@router.websocket("/ws/global")
+async def websocket_global_inquiries(websocket: WebSocket):
+    """Global WebSocket feed for real-time thread creation and inquiry updates."""
+    await ws_manager.connect_global(websocket)
+    try:
+        while True:
+            # Heartbeat ping/pong
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        ws_manager.disconnect_global(websocket)
+    except Exception as e:
+        logger.debug(f"Global websocket closed: {e}")
+        ws_manager.disconnect_global(websocket)
