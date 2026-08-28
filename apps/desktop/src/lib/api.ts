@@ -328,3 +328,244 @@ export async function createMessage(
   });
 }
 
+// ── Chat (Phase G — SSE Streaming) ──
+
+export interface ChatResponse {
+  messageId: string;
+  content: string;
+  model: string;
+  provider: string;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  citations: { id: string; documentName: string; chunkIndex: number; score: number }[];
+  chunksUsed: number;
+}
+
+export async function sendChatMessage(
+  conversationId: string,
+  message: string,
+): Promise<ChatResponse> {
+  return apiFetch<ChatResponse>("/chat", {
+    method: "POST",
+    body: JSON.stringify({ conversationId, message, stream: false }),
+  });
+}
+
+export async function streamChatMessage(
+  conversationId: string,
+  message: string,
+  onToken: (delta: string) => void,
+  onDone: (data: ChatResponse) => void,
+  onError?: (error: Error) => void,
+): Promise<void> {
+  const url = `${API_BASE}/chat`;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversationId, message, stream: true }),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Chat stream failed: ${res.status}`);
+    }
+
+    const reader = res.body?.getReader();
+    if (!reader) throw new Error("No response body");
+
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+
+      for (const line of lines) {
+        if (line.startsWith("event: ")) {
+          const eventType = line.slice(7).trim();
+          continue;
+        }
+        if (line.startsWith("data: ")) {
+          const data = JSON.parse(line.slice(6));
+          if (data.delta !== undefined) {
+            onToken(data.delta);
+          }
+          if (data.messageId !== undefined) {
+            onDone(data as ChatResponse);
+          }
+        }
+      }
+    }
+  } catch (err) {
+    if (onError) onError(err as Error);
+    else throw err;
+  }
+}
+
+// ── Retrieval (Phase F) ──
+
+export interface SearchResult {
+  query: string;
+  strategy: string;
+  context: string;
+  chunks: {
+    chunkId: string;
+    documentId: string;
+    knowledgeBaseId: string;
+    content: string;
+    score: number;
+    chunkIndex: number;
+    tokenCount: number;
+    documentName: string;
+    source: string;
+  }[];
+  citations: { id: string; documentName: string; chunkIndex: number; score: number }[];
+  totalTokens: number;
+  chunksUsed: number;
+  chunksDropped: number;
+}
+
+export async function searchKnowledgeBases(
+  query: string,
+  knowledgeBaseIds: string[],
+  strategy: string = "hybrid",
+  topK: number = 10,
+): Promise<SearchResult> {
+  return apiFetch<SearchResult>("/retrieval/search", {
+    method: "POST",
+    body: JSON.stringify({
+      query,
+      knowledge_base_ids: knowledgeBaseIds,
+      strategy,
+      top_k: topK,
+    }),
+  });
+}
+
+// ── Embeddings (Phase E) ──
+
+export interface ModelInfo {
+  provider: string;
+  model: string;
+  dimension: number;
+}
+
+export async function getEmbeddingModelInfo(): Promise<ModelInfo> {
+  return apiFetch<ModelInfo>("/embeddings/model");
+}
+
+export async function embedDocument(documentId: string): Promise<any> {
+  return apiFetch<any>(`/embeddings/documents/${documentId}/embed`, {
+    method: "POST",
+  });
+}
+
+// ── Cache (Phase H) ──
+
+export interface CacheStats {
+  exact: { level: string; hits: number; misses: number; hitRate: number };
+  semantic: { level: string; hits: number; misses: number; hitRate: number; threshold: number };
+}
+
+export async function getCacheStats(): Promise<CacheStats> {
+  return apiFetch<CacheStats>("/cache/stats");
+}
+
+export async function invalidateCache(
+  chatbotId: string,
+  configVersion: number = 1,
+): Promise<any> {
+  return apiFetch<any>(
+    `/cache/invalidate?chatbot_id=${chatbotId}&config_version=${configVersion}`,
+    { method: "POST" },
+  );
+}
+
+export async function warmupCache(): Promise<any> {
+  return apiFetch<any>("/cache/warmup", { method: "POST" });
+}
+
+// ── Evaluations (Phase I) ──
+
+export interface EvalDataset {
+  id: string;
+  name: string;
+  description: string;
+  questionCount: number;
+  createdAt: string;
+}
+
+export interface EvalRun {
+  id: string;
+  datasetId: string;
+  chatbotId: string;
+  configVersion: number;
+  status: string;
+  metrics: any;
+  createdAt: string;
+  completedAt?: string;
+}
+
+export async function listEvalDatasets(): Promise<EvalDataset[]> {
+  return apiFetch<EvalDataset[]>("/evaluations/datasets");
+}
+
+export async function createEvalDataset(
+  name: string,
+  description: string,
+  questions: { question: string; expectedAnswer: string; expectedChunkIds: string[] }[],
+): Promise<EvalDataset> {
+  return apiFetch<EvalDataset>("/evaluations/datasets", {
+    method: "POST",
+    body: JSON.stringify({ name, description, questions }),
+  });
+}
+
+export async function deleteEvalDataset(id: string): Promise<void> {
+  return apiFetch<void>(`/evaluations/datasets/${id}`, { method: "DELETE" });
+}
+
+export async function listEvalRuns(chatbotId?: string): Promise<EvalRun[]> {
+  const url = chatbotId
+    ? `/evaluations/runs?chatbot_id=${chatbotId}`
+    : "/evaluations/runs";
+  return apiFetch<EvalRun[]>(url);
+}
+
+export async function createEvalRun(
+  datasetId: string,
+  chatbotId: string,
+  configVersion: number = 1,
+): Promise<EvalRun> {
+  return apiFetch<EvalRun>("/evaluations/runs", {
+    method: "POST",
+    body: JSON.stringify({ datasetId, chatbotId, configVersion }),
+  });
+}
+
+export async function getEvalRun(runId: string): Promise<EvalRun> {
+  return apiFetch<EvalRun>(`/evaluations/runs/${runId}`);
+}
+
+export async function compareEvalRuns(runIds: string[]): Promise<{ runs: EvalRun[] }> {
+  return apiFetch<{ runs: EvalRun[] }>("/evaluations/compare", {
+    method: "POST",
+    body: JSON.stringify({ runIds }),
+  });
+}
+
+export async function getMetricsInfo(): Promise<any> {
+  return apiFetch<any>("/evaluations/metrics/info");
+}
+
+// ── Seed ──
+
+export async function seedDatabase(): Promise<any> {
+  return apiFetch<any>("/seed", { method: "POST" });
+}
+
