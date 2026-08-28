@@ -59,11 +59,11 @@ export function IngestionTracker({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4 animate-fade-in">
-      <div className="w-full max-w-lg rounded-2xl border border-[#27272a] bg-[#121215] p-6 shadow-2xl space-y-6 animate-scale-in">
-        <div className="flex items-center justify-between pb-3 border-b border-[#27272a]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-in font-['Google_Sans',sans-serif]">
+      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#090a0f] p-6 shadow-2xl space-y-6 animate-scale-in">
+        <div className="flex items-center justify-between pb-3 border-b border-white/10 font-mono">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-600/10 border border-blue-500/20 text-blue-400 flex items-center justify-center font-bold">
+            <div className="w-8 h-8 rounded-lg bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center font-bold shadow-[0_0_10px_rgba(204,255,0,0.15)]">
               <Layers size={16} />
             </div>
             <div>
@@ -73,14 +73,14 @@ export function IngestionTracker({
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-[#12141c] transition-colors cursor-pointer"
           >
             <X size={16} />
           </button>
         </div>
 
         {/* Pipeline Steps */}
-        <div className="space-y-4 text-xs">
+        <div className="space-y-4 text-xs font-mono">
           {stages.map((st, i) => {
             const Icon = st.icon;
             const isCompleted = st.status === "completed";
@@ -91,7 +91,7 @@ export function IngestionTracker({
                   <div
                     className={cn(
                       "absolute left-4 top-8 w-0.5 h-10 -ml-px",
-                      isCompleted ? "bg-blue-500/60" : "bg-zinc-800"
+                      isCompleted ? "bg-[#ccff00]/60" : "bg-white/10"
                     )}
                   />
                 )}
@@ -99,14 +99,14 @@ export function IngestionTracker({
                   className={cn(
                     "w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all z-10",
                     isCompleted
-                      ? "bg-blue-600 text-white shadow-xs shadow-blue-500/30"
+                      ? "bg-[#ccff00] text-[#050608] shadow-[0_0_10px_rgba(204,255,0,0.3)] font-bold"
                       : isProcessing
-                      ? "bg-blue-500/20 text-blue-400 border border-blue-500/40 animate-pulse"
-                      : "bg-zinc-900 text-zinc-600 border border-zinc-800"
+                      ? "bg-[#ccff00]/20 text-[#ccff00] border border-[#ccff00]/40 animate-pulse"
+                      : "bg-[#050608] text-zinc-600 border border-white/10"
                   )}
                 >
                   {isProcessing ? (
-                    <Loader2 size={14} className="animate-spin" />
+                    <Loader2 size={14} className="animate-spin text-[#ccff00]" />
                   ) : (
                     <Icon size={14} />
                   )}
@@ -114,7 +114,7 @@ export function IngestionTracker({
 
                 <div className="flex-1 min-w-0 pt-0.5">
                   <div className="flex items-center justify-between">
-                    <span className={cn("font-bold text-xs", isCompleted ? "text-white" : isProcessing ? "text-blue-400" : "text-zinc-500")}>
+                    <span className={cn("font-bold text-xs", isCompleted ? "text-white" : isProcessing ? "text-[#ccff00]" : "text-zinc-500")}>
                       {st.name}
                     </span>
                     <span className="text-[10px] font-mono capitalize text-zinc-400">
@@ -128,11 +128,11 @@ export function IngestionTracker({
           })}
         </div>
 
-        <div className="pt-2 border-t border-[#27272a] flex items-center justify-between text-xs text-zinc-400">
-          <span>Status: <strong className="text-blue-400 uppercase font-mono">{document.status}</strong></span>
+        <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs text-zinc-400 font-mono">
+          <span>Status: <strong className="text-[#ccff00] uppercase">{document.status}</strong></span>
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-semibold cursor-pointer transition-colors"
+            className="px-4 py-2 rounded-lg bg-[#050608] hover:bg-[#12141c] border border-white/10 text-white font-semibold cursor-pointer transition-colors"
           >
             Close Telemetry
           </button>

@@ -10,7 +10,10 @@ import {
   Code2,
   Terminal,
   ShieldCheck,
-  Cpu,
+  Zap,
+  Globe,
+  ArrowUpRight,
+  Boxes,
 } from "lucide-react";
 
 export function CredentialsView({
@@ -20,8 +23,8 @@ export function CredentialsView({
   activeTenant: BusinessClient;
   chatbots: Chatbot[];
 }) {
-  const [showKey, setShowKey] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [showKey, setShowKey] = useState(false);
   const [activeLang, setActiveLang] = useState<"js" | "react" | "python" | "curl">("js");
 
   const assignedBot = chatbots[0];
@@ -33,119 +36,71 @@ export function CredentialsView({
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
-  const jsSnippet = `const API_BASE = "${baseUrl}";
-const CHATBOT_ID = "${assignedBot?.id || "<YOUR_CHATBOT_ID>"}";
-const API_KEY = "${activeTenant.apiKey}";
+  const jsSnippet = `import { ParsFortunaClient } from "@pars-fortuna/sdk";
 
-// 1. Create a user chat session
-async function startSession() {
-  const res = await fetch(\`\${API_BASE}/conversations\`, {
-    method: "POST",
-    headers: {
-      "Authorization": \`Bearer \${API_KEY}\`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({ chatbot_id: CHATBOT_ID, title: "Website Visitor" })
-  });
-  const data = await res.json();
-  return data.id; // conversationId
-}
+// Initialize the client with your isolated tenant credentials
+const client = new ParsFortunaClient({
+  apiKey: "${activeTenant.apiKey}",
+  tenantId: "${activeTenant.id}",
+});
 
-// 2. Stream real-time answer
-async function askAI(conversationId, question, onToken) {
-  const res = await fetch(\`\${API_BASE}/chat\`, {
-    method: "POST",
-    headers: {
-      "Authorization": \`Bearer \${API_KEY}\`,
-      "Content-Type": "application/json",
-      "Accept": "text/event-stream"
-    },
-    body: JSON.stringify({ conversationId, message: question, stream: true })
-  });
+// 1. Create or resume customer conversation session
+const session = await client.conversations.create({
+  chatbotId: "${assignedBot?.id || "<YOUR_CHATBOT_ID>"}",
+  metadata: { userId: "cust_9841" }
+});
 
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split("\\n");
-    buffer = lines.pop() || "";
-
-    for (const line of lines) {
-      if (line.startsWith("data: ")) {
-        try {
-          const payload = JSON.parse(line.slice(6));
-          if (payload.delta) onToken(payload.delta);
-        } catch (_) {}
-      }
-    }
+// 2. Stream AI responses in real-time
+await client.chat.stream({
+  conversationId: session.id,
+  message: "Can you summarize our service agreement terms?",
+  onToken: (token) => {
+    process.stdout.write(token);
+  },
+  onComplete: (response) => {
+    console.log("\\nGrounding Citations:", response.citations);
   }
+});`;
+
+  const reactSnippet = `import { useParsFortuna } from "@pars-fortuna/react";
+
+export function CustomerSupportWidget() {
+  const { messages, sendMessage, isStreaming } = useParsFortuna({
+    apiKey: "${activeTenant.apiKey}",
+    chatbotId: "${assignedBot?.id || "<YOUR_CHATBOT_ID>"}",
+  });
+
+  return (
+    <div className="chat-container">
+      {messages.map((m, i) => (
+        <div key={i} className={m.role}>
+          <p>{m.content}</p>
+          {m.citations && <span className="citation-badge">📄 {m.citations.length} Sources</span>}
+        </div>
+      ))}
+      <button onClick={() => sendMessage("What are your business hours?")} disabled={isStreaming}>
+        Ask AI
+      </button>
+    </div>
+  );
 }`;
 
-  const reactSnippet = `import { useState } from "react";
+  const pythonSnippet = `from pars_fortuna import FortunaClient
 
-export function useChatbotAI() {
-  const [messages, setMessages] = useState([]);
-  const [loading, setLoading] = useState(false);
+# Initialize enterprise client
+client = FortunaClient(
+    api_key="${activeTenant.apiKey}",
+    tenant_id="${activeTenant.id}"
+)
 
-  const sendMessage = async (userPrompt) => {
-    setLoading(true);
-    setMessages(prev => [...prev, { role: "user", text: userPrompt }]);
-    
-    // Auto-stream response from PARS FORTUNA
-    const res = await fetch("${baseUrl}/chat", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer ${activeTenant.apiKey}",
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        chatbot_id: "${assignedBot?.id || "<YOUR_CHATBOT_ID>"}",
-        message: userPrompt,
-        stream: false
-      })
-    });
-    
-    const data = await res.json();
-    setMessages(prev => [...prev, { role: "assistant", text: data.content, citations: data.citations }]);
-    setLoading(false);
-  };
+# Start grounded streaming response
+for chunk in client.chat.stream(
+    chatbot_id="${assignedBot?.id || "<YOUR_CHATBOT_ID>"}",
+    message="What is the data retention policy?"
+):
+    print(chunk.delta, end="", flush=True)`;
 
-  return { messages, sendMessage, loading };
-}`;
-
-  const pythonSnippet = `import requests
-
-API_BASE = "${baseUrl}"
-CHATBOT_ID = "${assignedBot?.id || "<YOUR_CHATBOT_ID>"}"
-API_KEY = "${activeTenant.apiKey}"
-
-headers = {
-    "Authorization": f"Bearer {API_KEY}",
-    "Content-Type": "application/json"
-}
-
-# 1. Create session
-session = requests.post(f"{API_BASE}/conversations", headers=headers, json={
-    "chatbot_id": CHATBOT_ID,
-    "title": "Customer Inquiry"
-}).json()
-conversation_id = session["id"]
-
-# 2. Get answer grounded on Knowledge Base
-response = requests.post(f"{API_BASE}/chat", headers=headers, json={
-    "conversationId": conversation_id,
-    "message": "What are your refund policies?",
-    "stream": False
-}).json()
-
-print("AI Response:", response["content"])
-print("Document Citations:", response.get("citations"))`;
-
-  const curlSnippet = `# 1. Create Chat Session
+  const curlSnippet = `# 1. Create a Conversation Session
 curl -X POST ${baseUrl}/conversations \\
   -H "Authorization: Bearer ${activeTenant.apiKey}" \\
   -H "Content-Type: application/json" \\
@@ -166,11 +121,11 @@ curl -N -X POST ${baseUrl}/chat \\
           <h1 className="text-xl lg:text-2xl font-extrabold text-white">
             API Credentials &amp; SDK Integration Kit
           </h1>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#161820] text-[#00e5ff] border border-[#1e212b] font-semibold uppercase">
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#12141c] text-[#ccff00] border border-white/10 font-semibold uppercase">
             REST / SSE GATEWAY
           </span>
         </div>
-        <p className="text-xs text-[#8a8d9b] mt-1">
+        <p className="text-xs text-zinc-400 mt-1">
           Use these credentials to embed your grounded chatbot service into websites, mobile apps, or internal backends.
         </p>
       </div>
@@ -178,13 +133,13 @@ curl -N -X POST ${baseUrl}/chat \\
       {/* 3 Core Keys Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono">
         {/* API Key */}
-        <div className="p-5 rounded-2xl border border-[#1e212b] bg-[#0b0d12] space-y-3 shadow-xl">
+        <div className="p-5 rounded-2xl border border-white/10 bg-[#090a0f] space-y-3 shadow-xl">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-white flex items-center gap-1.5">
-              <KeyRound size={15} className="text-[#00e5ff]" />
+              <KeyRound size={15} className="text-[#ccff00]" />
               <span>Bearer Auth Key</span>
             </span>
-            <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-[#00e5ff]/10 text-[#00e5ff] font-semibold">
+            <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-[#ccff00]/10 text-[#ccff00] font-semibold">
               ACTIVE
             </span>
           </div>
@@ -194,31 +149,31 @@ curl -N -X POST ${baseUrl}/chat \\
               type={showKey ? "text" : "password"}
               readOnly
               value={activeTenant.apiKey}
-              className="flex-1 px-3 py-2 text-xs font-mono rounded-lg bg-[#0e1015] border border-[#1e212b] text-[#00e5ff] select-all outline-none"
+              className="flex-1 px-3 py-2 text-xs font-mono rounded-lg bg-[#050608] border border-white/10 text-[#ccff00] select-all outline-none"
             />
             <button
               onClick={() => setShowKey(!showKey)}
-              className="p-2 rounded-lg bg-[#161820] hover:bg-[#1e212b] text-[#8a8d9b] transition-colors cursor-pointer"
+              className="p-2 rounded-lg bg-[#12141c] hover:bg-[#181b24] text-zinc-400 hover:text-white transition-colors cursor-pointer"
               title="Toggle reveal"
             >
               {showKey ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
             <button
               onClick={() => copyToClipboard(activeTenant.apiKey, "key")}
-              className="p-2 rounded-lg bg-[#00e5ff] hover:bg-[#33ebff] text-[#08090c] font-bold transition-colors cursor-pointer"
+              className="p-2 rounded-lg bg-[#ccff00] hover:bg-[#d9ff33] text-[#050608] font-bold transition-colors cursor-pointer shadow-[0_0_10px_rgba(204,255,0,0.2)]"
               title="Copy API Key"
             >
               {copiedKey === "key" ? <Check size={14} /> : <Copy size={14} />}
             </button>
           </div>
-          <p className="text-[10px] text-[#8a8d9b]">Keep this key secret. Scoped strictly to your tenant partition.</p>
+          <p className="text-[10px] text-zinc-500">Keep this key secret. Scoped strictly to your tenant partition.</p>
         </div>
 
         {/* Tenant ID */}
-        <div className="p-5 rounded-2xl border border-[#1e212b] bg-[#0b0d12] space-y-3 shadow-xl">
+        <div className="p-5 rounded-2xl border border-white/10 bg-[#090a0f] space-y-3 shadow-xl">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-white flex items-center gap-1.5">
-              <ShieldCheck size={15} className="text-[#00e5ff]" />
+              <ShieldCheck size={15} className="text-[#ccff00]" />
               <span>Tenant Partition ID</span>
             </span>
             <span className="text-[9px] font-mono text-zinc-500">UUID</span>
@@ -229,27 +184,27 @@ curl -N -X POST ${baseUrl}/chat \\
               type="text"
               readOnly
               value={activeTenant.id}
-              className="flex-1 px-3 py-2 text-xs font-mono rounded-lg bg-[#0e1015] border border-[#1e212b] text-zinc-300 select-all outline-none"
+              className="flex-1 px-3 py-2 text-xs font-mono rounded-lg bg-[#050608] border border-white/10 text-zinc-300 select-all outline-none"
             />
             <button
               onClick={() => copyToClipboard(activeTenant.id, "tenantId")}
-              className="p-2 rounded-lg bg-[#161820] hover:bg-[#1e212b] text-white font-bold transition-colors cursor-pointer"
+              className="p-2 rounded-lg bg-[#12141c] hover:bg-[#181b24] text-white font-bold transition-colors cursor-pointer"
               title="Copy Tenant ID"
             >
-              {copiedKey === "tenantId" ? <Check size={14} className="text-[#00e5ff]" /> : <Copy size={14} />}
+              {copiedKey === "tenantId" ? <Check size={14} className="text-[#ccff00]" /> : <Copy size={14} />}
             </button>
           </div>
-          <p className="text-[10px] text-[#8a8d9b]">Unique cryptographic database partition identifier.</p>
+          <p className="text-[10px] text-zinc-500">Unique cryptographic database partition identifier.</p>
         </div>
 
         {/* Assigned Chatbot ID */}
-        <div className="p-5 rounded-2xl border border-[#1e212b] bg-[#0b0d12] space-y-3 shadow-xl">
+        <div className="p-5 rounded-2xl border border-white/10 bg-[#090a0f] space-y-3 shadow-xl">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-white flex items-center gap-1.5">
-              <Code2 size={15} className="text-[#00e5ff]" />
+              <Code2 size={15} className="text-[#ccff00]" />
               <span>Assigned Chatbot ID</span>
             </span>
-            <span className="text-[9px] font-mono text-[#00e5ff] font-semibold">{assignedBot?.name || "Bot"}</span>
+            <span className="text-[9px] font-mono text-[#ccff00] font-semibold">{assignedBot?.name || "Bot"}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -257,25 +212,25 @@ curl -N -X POST ${baseUrl}/chat \\
               type="text"
               readOnly
               value={assignedBot?.id || ""}
-              className="flex-1 px-3 py-2 text-xs font-mono rounded-lg bg-[#0e1015] border border-[#1e212b] text-zinc-300 select-all outline-none"
+              className="flex-1 px-3 py-2 text-xs font-mono rounded-lg bg-[#050608] border border-white/10 text-zinc-300 select-all outline-none"
             />
             <button
               onClick={() => copyToClipboard(assignedBot?.id || "", "botId")}
-              className="p-2 rounded-lg bg-[#161820] hover:bg-[#1e212b] text-white font-bold transition-colors cursor-pointer"
+              className="p-2 rounded-lg bg-[#12141c] hover:bg-[#181b24] text-white font-bold transition-colors cursor-pointer"
               title="Copy Chatbot ID"
             >
-              {copiedKey === "botId" ? <Check size={14} className="text-[#00e5ff]" /> : <Copy size={14} />}
+              {copiedKey === "botId" ? <Check size={14} className="text-[#ccff00]" /> : <Copy size={14} />}
             </button>
           </div>
-          <p className="text-[10px] text-[#8a8d9b]">Pass this ID to route requests to your configured persona.</p>
+          <p className="text-[10px] text-zinc-500">Pass this ID to route requests to your configured persona.</p>
         </div>
       </div>
 
       {/* Code Snippet Box */}
-      <div className="rounded-2xl border border-[#1e212b] bg-[#0b0d12] overflow-hidden shadow-2xl space-y-0 font-mono">
+      <div className="rounded-2xl border border-white/10 bg-[#090a0f] overflow-hidden shadow-2xl space-y-0 font-mono">
         {/* Tab Switcher */}
-        <div className="px-6 py-4 border-b border-[#1e212b] bg-[#08090c] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 p-1 rounded-lg bg-[#0e1015] border border-[#1e212b]">
+        <div className="px-6 py-4 border-b border-white/10 bg-[#050608] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 p-1 rounded-lg bg-[#090a0f] border border-white/10">
             {[
               { id: "js", label: "JavaScript / Node" },
               { id: "react", label: "React Hook" },
@@ -288,8 +243,8 @@ curl -N -X POST ${baseUrl}/chat \\
                 className={cn(
                   "px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer",
                   activeLang === tab.id
-                    ? "bg-[#00e5ff] text-[#08090c] shadow-xs"
-                    : "text-[#8a8d9b] hover:text-white"
+                    ? "bg-[#ccff00] text-[#050608] shadow-xs font-bold"
+                    : "text-zinc-400 hover:text-white"
                 )}
               >
                 {tab.label}
@@ -309,15 +264,15 @@ curl -N -X POST ${baseUrl}/chat \\
                   : curlSnippet;
               copyToClipboard(code, "snippet");
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0e1015] hover:bg-[#161820] border border-[#1e212b] text-xs font-semibold text-white transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#090a0f] hover:bg-[#12141c] border border-white/10 text-xs font-semibold text-white transition-colors cursor-pointer"
           >
-            {copiedKey === "snippet" ? <Check size={13} className="text-[#00e5ff]" /> : <Copy size={13} />}
+            {copiedKey === "snippet" ? <Check size={13} className="text-[#ccff00]" /> : <Copy size={13} />}
             <span>{copiedKey === "snippet" ? "Snippet Copied!" : "Copy Code"}</span>
           </button>
         </div>
 
         {/* Code Content */}
-        <div className="p-6 bg-[#08090c] text-xs font-mono text-zinc-200 overflow-x-auto leading-relaxed">
+        <div className="p-6 bg-[#050608] text-xs font-mono text-zinc-200 overflow-x-auto leading-relaxed">
           <pre>
             <code>
               {activeLang === "js" && jsSnippet}

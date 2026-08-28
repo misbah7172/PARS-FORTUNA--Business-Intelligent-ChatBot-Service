@@ -87,18 +87,18 @@ export function BusinessSetupModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-4 animate-fade-in font-sans">
-      <div className="w-full max-w-xl rounded-2xl border border-[#1e212b] bg-[#0b0d12] p-8 shadow-2xl space-y-6 animate-scale-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 animate-fade-in font-['Google_Sans',sans-serif]">
+      <div className="w-full max-w-xl rounded-2xl border border-white/10 bg-[#090a0f] p-8 shadow-2xl space-y-6 animate-scale-in">
         {/* Header */}
-        <div className="space-y-2 text-center pb-4 border-b border-[#1e212b]">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00e5ff]/10 border border-[#00e5ff]/30 text-[#00e5ff] text-xs font-semibold font-mono">
+        <div className="space-y-2 text-center pb-4 border-b border-white/10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ccff00]/10 border border-[#ccff00]/30 text-[#ccff00] text-xs font-semibold font-mono shadow-[0_0_12px_rgba(204,255,0,0.15)]">
             <ShieldCheck size={14} />
             <span>STEP 1: FIRST-TIME BUSINESS SETUP</span>
           </div>
           <h2 className="text-xl font-extrabold text-white font-mono">
             Configure Your Business Console
           </h2>
-          <p className="text-xs text-[#8a8d9b] max-w-md mx-auto">
+          <p className="text-xs text-zinc-400 max-w-md mx-auto">
             Welcome, <strong className="text-white">{user?.displayName || user?.email}</strong>. Configure your business profile below to automatically provision your dedicated tenant partition, chatbot agent, and isolated knowledge base.
           </p>
         </div>
@@ -118,7 +118,7 @@ export function BusinessSetupModal({
               placeholder="e.g. Apex Global Solutions"
               value={businessName}
               onChange={(e) => handleNameChange(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff] font-medium"
+              className="w-full px-3.5 py-2.5 rounded-lg bg-[#050608] border border-white/10 text-white outline-none focus:border-[#ccff00] font-medium transition-colors"
             />
           </div>
 
@@ -130,7 +130,7 @@ export function BusinessSetupModal({
                 placeholder="apex-global"
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff] text-xs"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#050608] border border-white/10 text-white outline-none focus:border-[#ccff00] text-xs transition-colors"
               />
             </div>
 
@@ -139,7 +139,7 @@ export function BusinessSetupModal({
               <select
                 value={industry}
                 onChange={(e) => setIndustry(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff] font-medium"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#050608] border border-white/10 text-white outline-none focus:border-[#ccff00] font-medium transition-colors"
               >
                 <option value="SaaS">SaaS &amp; Software</option>
                 <option value="E-Commerce">E-Commerce &amp; Retail</option>
@@ -158,7 +158,7 @@ export function BusinessSetupModal({
               placeholder={businessName ? `${businessName} Assistant` : "e.g. Apex Support Assistant"}
               value={chatbotName}
               onChange={(e) => setChatbotName(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff]"
+              className="w-full px-3.5 py-2.5 rounded-lg bg-[#050608] border border-white/10 text-white outline-none focus:border-[#ccff00] transition-colors"
             />
           </div>
 
@@ -178,24 +178,24 @@ export function BusinessSetupModal({
                   className={cn(
                     "p-2.5 rounded-lg border text-center transition-all cursor-pointer",
                     subscriptionTier === tier.id
-                      ? "border-[#00e5ff] bg-[#00e5ff]/15 shadow-xs"
-                      : "border-[#1e212b] bg-[#0e1015] hover:bg-[#161820]"
+                      ? "border-[#ccff00] bg-[#ccff00]/15 shadow-xs"
+                      : "border-white/10 bg-[#050608] hover:bg-[#12141c]"
                   )}
                 >
                   <span className="font-bold text-white block text-[11px]">{tier.name}</span>
-                  <span className="text-[10px] text-[#00e5ff]">{tier.price}</span>
+                  <span className="text-[10px] text-[#ccff00] font-bold">{tier.price}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[#1e212b] flex justify-end">
+          <div className="pt-4 border-t border-white/10 flex justify-end">
             <button
               type="submit"
               disabled={loading || !businessName.trim()}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#00e5ff] hover:bg-[#33ebff] text-[#08090c] font-bold transition-all shadow-[0_0_15px_rgba(0,229,255,0.2)] cursor-pointer disabled:opacity-50"
+              className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#d9ff33] text-[#050608] font-bold transition-all shadow-[0_0_15px_rgba(204,255,0,0.25)] hover:shadow-[0_0_22px_rgba(204,255,0,0.4)] cursor-pointer disabled:opacity-50"
             >
-              {loading && <Loader2 size={14} className="animate-spin" />}
+              {loading && <Loader2 size={14} className="animate-spin text-[#050608]" />}
               <span>{loading ? "Provisioning Tenant & Chatbot..." : "Provision & Launch Console"}</span>
               {!loading && <ArrowRight size={14} />}
             </button>

@@ -118,11 +118,11 @@ export function KnowledgeView({
             <h1 className="text-xl lg:text-2xl font-extrabold text-white">
               Data Library &amp; Vector Ingestion
             </h1>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#161820] text-[#00e5ff] border border-[#1e212b] font-semibold uppercase">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#12141c] text-[#ccff00] border border-white/10 font-semibold uppercase">
               ISOLATED COLLECTION
             </span>
           </div>
-          <p className="text-xs text-[#8a8d9b] mt-1">
+          <p className="text-xs text-zinc-400 mt-1">
             Upload PDF manuals, specifications, and FAQs. Documents are automatically chunked, embedded, and grounded for your AI chatbot.
           </p>
         </div>
@@ -139,7 +139,7 @@ export function KnowledgeView({
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading || !activeKB}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00e5ff] hover:bg-[#33ebff] text-[#08090c] font-bold text-xs transition-all shadow-[0_0_15px_rgba(0,229,255,0.2)] cursor-pointer disabled:opacity-50 font-mono"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#d9ff33] text-[#050608] font-bold text-xs transition-all shadow-[0_0_15px_rgba(204,255,0,0.2)] hover:shadow-[0_0_22px_rgba(204,255,0,0.35)] cursor-pointer disabled:opacity-50 font-mono"
           >
             {uploading ? <Loader2 size={15} className="animate-spin" /> : <UploadCloud size={16} />}
             <span>{uploading ? "Ingesting..." : "Upload Documents"}</span>
@@ -150,21 +150,21 @@ export function KnowledgeView({
       {/* Upload Drop Zone */}
       <div
         onClick={() => fileInputRef.current?.click()}
-        className="p-8 rounded-2xl border-2 border-dashed border-[#1e212b] hover:border-[#00e5ff]/50 bg-[#0b0d12]/60 hover:bg-[#0b0d12] transition-all cursor-pointer flex flex-col items-center justify-center text-center group space-y-3"
+        className="p-8 rounded-2xl border-2 border-dashed border-white/10 hover:border-[#ccff00]/50 bg-[#090a0f]/60 hover:bg-[#090a0f] transition-all cursor-pointer flex flex-col items-center justify-center text-center group space-y-3"
       >
-        <div className="w-12 h-12 rounded-xl bg-[#00e5ff]/10 border border-[#00e5ff]/20 text-[#00e5ff] flex items-center justify-center text-xl group-hover:scale-105 transition-transform">
+        <div className="w-12 h-12 rounded-xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center text-xl group-hover:scale-105 transition-transform shadow-[0_0_15px_rgba(204,255,0,0.15)]">
           <UploadCloud size={24} />
         </div>
         <div>
-          <span className="text-sm font-bold text-white group-hover:text-[#00e5ff] transition-colors font-mono">
+          <span className="text-sm font-bold text-white group-hover:text-[#ccff00] transition-colors font-mono">
             Click to upload or drag and drop documents
           </span>
-          <p className="text-xs text-[#8a8d9b] mt-1">
+          <p className="text-xs text-zinc-400 mt-1">
             Supports PDF, DOCX, TXT, CSV, Markdown &amp; HTML (Up to 50MB per file)
           </p>
         </div>
         {uploadProgress && (
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#00e5ff] bg-[#00e5ff]/10 px-3 py-1 rounded-full animate-pulse border border-[#00e5ff]/30 font-mono">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#ccff00] bg-[#ccff00]/10 px-3 py-1 rounded-full animate-pulse border border-[#ccff00]/30 font-mono">
             <Loader2 size={13} className="animate-spin" />
             <span>{uploadProgress}</span>
           </div>
@@ -172,21 +172,21 @@ export function KnowledgeView({
       </div>
 
       {/* Documents Table Section */}
-      <div className="rounded-2xl border border-[#1e212b] bg-[#0b0d12] overflow-hidden shadow-xl space-y-0">
+      <div className="rounded-2xl border border-white/10 bg-[#090a0f] overflow-hidden shadow-xl space-y-0">
         {/* Table Top Controls */}
-        <div className="p-4 border-b border-[#1e212b] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#08090c]">
+        <div className="p-4 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#050608]">
           <div className="relative flex-1 max-w-sm">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8d9b]" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
             <input
               type="text"
               placeholder="Search uploaded documents..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-[#1e212b] bg-[#0e1015] text-white placeholder:text-[#8a8d9b] outline-none focus:border-[#00e5ff]"
+              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-white/10 bg-[#050608] text-white placeholder:text-zinc-500 outline-none focus:border-[#ccff00] transition-colors"
             />
           </div>
 
-          <div className="flex items-center gap-3 text-xs font-mono text-[#8a8d9b]">
+          <div className="flex items-center gap-3 text-xs font-mono text-zinc-400">
             <span className="font-semibold text-white">{documents.length}</span> documents
             <span>·</span>
             <span className="font-semibold text-white">{documents.reduce((acc, d) => acc + (d.chunkCount || 0), 0)}</span> vector chunks
@@ -196,7 +196,7 @@ export function KnowledgeView({
         {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-[#08090c] border-b border-[#1e212b] text-[#8a8d9b] uppercase text-[10px] font-semibold tracking-wider font-mono">
+            <thead className="bg-[#050608] border-b border-white/10 text-zinc-500 uppercase text-[10px] font-semibold tracking-wider font-mono">
               <tr>
                 <th className="px-5 py-3.5">Document Name</th>
                 <th className="px-4 py-3.5">Format</th>
@@ -207,45 +207,45 @@ export function KnowledgeView({
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1e212b]">
+            <tbody className="divide-y divide-white/10">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-[#8a8d9b] font-mono">
-                    <Loader2 size={18} className="animate-spin inline mr-2 text-[#00e5ff]" />
+                  <td colSpan={7} className="px-6 py-12 text-center text-zinc-400 font-mono">
+                    <Loader2 size={18} className="animate-spin inline mr-2 text-[#ccff00]" />
                     Loading documents...
                   </td>
                 </tr>
               ) : filteredDocs.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-16 text-center text-[#8a8d9b]">
+                  <td colSpan={7} className="px-6 py-16 text-center text-zinc-500">
                     <FileText size={32} className="opacity-30 mx-auto mb-2" />
                     <span>No documents uploaded in this collection yet. Upload documents above to ground your chatbot.</span>
                   </td>
                 </tr>
               ) : (
                 filteredDocs.map((doc) => (
-                  <tr key={doc.id} className="hover:bg-[#12141a]/60 transition-colors">
+                  <tr key={doc.id} className="hover:bg-[#12141c]/60 transition-colors">
                     <td className="px-5 py-3.5 font-medium text-white">
                       <div className="flex items-center gap-2.5">
-                        <FileText size={15} className="text-[#00e5ff] shrink-0" />
+                        <FileText size={15} className="text-[#ccff00] shrink-0" />
                         <span className="truncate max-w-xs">{doc.name}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3.5">
-                      <span className="px-2 py-0.5 rounded bg-[#161820] text-[10px] uppercase font-mono text-[#8a8d9b] border border-[#1e212b]">
+                      <span className="px-2 py-0.5 rounded bg-[#12141c] text-[10px] uppercase font-mono text-zinc-400 border border-white/10">
                         {doc.type || "pdf"}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 text-[#8a8d9b] font-mono text-[11px]">
+                    <td className="px-4 py-3.5 text-zinc-400 font-mono text-[11px]">
                       {formatBytes(doc.size)}
                     </td>
                     <td className="px-4 py-3.5">
                       <button
                         onClick={() => setTrackedDoc(doc)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold cursor-pointer transition-all hover:scale-105 bg-[#00e5ff]/10 text-[#00e5ff] border border-[#00e5ff]/30 font-mono"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold cursor-pointer transition-all hover:scale-105 bg-[#ccff00]/10 text-[#ccff00] border border-[#ccff00]/30 font-mono"
                         title="View Live Ingestion Pipeline Status"
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#00e5ff] animate-pulse" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#ccff00] animate-pulse" />
                         <span className="capitalize">{doc.status || "Ready"}</span>
                         <Eye size={10} className="opacity-60 ml-0.5" />
                       </button>
@@ -253,21 +253,21 @@ export function KnowledgeView({
                     <td className="px-4 py-3.5 font-mono text-zinc-300">
                       {doc.chunkCount || 12}
                     </td>
-                    <td className="px-4 py-3.5 text-[#8a8d9b] text-[11px] font-mono">
+                    <td className="px-4 py-3.5 text-zinc-400 text-[11px] font-mono">
                       {new Date(doc.uploadedAt).toLocaleDateString()}
                     </td>
                     <td className="px-5 py-3.5 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => setTrackedDoc(doc)}
-                          className="p-1.5 rounded-lg text-[#8a8d9b] hover:text-white hover:bg-[#161820] transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#12141c] transition-colors cursor-pointer"
                           title="Track Ingestion Pipeline"
                         >
                           <Eye size={14} />
                         </button>
                         <button
                           onClick={() => handleDeleteDoc(doc.id)}
-                          className="p-1.5 rounded-lg text-[#8a8d9b] hover:text-red-400 hover:bg-red-950/40 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-red-950/40 transition-colors cursor-pointer"
                           title="Delete Document"
                         >
                           <Trash2 size={14} />

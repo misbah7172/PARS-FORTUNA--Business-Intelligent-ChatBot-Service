@@ -95,8 +95,8 @@ export function ChatbotConfigView({
 
   if (!activeBot) {
     return (
-      <div className="p-12 text-center text-[#8a8d9b] font-mono">
-        <Loader2 size={24} className="animate-spin mx-auto mb-2 text-[#00e5ff]" />
+      <div className="p-12 text-center text-zinc-400 font-mono">
+        <Loader2 size={24} className="animate-spin mx-auto mb-2 text-[#ccff00]" />
         <span>Loading assigned chatbot configuration...</span>
       </div>
     );
@@ -111,11 +111,11 @@ export function ChatbotConfigView({
             <h1 className="text-xl lg:text-2xl font-extrabold text-white">
               Agent Configuration &amp; Hyperparameters
             </h1>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#161820] text-[#00e5ff] border border-[#1e212b] font-semibold uppercase">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#12141c] text-[#ccff00] border border-white/10 font-semibold uppercase">
               VERSION {activeBot.configVersion}
             </span>
           </div>
-          <p className="text-xs text-[#8a8d9b] mt-1">
+          <p className="text-xs text-zinc-400 mt-1">
             Configure how your business AI agent represents your brand, select grounded document collections, and test in real time.
           </p>
         </div>
@@ -126,8 +126,8 @@ export function ChatbotConfigView({
           className={cn(
             "flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs transition-all shadow-md cursor-pointer disabled:opacity-50 font-mono",
             savedSuccess
-              ? "bg-[#10b981] text-[#08090c]"
-              : "bg-[#00e5ff] hover:bg-[#33ebff] text-[#08090c] shadow-[0_0_15px_rgba(0,229,255,0.2)]"
+              ? "bg-[#10b981] text-[#050608]"
+              : "bg-[#ccff00] hover:bg-[#d9ff33] text-[#050608] shadow-[0_0_15px_rgba(204,255,0,0.25)] hover:shadow-[0_0_22px_rgba(204,255,0,0.4)]"
           )}
         >
           {saving ? (
@@ -146,9 +146,9 @@ export function ChatbotConfigView({
         {/* Left 7 Columns: Form Editor */}
         <div className="lg:col-span-7 space-y-6">
           {/* Identity Card */}
-          <div className="p-6 rounded-2xl border border-[#1e212b] bg-[#0b0d12] space-y-4">
+          <div className="p-6 rounded-2xl border border-white/10 bg-[#090a0f] space-y-4">
             <h3 className="text-sm font-bold text-white flex items-center gap-2 font-mono">
-              <Bot size={16} className="text-[#00e5ff]" />
+              <Bot size={16} className="text-[#ccff00]" />
               <span>Agent Identity &amp; Designation</span>
             </h3>
 
@@ -159,14 +159,14 @@ export function ChatbotConfigView({
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff] font-medium"
+                  className="w-full px-3 py-2 rounded-lg bg-[#050608] border border-white/10 text-white outline-none focus:border-[#ccff00] font-medium transition-colors"
                 />
               </div>
 
               <div>
                 <label className="block font-semibold text-zinc-300 mb-1">Status Designation</label>
-                <div className="px-3 py-2 rounded-lg bg-[#0e1015] border border-[#1e212b] text-[#10b981] font-mono flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#10b981] animate-pulse" />
+                <div className="px-3 py-2 rounded-lg bg-[#050608] border border-white/10 text-emerald-400 font-mono flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                   <span>ACTIVE INSTANCE</span>
                 </div>
               </div>
@@ -174,17 +174,17 @@ export function ChatbotConfigView({
           </div>
 
           {/* System Instructions Prompt Card */}
-          <div className="p-6 rounded-2xl border border-[#1e212b] bg-[#0b0d12] space-y-4">
+          <div className="p-6 rounded-2xl border border-white/10 bg-[#090a0f] space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white flex items-center gap-2 font-mono">
-                <Cpu size={16} className="text-[#00e5ff]" />
+                <Cpu size={16} className="text-[#ccff00]" />
                 <span>System Instructions &amp; Persona</span>
               </h3>
             </div>
 
             {/* Persona Preset Buttons */}
             <div className="space-y-1.5 font-mono">
-              <span className="text-[11px] text-[#8a8d9b] font-medium">Standard Persona Presets:</span>
+              <span className="text-[11px] text-zinc-400 font-medium">Standard Persona Presets:</span>
               <div className="flex flex-wrap gap-2">
                 {[
                   { id: "support", label: "Customer Support" },
@@ -196,7 +196,7 @@ export function ChatbotConfigView({
                     key={p.id}
                     type="button"
                     onClick={() => applyTonePreset(p.id as any)}
-                    className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-[#0e1015] hover:bg-[#161820] border border-[#1e212b] text-[#8a8d9b] hover:text-white transition-colors cursor-pointer"
+                    className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-[#050608] hover:bg-[#12141c] border border-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer"
                   >
                     + {p.label}
                   </button>
@@ -209,14 +209,14 @@ export function ChatbotConfigView({
               value={systemPrompt}
               onChange={(e) => setSystemPrompt(e.target.value)}
               placeholder="Define instructions, tone of voice, greeting messages, and rules..."
-              className="w-full p-4 text-xs font-mono rounded-xl bg-[#0e1015] border border-[#1e212b] text-zinc-200 outline-none focus:border-[#00e5ff] leading-relaxed resize-none"
+              className="w-full p-4 text-xs font-mono rounded-xl bg-[#050608] border border-white/10 text-zinc-200 outline-none focus:border-[#ccff00] leading-relaxed resize-none transition-colors"
             />
           </div>
 
           {/* LLM Model & Hyperparameters Card */}
-          <div className="p-6 rounded-2xl border border-[#1e212b] bg-[#0b0d12] space-y-4">
+          <div className="p-6 rounded-2xl border border-white/10 bg-[#090a0f] space-y-4">
             <h3 className="text-sm font-bold text-white flex items-center gap-2 font-mono">
-              <Sliders size={16} className="text-[#00e5ff]" />
+              <Sliders size={16} className="text-[#ccff00]" />
               <span>Model Selection &amp; Hyperparameters</span>
             </h3>
 
@@ -226,7 +226,7 @@ export function ChatbotConfigView({
                 <select
                   value={llmModel}
                   onChange={(e) => setLlmModel(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff] font-medium"
+                  className="w-full px-3 py-2 rounded-lg bg-[#050608] border border-white/10 text-white outline-none focus:border-[#ccff00] font-medium transition-colors"
                 >
                   <option value="gpt-4o-mini">OpenAI GPT-4o Mini (High Speed &amp; Cost Efficient)</option>
                   <option value="gpt-4o">OpenAI GPT-4o (Complex Reasoning)</option>
@@ -237,8 +237,8 @@ export function ChatbotConfigView({
 
               <div>
                 <div className="flex justify-between font-semibold text-zinc-300 mb-1.5">
-                  <span>Temperature: <span className="font-mono text-[#00e5ff]">{temperature}</span></span>
-                  <span className="text-[10px] text-[#8a8d9b] font-mono">0.0 (Strict Grounding) ➔ 1.0 (Creative)</span>
+                  <span>Temperature: <span className="font-mono text-[#ccff00]">{temperature}</span></span>
+                  <span className="text-[10px] text-zinc-500 font-mono">0.0 (Strict Grounding) ➔ 1.0 (Creative)</span>
                 </div>
                 <input
                   type="range"
@@ -247,14 +247,14 @@ export function ChatbotConfigView({
                   step={0.05}
                   value={temperature}
                   onChange={(e) => setTemperature(parseFloat(e.target.value))}
-                  className="w-full accent-[#00e5ff]"
+                  className="w-full accent-[#ccff00]"
                 />
               </div>
 
               <div>
                 <div className="flex justify-between font-semibold text-zinc-300 mb-1.5">
-                  <span>Top-K Context Chunks: <span className="font-mono text-[#00e5ff]">{topK}</span></span>
-                  <span className="text-[10px] text-[#8a8d9b] font-mono">Number of document excerpts retrieved</span>
+                  <span>Top-K Context Chunks: <span className="font-mono text-[#ccff00]">{topK}</span></span>
+                  <span className="text-[10px] text-zinc-500 font-mono">Number of document excerpts retrieved</span>
                 </div>
                 <input
                   type="range"
@@ -263,25 +263,25 @@ export function ChatbotConfigView({
                   step={1}
                   value={topK}
                   onChange={(e) => setTopK(parseInt(e.target.value))}
-                  className="w-full accent-[#00e5ff]"
+                  className="w-full accent-[#ccff00]"
                 />
               </div>
             </div>
           </div>
 
           {/* Grounding Knowledge Bases Selection */}
-          <div className="p-6 rounded-2xl border border-[#1e212b] bg-[#0b0d12] space-y-4">
+          <div className="p-6 rounded-2xl border border-white/10 bg-[#090a0f] space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white flex items-center gap-2 font-mono">
-                <Database size={16} className="text-[#00e5ff]" />
+                <Database size={16} className="text-[#ccff00]" />
                 <span>Grounded Knowledge Base Collections</span>
               </h3>
-              <span className="text-[10px] text-[#00e5ff] font-mono font-bold">
+              <span className="text-[10px] text-[#ccff00] font-mono font-bold">
                 {selectedKbIds.length} Attached
               </span>
             </div>
 
-            <p className="text-xs text-[#8a8d9b]">
+            <p className="text-xs text-zinc-400">
               Select which of your uploaded document libraries this agent retrieves context from:
             </p>
 
@@ -292,19 +292,19 @@ export function ChatbotConfigView({
                   className={cn(
                     "flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all",
                     selectedKbIds.includes(kb.id)
-                      ? "border-[#00e5ff]/50 bg-[#00e5ff]/10 shadow-xs"
-                      : "border-[#1e212b] bg-[#0e1015] hover:bg-[#161820]"
+                      ? "border-[#ccff00]/50 bg-[#ccff00]/10 shadow-xs"
+                      : "border-white/10 bg-[#050608] hover:bg-[#12141c]"
                   )}
                 >
                   <input
                     type="checkbox"
                     checked={selectedKbIds.includes(kb.id)}
                     onChange={() => handleToggleKb(kb.id)}
-                    className="accent-[#00e5ff] w-4 h-4 rounded"
+                    className="accent-[#ccff00] w-4 h-4 rounded"
                   />
                   <div className="flex-1">
                     <span className="text-xs font-bold text-white block">{kb.name}</span>
-                    <span className="text-[11px] text-[#8a8d9b] block">
+                    <span className="text-[11px] text-zinc-400 block">
                       {kb.documentCount} documents · {kb.totalChunks} vector chunks · {kb.chunkingStrategy}
                     </span>
                   </div>
