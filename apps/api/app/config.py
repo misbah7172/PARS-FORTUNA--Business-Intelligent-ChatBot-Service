@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     google_api_key: str | None = None
 
+    # ── Embedding (Phase E) ──
+    embedding_provider: str = "stub"  # 'local', 'openai', or 'stub'
+    embedding_model: str = "BAAI/bge-m3"  # model identifier
+    embedding_device: str | None = None  # 'cpu', 'cuda', or None (auto)
+
 
 # Singleton
 settings = Settings()

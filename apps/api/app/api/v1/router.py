@@ -7,6 +7,7 @@ from app.api.v1.chatbots import router as chatbots_router
 from app.api.v1.knowledge_bases import router as kb_router
 from app.api.v1.conversations import router as conversations_router
 from app.api.v1.documents import router as documents_router
+from app.api.v1.embeddings import router as embeddings_router
 from app.api.v1.seed import router as seed_router
 
 v1_router = APIRouter(prefix="/api/v1")
@@ -16,6 +17,7 @@ v1_router.include_router(chatbots_router)
 v1_router.include_router(kb_router)
 v1_router.include_router(conversations_router)
 v1_router.include_router(documents_router)
+v1_router.include_router(embeddings_router)
 v1_router.include_router(seed_router)
 
 
