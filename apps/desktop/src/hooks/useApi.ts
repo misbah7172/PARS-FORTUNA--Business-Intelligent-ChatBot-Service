@@ -292,6 +292,9 @@ export function useDocuments(knowledgeBaseId: string | null) {
   return { documents, loading, error, refresh, upload, remove };
 }
 
+const isValidUUID = (id?: string | null): boolean =>
+  !!id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
 // ── useConversations Hook ──
 
 export function useConversations(chatbotId?: string | null) {
@@ -302,7 +305,8 @@ export function useConversations(chatbotId?: string | null) {
   const refresh = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await listConversations(chatbotId || undefined);
+      const validId = isValidUUID(chatbotId) ? chatbotId! : undefined;
+      const data = await listConversations(validId);
       setConversations(
         (data || []).map((c) => ({
           id: c.id,
@@ -328,12 +332,14 @@ export function useConversations(chatbotId?: string | null) {
   }, [refresh]);
 
   const add = async (cbId: string, title?: string) => {
+    if (!isValidUUID(cbId)) return;
     const created = await createConversation(cbId, title);
     await refresh();
     return created;
   };
 
   const remove = async (id: string) => {
+    if (!isValidUUID(id)) return;
     await deleteConversation(id);
     await refresh();
   };
@@ -349,13 +355,13 @@ export function useMessages(conversationId?: string | null) {
   const [isLive, setIsLive] = useState(false);
 
   const refresh = useCallback(async () => {
-    if (!conversationId) {
+    if (!isValidUUID(conversationId)) {
       setMessages([]);
       return;
     }
     try {
       setLoading(true);
-      const data = await listMessages(conversationId);
+      const data = await listMessages(conversationId!);
       setMessages(
         (data || []).map((m) => ({
           id: m.id,
@@ -380,8 +386,8 @@ export function useMessages(conversationId?: string | null) {
   }, [refresh]);
 
   const send = async (content: string) => {
-    if (!conversationId) return;
-    const userMsg = await createMessage(conversationId, "user", content);
+    if (!isValidUUID(conversationId)) return;
+    const userMsg = await createMessage(conversationId!, "user", content);
     await refresh();
     return userMsg;
   };
@@ -422,9 +428,12 @@ export function useChat(conversationId: string | null) {
   const [error, setError] = useState<string | null>(null);
 
   const loadMessages = useCallback(async () => {
-    if (!conversationId) return;
+    if (!isValidUUID(conversationId)) {
+      setMessages([]);
+      return;
+    }
     try {
-      const apiMsgs = await listMessages(conversationId);
+      const apiMsgs = await listMessages(conversationId!);
       setMessages(apiMsgs.map(mapApiMessage));
     } catch (err) {
       console.error("Failed to load messages:", err);
@@ -436,13 +445,14 @@ export function useChat(conversationId: string | null) {
   }, [loadMessages]);
 
   const sendMessage = useCallback(async (text: string, stream: boolean = true) => {
-    if (!conversationId) return;
+    if (!conversationId || !isValidUUID(conversationId)) return;
+    const cid = conversationId;
     setError(null);
 
     // Add user message immediately
     const userMsg: Message = {
       id: crypto.randomUUID(),
-      conversationId,
+      conversationId: cid,
       role: "user",
       content: text,
       createdAt: new Date().toISOString(),
@@ -453,7 +463,7 @@ export function useChat(conversationId: string | null) {
       // Streaming mode
       const assistantMsg: Message = {
         id: crypto.randomUUID(),
-        conversationId,
+        conversationId: cid,
         role: "assistant",
         content: "",
         createdAt: new Date().toISOString(),
@@ -463,7 +473,7 @@ export function useChat(conversationId: string | null) {
 
       const { streamChatMessage } = await import("@/lib/api");
       await streamChatMessage(
-        conversationId,
+        cid,
         text,
         (delta) => {
           setMessages(prev => {
@@ -496,10 +506,10 @@ export function useChat(conversationId: string | null) {
       // Non-streaming mode
       try {
         const { sendChatMessage } = await import("@/lib/api");
-        const response = await sendChatMessage(conversationId, text);
+        const response = await sendChatMessage(cid, text);
         const assistantMsg: Message = {
           id: response.messageId,
-          conversationId,
+          conversationId: cid,
           role: "assistant",
           content: response.content,
           citations: response.citations,

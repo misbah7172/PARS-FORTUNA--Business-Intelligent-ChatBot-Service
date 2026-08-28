@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/appStore";
-import { useChatbots, useConversations, useMessages } from "@/hooks/useApi";
+import { useChatbots, useConversations, useChat } from "@/hooks/useApi";
 import {
   Send,
   Plus,
@@ -18,18 +18,38 @@ import {
   Sparkles,
   Paperclip,
   Check,
+  Loader2,
 } from "lucide-react";
 import type { Message, Citation } from "@/types";
 
 export function ChatView() {
-  const { activeChatbotId, activeConversationId, setActiveConversationId } = useAppStore();
+  const {
+    activeChatbotId,
+    setActiveChatbotId,
+    activeConversationId,
+    setActiveConversationId,
+  } = useAppStore();
   const [inputValue, setInputValue] = useState("");
   const [showCitations, setShowCitations] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const { chatbots } = useChatbots();
-  const { conversations } = useConversations(activeChatbotId);
-  const { messages } = useMessages(activeConversationId);
+  const { conversations, add: addConversation, remove: removeConversation } = useConversations(activeChatbotId);
+  const { messages, streaming, sendMessage } = useChat(activeConversationId);
+
+  // Auto-select first chatbot if none selected
+  useEffect(() => {
+    if (!activeChatbotId && chatbots.length > 0) {
+      setActiveChatbotId(chatbots[0].id);
+    }
+  }, [activeChatbotId, chatbots, setActiveChatbotId]);
+
+  // Auto-select first conversation if none selected
+  useEffect(() => {
+    if (!activeConversationId && conversations.length > 0) {
+      setActiveConversationId(conversations[0].id);
+    }
+  }, [activeConversationId, conversations, setActiveConversationId]);
 
   const activeChatbot = chatbots.find((c) => c.id === activeChatbotId);
 
@@ -37,6 +57,35 @@ export function ChatView() {
     navigator.clipboard.writeText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const handleNewConversation = async () => {
+    if (!activeChatbot?.id) return;
+    const conv = await addConversation(activeChatbot.id, "New Conversation");
+    if (conv?.id) {
+      setActiveConversationId(conv.id);
+    }
+  };
+
+  const handleSend = async () => {
+    const text = inputValue.trim();
+    if (!text || streaming) return;
+    setInputValue("");
+
+    let convId = activeConversationId;
+    if (!convId && activeChatbot?.id) {
+      // Auto-create a conversation named after the first prompt
+      const title = text.length > 30 ? text.slice(0, 30) + "..." : text;
+      const newConv = await addConversation(activeChatbot.id, title);
+      if (newConv?.id) {
+        convId = newConv.id;
+        setActiveConversationId(newConv.id);
+      }
+    }
+
+    if (convId) {
+      await sendMessage(text, true);
+    }
   };
 
   return (
@@ -51,10 +100,10 @@ export function ChatView() {
             </div>
             <div className="flex-1 min-w-0">
               <span className="block text-xs font-semibold text-foreground truncate">
-                {activeChatbot?.name || "Select Chatbot"}
+                {activeChatbot?.name || (chatbots.length === 0 ? "No chatbots created yet" : "Select Chatbot")}
               </span>
               <span className="block text-[10px] text-muted-foreground truncate">
-                {activeChatbot?.config.llmModel} · Hybrid RAG
+                {activeChatbot ? `${activeChatbot.config.llmModel} · Hybrid RAG` : "Create a bot in Chatbots tab"}
               </span>
             </div>
             <ChevronDown size={14} className="text-muted-foreground shrink-0" />
@@ -72,7 +121,9 @@ export function ChatView() {
             />
           </div>
           <button
-            className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0 shadow-2xs"
+            onClick={handleNewConversation}
+            disabled={!activeChatbot}
+            className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0 shadow-2xs disabled:opacity-50"
             title="New Conversation"
           >
             <Plus size={14} />
@@ -83,33 +134,39 @@ export function ChatView() {
         <div className="flex-1 overflow-y-auto px-2.5 py-1 space-y-1">
           <div className="px-2 py-1">
             <span className="text-[10px] font-semibold text-muted-foreground/80 uppercase tracking-wider">
-              Recent Conversations
+              Recent Conversations ({conversations.length})
             </span>
           </div>
-          {conversations.map((conv) => (
-            <button
-              key={conv.id}
-              onClick={() => setActiveConversationId(conv.id)}
-              className={cn(
-                "flex flex-col w-full p-2.5 rounded-xl text-left transition-all border",
-                activeConversationId === conv.id
-                  ? "bg-card border-border shadow-xs text-foreground font-medium"
-                  : "border-transparent text-muted-foreground hover:bg-card/60 hover:text-foreground"
-              )}
-            >
-              <div className="flex items-center justify-between w-full">
-                <span className="text-xs font-semibold text-foreground truncate">
-                  {conv.title}
+          {conversations.length === 0 ? (
+            <div className="p-6 text-center text-xs text-muted-foreground">
+              No conversations yet. Start a new chat!
+            </div>
+          ) : (
+            conversations.map((conv) => (
+              <button
+                key={conv.id}
+                onClick={() => setActiveConversationId(conv.id)}
+                className={cn(
+                  "flex flex-col w-full p-2.5 rounded-xl text-left transition-all border",
+                  activeConversationId === conv.id
+                    ? "bg-card border-border shadow-xs text-foreground font-medium"
+                    : "border-transparent text-muted-foreground hover:bg-card/60 hover:text-foreground"
+                )}
+              >
+                <div className="flex items-center justify-between w-full">
+                  <span className="text-xs font-semibold text-foreground truncate">
+                    {conv.title}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground shrink-0">
+                    {new Date(conv.updatedAt).toLocaleDateString([], { month: "short", day: "numeric" })}
+                  </span>
+                </div>
+                <span className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">
+                  {conv.lastMessage || "No messages yet"}
                 </span>
-                <span className="text-[10px] text-muted-foreground shrink-0">
-                  {new Date(conv.updatedAt).toLocaleDateString([], { month: "short", day: "numeric" })}
-                </span>
-              </div>
-              <span className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">
-                {conv.lastMessage}
-              </span>
-            </button>
-          ))}
+              </button>
+            ))
+          )}
         </div>
       </div>
 
@@ -260,20 +317,22 @@ export function ChatView() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
+                    handleSend();
                   }
                 }}
               />
 
               <button
+                onClick={handleSend}
+                disabled={!inputValue.trim() || streaming}
                 className={cn(
                   "p-2 rounded-xl transition-all shrink-0",
-                  inputValue.trim()
+                  inputValue.trim() && !streaming
                     ? "bg-primary text-primary-foreground shadow-xs hover:opacity-90 cursor-pointer"
                     : "bg-muted text-muted-foreground cursor-not-allowed"
                 )}
-                disabled={!inputValue.trim()}
               >
-                <Send size={15} />
+                {streaming ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
               </button>
             </div>
             <div className="flex items-center justify-between text-[10px] text-muted-foreground/70 px-2 mt-2">

@@ -58,10 +58,10 @@ export const useAppStore = create<AppState>((set) => ({
     }
   },
 
-  activeChatbotId: "cb-1",
+  activeChatbotId: null,
   setActiveChatbotId: (id) => set({ activeChatbotId: id }),
 
-  activeConversationId: "conv-1",
+  activeConversationId: null,
   setActiveConversationId: (id) => set({ activeConversationId: id }),
 
   activeKnowledgeBaseId: null,
