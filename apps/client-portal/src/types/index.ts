@@ -114,6 +114,17 @@ export interface ClientUsage {
   billing_cycle_ends: string;
 }
 
+export interface PlatformStats {
+  active_tenants: number;
+  deployed_chatbots: number;
+  knowledge_bases: number;
+  indexed_documents: number;
+  grounded_vector_chunks: number;
+  total_queries_processed: number;
+  uptime_percentage: number;
+  average_retrieval_latency_ms: number;
+}
+
 export type PortalTab =
   | "home"
   | "overview"

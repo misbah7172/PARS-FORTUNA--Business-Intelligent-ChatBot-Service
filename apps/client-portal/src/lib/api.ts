@@ -72,6 +72,10 @@ export async function onboardClient(payload: {
   });
 }
 
+export async function getPlatformStats(): Promise<import("@/types").PlatformStats> {
+  return apiFetch<import("@/types").PlatformStats>("/tenants/platform-stats");
+}
+
 export async function getTenantUsage(tenantId: string): Promise<ClientUsage> {
   return apiFetch<ClientUsage>(`/tenants/${tenantId}/usage`);
 }
