@@ -102,9 +102,14 @@ export function LandingPage({
       const progress = Math.min(Math.max(scrolled / totalScrollable, 0), 1);
       setScrollPercent(progress);
 
-      // Calculate the exact horizontal offset to bring the final card into full view
-      const maxTranslate = Math.max(track.scrollWidth - window.innerWidth + 160, 0);
-      setTranslateX(progress * maxTranslate);
+      const cards = track.children;
+      if (cards && cards.length > 0) {
+        const firstCard = cards[0] as HTMLElement;
+        const lastCard = cards[cards.length - 1] as HTMLElement;
+        // Total horizontal distance to move from Card 1 all the way to Card 4 fully in view
+        const totalDistance = (lastCard.offsetLeft - firstCard.offsetLeft) + Math.min(lastCard.offsetWidth * 0.35, 200);
+        setTranslateX(progress * Math.max(totalDistance, 0));
+      }
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
