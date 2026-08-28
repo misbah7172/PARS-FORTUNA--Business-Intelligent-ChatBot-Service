@@ -56,6 +56,11 @@ class Settings(BaseSettings):
     llm_model: str = "gpt-4o-mini"  # default model for the provider
     ollama_url: str = "http://localhost:11434"
 
+    # ── Cache (Phase H) ──
+    cache_exact_ttl: int = 3600          # L1 exact cache TTL (seconds)
+    cache_semantic_threshold: float = 0.92  # L2 semantic cache similarity threshold
+    cache_semantic_ttl: int = 86400      # L2 semantic cache TTL (seconds)
+
 
 # Singleton
 settings = Settings()
