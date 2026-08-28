@@ -32,18 +32,25 @@ function PortalContent() {
   const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
   const [showOnboarding, setShowOnboarding] = useState(false);
 
-  // 1. Initial Load: Fetch Tenants
+  // 1. Initial Load: Fetch Tenants for Authenticated User Only
   const loadTenants = async () => {
+    if (!user?.email) {
+      setTenants([]);
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
-      const data = await listTenants();
+      const data = await listTenants(user.email);
       setTenants(data);
       if (data.length > 0) {
-        if (userTenant) {
+        if (userTenant && data.some((t) => t.id === userTenant.id)) {
           setActiveTenant(userTenant);
-        } else if (!activeTenant) {
+        } else if (!activeTenant || !data.some((t) => t.id === activeTenant.id)) {
           setActiveTenant(data[0]);
         }
+      } else {
+        setActiveTenant(null);
       }
     } catch (err) {
       console.error("Failed to load business clients:", err);
@@ -54,7 +61,7 @@ function PortalContent() {
 
   useEffect(() => {
     loadTenants();
-  }, []);
+  }, [user?.email]);
 
   useEffect(() => {
     if (userTenant) {
