@@ -22,12 +22,17 @@ import {
   Trash2,
   Check,
   Loader2,
+  Key,
+  Copy,
+  Code2,
+  Terminal,
 } from "lucide-react";
 
 export function ChatbotList() {
   const [selectedChatbot, setSelectedChatbot] = useState<Chatbot | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [credentialsBot, setCredentialsBot] = useState<Chatbot | null>(null);
 
   const { chatbots, isLive, add, update, saveConfig, remove } = useChatbots();
   const { knowledgeBases } = useKnowledgeBases();
@@ -52,24 +57,33 @@ export function ChatbotList() {
 
   if (selectedChatbot) {
     return (
-      <ChatbotBuilder
-        chatbot={selectedChatbot}
-        knowledgeBases={knowledgeBases}
-        onSave={async (updatedChatbot, kbIds) => {
-          await update(updatedChatbot.id, {
-            name: updatedChatbot.name,
-            description: updatedChatbot.description,
-            avatar: updatedChatbot.avatar,
-          });
-          await saveConfig(updatedChatbot.id, updatedChatbot.config, kbIds);
-          setSelectedChatbot(null);
-        }}
-        onDelete={async (id) => {
-          await remove(id);
-          setSelectedChatbot(null);
-        }}
-        onBack={() => setSelectedChatbot(null)}
-      />
+      <>
+        <ChatbotBuilder
+          chatbot={selectedChatbot}
+          knowledgeBases={knowledgeBases}
+          onShowCredentials={() => setCredentialsBot(selectedChatbot)}
+          onSave={async (updatedChatbot, kbIds) => {
+            await update(updatedChatbot.id, {
+              name: updatedChatbot.name,
+              description: updatedChatbot.description,
+              avatar: updatedChatbot.avatar,
+            });
+            await saveConfig(updatedChatbot.id, updatedChatbot.config, kbIds);
+            setSelectedChatbot(null);
+          }}
+          onDelete={async (id) => {
+            await remove(id);
+            setSelectedChatbot(null);
+          }}
+          onBack={() => setSelectedChatbot(null)}
+        />
+        {credentialsBot && (
+          <ChatbotCredentialsModal
+            chatbot={credentialsBot}
+            onClose={() => setCredentialsBot(null)}
+          />
+        )}
+      </>
     );
   }
 
@@ -149,10 +163,18 @@ export function ChatbotList() {
             </div>
 
             <div className="flex items-center justify-between pt-3 border-t border-border/60 text-[11px] text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <Database size={13} />
-                {cb.knowledgeBaseIds?.length || 0} Knowledge Bases
-              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCredentialsBot(cb);
+                }}
+                className="flex items-center gap-1.5 px-2 py-1 rounded-md text-muted-foreground hover:text-primary hover:bg-muted/80 transition-colors cursor-pointer"
+                title="Get Client API Credentials"
+              >
+                <Key size={12} />
+                <span>API Keys</span>
+              </button>
               <span className="flex items-center gap-1 text-primary font-medium opacity-0 group-hover:opacity-100 transition-opacity">
                 Configure <ChevronRight size={13} />
               </span>
@@ -182,6 +204,14 @@ export function ChatbotList() {
         <CreateChatbotModal
           onClose={() => setShowCreateModal(false)}
           onCreate={handleCreateChatbot}
+        />
+      )}
+
+      {/* Credentials Modal Dialog */}
+      {credentialsBot && (
+        <ChatbotCredentialsModal
+          chatbot={credentialsBot}
+          onClose={() => setCredentialsBot(null)}
         />
       )}
     </div>
@@ -321,12 +351,14 @@ function ChatbotStatusBadge({ status }: { status: Chatbot["status"] }) {
 function ChatbotBuilder({
   chatbot,
   knowledgeBases,
+  onShowCredentials,
   onSave,
   onDelete,
   onBack,
 }: {
   chatbot: Chatbot;
   knowledgeBases: KnowledgeBase[];
+  onShowCredentials?: () => void;
   onSave: (updated: Chatbot, kbIds: string[]) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onBack: () => void;
@@ -437,6 +469,17 @@ function ChatbotBuilder({
         </div>
 
         <div className="flex items-center gap-2">
+          {onShowCredentials && (
+            <button
+              type="button"
+              onClick={onShowCredentials}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer"
+              title="Get Client API Credentials"
+            >
+              <Key size={13} />
+              <span>API Credentials</span>
+            </button>
+          )}
           <button
             onClick={() => onDelete(chatbot.id)}
             className="p-2 text-xs font-medium rounded-lg border border-border bg-card hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors cursor-pointer"
@@ -788,6 +831,251 @@ function ChatbotBuilder({
               </div>
             )}
           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ChatbotCredentialsModal({
+  chatbot,
+  onClose,
+}: {
+  chatbot: Chatbot;
+  onClose: () => void;
+}) {
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [codeTab, setCodeTab] = useState<"curl" | "js" | "python">("curl");
+
+  const baseUrl = "http://127.0.0.1:8000/api/v1";
+  const tenantId = "00000000-0000-4000-a000-000000000001";
+  const clientApiKey = "pf_live_9a8b7c6d5e4f3a2b1c0d8e7f6a5b4c3d";
+
+  const copyToClipboard = (text: string, keyName: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedKey(keyName);
+    setTimeout(() => setCopiedKey(null), 2000);
+  };
+
+  const curlSnippet = `# 1. Create Session
+curl -X POST ${baseUrl}/conversations \\
+  -H "Authorization: Bearer ${clientApiKey}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"chatbot_id": "${chatbot.id}", "title": "Client Session"}'
+
+# 2. Stream Response (SSE)
+curl -N -X POST ${baseUrl}/chat \\
+  -H "Authorization: Bearer ${clientApiKey}" \\
+  -H "Content-Type: application/json" \\
+  -H "Accept: text/event-stream" \\
+  -d '{"conversationId": "<CONVERSATION_ID>", "message": "Hello!", "stream": true}'`;
+
+  const jsSnippet = `const API_BASE = "${baseUrl}";
+const CHATBOT_ID = "${chatbot.id}";
+const API_KEY = "${clientApiKey}";
+
+// 1. Create Session
+const sessionRes = await fetch(\`\${API_BASE}/conversations\`, {
+  method: "POST",
+  headers: {
+    "Authorization": \`Bearer \${API_KEY}\`,
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({ chatbot_id: CHATBOT_ID, title: "Website User" })
+});
+const { id: conversationId } = await sessionRes.json();
+
+// 2. Stream Answer
+const chatRes = await fetch(\`\${API_BASE}/chat\`, {
+  method: "POST",
+  headers: {
+    "Authorization": \`Bearer \${API_KEY}\`,
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    conversationId,
+    message: "What are your services?",
+    stream: true
+  })
+});
+
+const reader = chatRes.body.getReader();
+const decoder = new TextDecoder();
+while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+  console.log(decoder.decode(value));
+}`;
+
+  const pythonSnippet = `import requests
+
+API_BASE = "${baseUrl}"
+CHATBOT_ID = "${chatbot.id}"
+API_KEY = "${clientApiKey}"
+
+headers = {
+    "Authorization": f"Bearer {API_KEY}",
+    "Content-Type": "application/json"
+}
+
+# 1. Create session
+conv = requests.post(f"{API_BASE}/conversations", headers=headers, json={
+    "chatbot_id": CHATBOT_ID,
+    "title": "Customer Support"
+}).json()
+conversation_id = conv["id"]
+
+# 2. Ask chatbot
+response = requests.post(f"{API_BASE}/chat", headers=headers, json={
+    "conversationId": conversation_id,
+    "message": "Explain your capabilities.",
+    "stream": False
+}).json()
+
+print("AI Response:", response["content"])`;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
+      <div className="w-full max-w-xl rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-5 animate-scale-in max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between pb-3 border-b border-border">
+          <div className="flex items-center gap-2.5">
+            <span className="text-2xl">{chatbot.avatar}</span>
+            <div>
+              <h2 className="text-base font-bold text-foreground">{chatbot.name} — Client Credentials</h2>
+              <p className="text-xs text-muted-foreground">Everything needed to connect external websites & platforms</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Credentials Grid */}
+        <div className="space-y-3 text-xs">
+          {/* Chatbot ID */}
+          <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1">
+            <div className="flex justify-between font-semibold">
+              <span className="text-foreground">Assigned Chatbot ID</span>
+              <span className="text-[10px] text-muted-foreground">Unique Agent UUID</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                readOnly
+                value={chatbot.id}
+                className="flex-1 px-2.5 py-1.5 rounded-lg border border-border bg-background font-mono text-[11px] text-foreground outline-none select-all"
+              />
+              <button
+                onClick={() => copyToClipboard(chatbot.id, "botId")}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer text-xs"
+              >
+                {copiedKey === "botId" ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                <span>{copiedKey === "botId" ? "Copied" : "Copy"}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Base URL */}
+          <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1">
+            <div className="flex justify-between font-semibold">
+              <span className="text-foreground">Base API URL</span>
+              <span className="text-[10px] text-muted-foreground">Gateway Endpoint</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                readOnly
+                value={baseUrl}
+                className="flex-1 px-2.5 py-1.5 rounded-lg border border-border bg-background font-mono text-[11px] text-foreground outline-none select-all"
+              />
+              <button
+                onClick={() => copyToClipboard(baseUrl, "url")}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer text-xs"
+              >
+                {copiedKey === "url" ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                <span>{copiedKey === "url" ? "Copied" : "Copy"}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Client API Key */}
+          <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1">
+            <div className="flex justify-between font-semibold">
+              <span className="text-foreground">Client API Key (Bearer Token)</span>
+              <span className="text-[10px] text-emerald-600 font-medium">Active</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                readOnly
+                value={clientApiKey}
+                className="flex-1 px-2.5 py-1.5 rounded-lg border border-border bg-background font-mono text-[11px] text-foreground outline-none select-all"
+              />
+              <button
+                onClick={() => copyToClipboard(clientApiKey, "key")}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer text-xs"
+              >
+                {copiedKey === "key" ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                <span>{copiedKey === "key" ? "Copied" : "Copy"}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Code Snippet */}
+          <div className="pt-2">
+            <div className="flex items-center justify-between mb-2">
+              <span className="font-semibold text-foreground">Integration Code Snippet</span>
+              <div className="flex items-center gap-1 p-0.5 rounded-lg bg-muted border border-border">
+                {(["curl", "js", "python"] as const).map((lang) => (
+                  <button
+                    key={lang}
+                    onClick={() => setCodeTab(lang)}
+                    className={cn(
+                      "px-2 py-0.5 text-[10px] font-medium rounded-md uppercase transition-colors cursor-pointer",
+                      codeTab === lang
+                        ? "bg-card text-foreground font-semibold shadow-2xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {lang}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="relative rounded-xl border border-border bg-muted/50 p-3 font-mono text-[10px] overflow-x-auto">
+              <pre className="text-foreground whitespace-pre">
+                {codeTab === "curl" && curlSnippet}
+                {codeTab === "js" && jsSnippet}
+                {codeTab === "python" && pythonSnippet}
+              </pre>
+              <button
+                onClick={() =>
+                  copyToClipboard(
+                    codeTab === "curl" ? curlSnippet : codeTab === "js" ? jsSnippet : pythonSnippet,
+                    "code"
+                  )
+                }
+                className="absolute top-2 right-2 flex items-center gap-1 px-2 py-1 text-[10px] font-medium rounded-md border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer"
+              >
+                {copiedKey === "code" ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
+                <span>{copiedKey === "code" ? "Copied" : "Copy Code"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-end pt-2 border-t border-border">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-1.5 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-opacity cursor-pointer"
+          >
+            Done
+          </button>
         </div>
       </div>
     </div>
