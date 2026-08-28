@@ -159,32 +159,32 @@ curl -N -X POST ${baseUrl}/chat \\
   -d '{"conversationId": "<CONVERSATION_ID>", "message": "Hello!", "stream": true}'`;
 
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-8 animate-fade-in">
+    <div className="p-8 max-w-7xl mx-auto space-y-8 animate-fade-in font-sans">
       {/* Header */}
       <div>
         <div className="flex items-center gap-2">
           <h1 className="text-xl lg:text-2xl font-extrabold text-white">
-            API Credentials & SDK Integration Kit
+            API Credentials &amp; SDK Integration Kit
           </h1>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 font-semibold uppercase">
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#161820] text-[#00e5ff] border border-[#1e212b] font-semibold uppercase">
             REST / SSE GATEWAY
           </span>
         </div>
-        <p className="text-xs text-zinc-400 mt-1">
+        <p className="text-xs text-[#8a8d9b] mt-1">
           Use these credentials to embed your grounded chatbot service into websites, mobile apps, or internal backends.
         </p>
       </div>
 
       {/* 3 Core Keys Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono">
         {/* API Key */}
-        <div className="p-5 rounded-2xl border border-[#27272a] bg-[#121215] space-y-3 shadow-xl">
+        <div className="p-5 rounded-2xl border border-[#1e212b] bg-[#0b0d12] space-y-3 shadow-xl">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-white flex items-center gap-1.5">
-              <KeyRound size={15} className="text-blue-400" />
-              <span>Bearer Authorization Key</span>
+              <KeyRound size={15} className="text-[#00e5ff]" />
+              <span>Bearer Auth Key</span>
             </span>
-            <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-blue-600/10 text-blue-400 font-semibold">
+            <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-[#00e5ff]/10 text-[#00e5ff] font-semibold">
               ACTIVE
             </span>
           </div>
@@ -194,31 +194,31 @@ curl -N -X POST ${baseUrl}/chat \\
               type={showKey ? "text" : "password"}
               readOnly
               value={activeTenant.apiKey}
-              className="flex-1 px-3 py-2 text-xs font-mono rounded-lg bg-[#09090b] border border-[#27272a] text-blue-400 select-all outline-none"
+              className="flex-1 px-3 py-2 text-xs font-mono rounded-lg bg-[#0e1015] border border-[#1e212b] text-[#00e5ff] select-all outline-none"
             />
             <button
               onClick={() => setShowKey(!showKey)}
-              className="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors cursor-pointer"
+              className="p-2 rounded-lg bg-[#161820] hover:bg-[#1e212b] text-[#8a8d9b] transition-colors cursor-pointer"
               title="Toggle reveal"
             >
               {showKey ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
             <button
               onClick={() => copyToClipboard(activeTenant.apiKey, "key")}
-              className="p-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold transition-colors cursor-pointer"
+              className="p-2 rounded-lg bg-[#00e5ff] hover:bg-[#33ebff] text-[#08090c] font-bold transition-colors cursor-pointer"
               title="Copy API Key"
             >
               {copiedKey === "key" ? <Check size={14} /> : <Copy size={14} />}
             </button>
           </div>
-          <p className="text-[10px] text-zinc-400">Keep this key secret. Scoped strictly to your tenant partition.</p>
+          <p className="text-[10px] text-[#8a8d9b]">Keep this key secret. Scoped strictly to your tenant partition.</p>
         </div>
 
         {/* Tenant ID */}
-        <div className="p-5 rounded-2xl border border-[#27272a] bg-[#121215] space-y-3 shadow-xl">
+        <div className="p-5 rounded-2xl border border-[#1e212b] bg-[#0b0d12] space-y-3 shadow-xl">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-white flex items-center gap-1.5">
-              <ShieldCheck size={15} className="text-blue-400" />
+              <ShieldCheck size={15} className="text-[#00e5ff]" />
               <span>Tenant Partition ID</span>
             </span>
             <span className="text-[9px] font-mono text-zinc-500">UUID</span>
@@ -229,27 +229,27 @@ curl -N -X POST ${baseUrl}/chat \\
               type="text"
               readOnly
               value={activeTenant.id}
-              className="flex-1 px-3 py-2 text-xs font-mono rounded-lg bg-[#09090b] border border-[#27272a] text-zinc-300 select-all outline-none"
+              className="flex-1 px-3 py-2 text-xs font-mono rounded-lg bg-[#0e1015] border border-[#1e212b] text-zinc-300 select-all outline-none"
             />
             <button
               onClick={() => copyToClipboard(activeTenant.id, "tenantId")}
-              className="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold transition-colors cursor-pointer"
+              className="p-2 rounded-lg bg-[#161820] hover:bg-[#1e212b] text-white font-bold transition-colors cursor-pointer"
               title="Copy Tenant ID"
             >
-              {copiedKey === "tenantId" ? <Check size={14} className="text-blue-400" /> : <Copy size={14} />}
+              {copiedKey === "tenantId" ? <Check size={14} className="text-[#00e5ff]" /> : <Copy size={14} />}
             </button>
           </div>
-          <p className="text-[10px] text-zinc-400">Unique cryptographic database partition identifier.</p>
+          <p className="text-[10px] text-[#8a8d9b]">Unique cryptographic database partition identifier.</p>
         </div>
 
         {/* Assigned Chatbot ID */}
-        <div className="p-5 rounded-2xl border border-[#27272a] bg-[#121215] space-y-3 shadow-xl">
+        <div className="p-5 rounded-2xl border border-[#1e212b] bg-[#0b0d12] space-y-3 shadow-xl">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-white flex items-center gap-1.5">
-              <Code2 size={15} className="text-blue-400" />
+              <Code2 size={15} className="text-[#00e5ff]" />
               <span>Assigned Chatbot ID</span>
             </span>
-            <span className="text-[9px] font-mono text-blue-400 font-semibold">{assignedBot?.name || "Bot"}</span>
+            <span className="text-[9px] font-mono text-[#00e5ff] font-semibold">{assignedBot?.name || "Bot"}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -257,25 +257,25 @@ curl -N -X POST ${baseUrl}/chat \\
               type="text"
               readOnly
               value={assignedBot?.id || ""}
-              className="flex-1 px-3 py-2 text-xs font-mono rounded-lg bg-[#09090b] border border-[#27272a] text-zinc-300 select-all outline-none"
+              className="flex-1 px-3 py-2 text-xs font-mono rounded-lg bg-[#0e1015] border border-[#1e212b] text-zinc-300 select-all outline-none"
             />
             <button
               onClick={() => copyToClipboard(assignedBot?.id || "", "botId")}
-              className="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold transition-colors cursor-pointer"
+              className="p-2 rounded-lg bg-[#161820] hover:bg-[#1e212b] text-white font-bold transition-colors cursor-pointer"
               title="Copy Chatbot ID"
             >
-              {copiedKey === "botId" ? <Check size={14} className="text-blue-400" /> : <Copy size={14} />}
+              {copiedKey === "botId" ? <Check size={14} className="text-[#00e5ff]" /> : <Copy size={14} />}
             </button>
           </div>
-          <p className="text-[10px] text-zinc-400">Pass this ID to route requests to your configured persona.</p>
+          <p className="text-[10px] text-[#8a8d9b]">Pass this ID to route requests to your configured persona.</p>
         </div>
       </div>
 
       {/* Code Snippet Box */}
-      <div className="rounded-2xl border border-[#27272a] bg-[#121215] overflow-hidden shadow-2xl space-y-0">
+      <div className="rounded-2xl border border-[#1e212b] bg-[#0b0d12] overflow-hidden shadow-2xl space-y-0 font-mono">
         {/* Tab Switcher */}
-        <div className="px-6 py-4 border-b border-[#27272a] bg-[#09090b] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 p-1 rounded-lg bg-[#121215] border border-[#27272a]">
+        <div className="px-6 py-4 border-b border-[#1e212b] bg-[#08090c] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 p-1 rounded-lg bg-[#0e1015] border border-[#1e212b]">
             {[
               { id: "js", label: "JavaScript / Node" },
               { id: "react", label: "React Hook" },
@@ -288,8 +288,8 @@ curl -N -X POST ${baseUrl}/chat \\
                 className={cn(
                   "px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer",
                   activeLang === tab.id
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "text-zinc-400 hover:text-white"
+                    ? "bg-[#00e5ff] text-[#08090c] shadow-xs"
+                    : "text-[#8a8d9b] hover:text-white"
                 )}
               >
                 {tab.label}
@@ -309,15 +309,15 @@ curl -N -X POST ${baseUrl}/chat \\
                   : curlSnippet;
               copyToClipboard(code, "snippet");
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-white transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0e1015] hover:bg-[#161820] border border-[#1e212b] text-xs font-semibold text-white transition-colors cursor-pointer"
           >
-            {copiedKey === "snippet" ? <Check size={13} className="text-blue-400" /> : <Copy size={13} />}
+            {copiedKey === "snippet" ? <Check size={13} className="text-[#00e5ff]" /> : <Copy size={13} />}
             <span>{copiedKey === "snippet" ? "Snippet Copied!" : "Copy Code"}</span>
           </button>
         </div>
 
         {/* Code Content */}
-        <div className="p-6 bg-[#09090b] text-xs font-mono text-zinc-200 overflow-x-auto leading-relaxed">
+        <div className="p-6 bg-[#08090c] text-xs font-mono text-zinc-200 overflow-x-auto leading-relaxed">
           <pre>
             <code>
               {activeLang === "js" && jsSnippet}

@@ -2,104 +2,171 @@
 
 @theme {
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+  --font-mono: "JetBrains Mono", "SF Mono", "Fira Code", monospace;
 
-  --color-background: #09090b;
-  --color-foreground: #fafafa;
+  --color-background: #08090c;
+  --color-foreground: #f4f4f6;
 
-  --color-card: #121215;
-  --color-card-foreground: #fafafa;
+  --color-card: #0e1015;
+  --color-card-foreground: #f4f4f6;
 
-  --color-popover: #121215;
-  --color-popover-foreground: #fafafa;
+  --color-popover: #0e1015;
+  --color-popover-foreground: #f4f4f6;
 
-  --color-primary: #3b82f6;
-  --color-primary-foreground: #ffffff;
+  --color-primary: #00e5ff;
+  --color-primary-foreground: #08090c;
 
-  --color-secondary: #1e1e24;
-  --color-secondary-foreground: #fafafa;
+  --color-secondary: #161820;
+  --color-secondary-foreground: #f4f4f6;
 
-  --color-muted: #18181b;
-  --color-muted-foreground: #a1a1aa;
+  --color-muted: #12141a;
+  --color-muted-foreground: #8a8d9b;
 
-  --color-accent: #27272a;
-  --color-accent-foreground: #fafafa;
+  --color-accent: #1e212b;
+  --color-accent-foreground: #00e5ff;
 
-  --color-destructive: #ef4444;
-  --color-destructive-foreground: #fafafa;
+  --color-destructive: #f43f5e;
+  --color-destructive-foreground: #ffffff;
 
   --color-success: #10b981;
-  --color-success-foreground: #fafafa;
+  --color-success-foreground: #ffffff;
 
   --color-warning: #f59e0b;
-  --color-warning-foreground: #fafafa;
+  --color-warning-foreground: #ffffff;
 
-  --color-border: #27272a;
-  --color-input: #27272a;
-  --color-ring: #3b82f6;
+  --color-border: #1e212b;
+  --color-input: #1e212b;
+  --color-ring: #00e5ff;
 
   /* Sidebar Palette */
-  --color-sidebar: #0e0e11;
+  --color-sidebar: #0a0b0f;
   --color-sidebar-foreground: #e4e4e7;
-  --color-sidebar-border: #27272a;
-  --color-sidebar-accent: #1e1e24;
-  --color-sidebar-accent-foreground: #fafafa;
-  --color-sidebar-primary: #3b82f6;
-  --color-sidebar-primary-foreground: #ffffff;
+  --color-sidebar-border: #1e212b;
+  --color-sidebar-accent: #161820;
+  --color-sidebar-accent-foreground: #f4f4f6;
+  --color-sidebar-primary: #00e5ff;
+  --color-sidebar-primary-foreground: #08090c;
 }
 
-/* Base Styles */
+/* Base Global Styles */
 * {
   box-sizing: border-box;
 }
 
 html, body {
   font-family: var(--font-sans);
-  background-color: var(--color-background);
-  color: var(--color-foreground);
+  background-color: #08090c;
+  color: #f4f4f6;
   overflow-x: hidden;
+  letter-spacing: -0.011em;
 }
 
 code, pre, kbd, samp {
   font-family: var(--font-mono);
 }
 
-/* Custom professional scrollbar */
+/* Custom Engineered Scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #08090c;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: #1e212b;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: #2e3342;
 }
 
-/* Formal Enterprise Glass & Panel Utilities */
-.panel-card {
-  background-color: #121215;
-  border: 1px solid #27272a;
-  border-radius: 1rem;
+/* Technical Grid & Background Patterns */
+.bg-tech-grid {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
 }
 
-.panel-card-subtle {
-  background-color: #0e0e11;
-  border: 1px solid #1f1f23;
-  border-radius: 0.75rem;
+.bg-tech-grid-dense {
+  background-size: 16px 16px;
+  background-image: 
+    linear-gradient(to right, rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
 }
 
-.glow-blue {
-  box-shadow: 0 0 30px -5px rgba(59, 130, 246, 0.15);
+.bg-dot-matrix {
+  background-size: 24px 24px;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
 }
 
-.glow-primary {
-  box-shadow: 0 0 25px -5px rgba(59, 130, 246, 0.2);
+/* Technical Borders & Subtle Glow Utilities */
+.border-technical {
+  border: 1px solid #1e212b;
+}
+
+.border-technical-glow {
+  border: 1px solid rgba(0, 229, 255, 0.25);
+  box-shadow: 0 0 20px -5px rgba(0, 229, 255, 0.12);
+}
+
+.glow-cyan-subtle {
+  box-shadow: 0 0 35px -5px rgba(0, 229, 255, 0.08);
+}
+
+.glow-cyan-node {
+  box-shadow: 0 0 12px 2px rgba(0, 229, 255, 0.35);
+}
+
+.glow-violet-node {
+  box-shadow: 0 0 12px 2px rgba(139, 92, 246, 0.35);
+}
+
+/* Keyframe Animations */
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.65; transform: scale(0.96); }
+}
+
+@keyframes data-flow-horizontal {
+  0% { transform: translateX(-100%); opacity: 0; }
+  50% { opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+
+@keyframes data-flow-vertical {
+  0% { transform: translateY(-100%); opacity: 0; }
+  50% { opacity: 1; }
+  100% { transform: translateY(100%); opacity: 0; }
+}
+
+@keyframes scanline {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(1000%); }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 3s ease-in-out infinite;
+}
+
+.animate-data-flow {
+  animation: data-flow-horizontal 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-data-flow-v {
+  animation: data-flow-vertical 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Micro-interaction transition presets */
+.hover-lift {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+  border-color: #2e3342;
 }
