@@ -170,6 +170,69 @@ export async function deleteKnowledgeBase(id: string): Promise<void> {
   return apiFetch<void>(`/knowledge-bases/${id}`, { method: "DELETE" });
 }
 
+// ── Documents ──
+
+export interface ApiDocument {
+  id: string;
+  knowledgeBaseId: string;
+  name: string;
+  type: string;
+  size: number;
+  status: string;
+  chunkCount: number;
+  errorMessage?: string;
+  uploadedAt: string;
+  processedAt?: string;
+}
+
+export interface ApiChunk {
+  id: string;
+  documentId: string;
+  chunkIndex: number;
+  content: string;
+  tokenCount: number;
+  metadata: Record<string, any>;
+}
+
+export async function uploadAndProcessDocument(
+  knowledgeBaseId: string,
+  file: File,
+  strategy: string = "recursive",
+  chunkSize: number = 512,
+  chunkOverlap: number = 50,
+): Promise<ApiDocument> {
+  const formData = new FormData();
+  formData.append("knowledge_base_id", knowledgeBaseId);
+  formData.append("file", file);
+  formData.append("strategy", strategy);
+  formData.append("chunk_size", String(chunkSize));
+  formData.append("chunk_overlap", String(chunkOverlap));
+
+  const url = `${API_BASE}/documents/upload-and-process`;
+  const res = await fetch(url, { method: "POST", body: formData });
+  if (!res.ok) {
+    const error = await res.text().catch(() => "Unknown error");
+    throw new Error(`API ${res.status}: ${error}`);
+  }
+  return res.json();
+}
+
+export async function listDocuments(knowledgeBaseId: string): Promise<ApiDocument[]> {
+  return apiFetch<ApiDocument[]>(`/documents?knowledge_base_id=${knowledgeBaseId}`);
+}
+
+export async function deleteDocument(id: string): Promise<void> {
+  return apiFetch<void>(`/documents/${id}`, { method: "DELETE" });
+}
+
+export async function getDocumentChunks(
+  documentId: string,
+  limit: number = 50,
+  offset: number = 0,
+): Promise<ApiChunk[]> {
+  return apiFetch<ApiChunk[]>(`/documents/${documentId}/chunks?limit=${limit}&offset=${offset}`);
+}
+
 // ── Chatbot Configuration ──
 
 export interface SaveChatbotConfigPayload {
