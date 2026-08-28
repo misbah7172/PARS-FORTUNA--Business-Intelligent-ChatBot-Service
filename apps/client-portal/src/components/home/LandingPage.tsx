@@ -373,7 +373,7 @@ export function LandingPage({
 
             <div className="flex items-center gap-4 text-xs font-mono text-zinc-400">
               <span className="hidden sm:inline text-zinc-500">STAGE [{activeCardIndex + 1}/4]</span>
-              
+
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -626,7 +626,7 @@ export function LandingPage({
                 </div>
                 <div className="space-y-2">
                   <h3 className="text-sm sm:text-base font-bold text-white group-hover:text-[#ccff00] transition-colors duration-200">
-                    Publica GA v1.0
+                    Publica v1.0
                   </h3>
                   <p className="text-xs text-zinc-400 leading-relaxed line-clamp-3">
                     PARS FORTUNA v1.0 Publica is live with multi-tenant partitioning, hybrid vector search, and client portal.
