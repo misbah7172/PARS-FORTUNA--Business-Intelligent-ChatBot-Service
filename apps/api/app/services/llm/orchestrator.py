@@ -18,7 +18,7 @@ from app.services.embedding_service import EmbeddingService
 from app.services.retrieval.hybrid_retriever import HybridRetriever
 from app.services.retrieval.context_builder import build_context, BuiltContext
 
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +85,59 @@ class ChatOrchestrator:
         # 3. Build conversation history
         history = await self._load_history(db, conversation_id, memory_window)
 
-        # 4. Retrieve context if KBs configured
+        # 4. Check if attached KBs have any uploaded/indexed documents
+        has_docs = False
+        if kb_ids:
+            from app.domain.models import Document
+            kb_uuids = [uuid.UUID(str(k)) for k in kb_ids if k]
+            if kb_uuids:
+                doc_cnt_res = await db.execute(
+                    select(func.count(Document.id)).where(Document.knowledge_base_id.in_(kb_uuids))
+                )
+                has_docs = (doc_cnt_res.scalar() or 0) > 0
+
+        # If client has not attached any business data yet, return the required prompt
+        if not has_docs:
+            empty_kb_msg = "Please attach information about your business in your Knowledge Base. Once you upload documents (such as PDF, DOCX, TXT, or FAQs), I will answer questions grounded in your business data."
+            user_msg_id = await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
+            if stream:
+                async def _stream_empty_msg():
+                    words = empty_kb_msg.split(" ")
+                    for i, w in enumerate(words):
+                        delta = w + (" " if i < len(words) - 1 else "")
+                        yield {"event": "token", "data": {"delta": delta}}
+                    assistant_msg_id = await self._save_message(
+                        db, conversation_id, conv.tenant_id, "assistant", empty_kb_msg,
+                    )
+                    yield {
+                        "event": "done",
+                        "data": {
+                            "messageId": str(assistant_msg_id),
+                            "content": empty_kb_msg,
+                            "model": model,
+                            "provider": self.llm.provider_name,
+                            "citations": [],
+                            "chunksUsed": 0,
+                        },
+                    }
+                return _stream_empty_msg()
+            else:
+                assistant_msg_id = await self._save_message(
+                    db, conversation_id, conv.tenant_id, "assistant", empty_kb_msg,
+                )
+                return {
+                    "messageId": str(assistant_msg_id),
+                    "content": empty_kb_msg,
+                    "model": model,
+                    "provider": self.llm.provider_name,
+                    "promptTokens": 10,
+                    "completionTokens": 30,
+                    "totalTokens": 40,
+                    "citations": [],
+                    "chunksUsed": 0,
+                }
+
+        # 5. Retrieve context from client's embedded data
         context: Optional[BuiltContext] = None
         if kb_ids:
             query_embedding = await self.embedding.embed_query(user_message)

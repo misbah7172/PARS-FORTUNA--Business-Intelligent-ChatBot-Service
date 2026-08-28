@@ -430,7 +430,46 @@ export function LandingPage({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {/* Free Tier */}
+          <div className="p-6 rounded-2xl bg-[#121215] border border-[#27272a] flex flex-col justify-between space-y-6">
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-base font-bold text-white">Free Exploration</h3>
+                <p className="text-xs text-zinc-400 mt-1">Explore default chatbot agent with strictly attached data.</p>
+              </div>
+              <div className="flex items-baseline gap-1">
+                <span className="text-3xl font-extrabold text-white">$0</span>
+                <span className="text-xs text-zinc-400">/month</span>
+              </div>
+              <div className="space-y-2.5 text-xs text-zinc-300 pt-3 border-t border-[#27272a]">
+                <div className="flex items-center gap-2">
+                  <Check size={14} className="text-blue-400" />
+                  <span>100 queries per month</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Check size={14} className="text-blue-400" />
+                  <span>50,000 LLM tokens</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Check size={14} className="text-blue-400" />
+                  <span>Default assigned agent</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Check size={14} className="text-blue-400" />
+                  <span>Strict attached data replies</span>
+                </div>
+              </div>
+            </div>
+            <button
+              onClick={() => onOpenAuth("signup")}
+              className="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs transition-colors cursor-pointer"
+            >
+              Get Started Free
+            </button>
+          </div>
+
+          {/* Starter Tier */}
           <div className="p-6 rounded-2xl bg-[#121215] border border-[#27272a] flex flex-col justify-between space-y-6">
             <div className="space-y-4">
               <div>
@@ -460,10 +499,11 @@ export function LandingPage({
               onClick={() => onOpenAuth("signup")}
               className="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs transition-colors cursor-pointer"
             >
-              Get Started
+              Start Starter Plan
             </button>
           </div>
 
+          {/* Pro Tier */}
           <div className="p-6 rounded-2xl bg-[#121215] border-2 border-blue-500 flex flex-col justify-between space-y-6 shadow-xl shadow-blue-500/10 relative">
             <div className="absolute top-4 right-4">
               <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-blue-600 text-white uppercase font-mono">
@@ -490,7 +530,7 @@ export function LandingPage({
                 </div>
                 <div className="flex items-center gap-2">
                   <Check size={14} className="text-blue-400" />
-                  <span>Hybrid RAG + Redis Multi-Tier Cache</span>
+                  <span>Hybrid RAG + Multi-Tier Cache</span>
                 </div>
               </div>
             </div>
@@ -502,6 +542,7 @@ export function LandingPage({
             </button>
           </div>
 
+          {/* Enterprise Tier */}
           <div className="p-6 rounded-2xl bg-[#121215] border border-[#27272a] flex flex-col justify-between space-y-6">
             <div className="space-y-4">
               <div>
@@ -523,7 +564,7 @@ export function LandingPage({
                 </div>
                 <div className="flex items-center gap-2">
                   <Check size={14} className="text-blue-400" />
-                  <span>24/7 Dedicated AI Engineer Hotline</span>
+                  <span>Dedicated Reranking & Hotline</span>
                 </div>
               </div>
             </div>

@@ -102,7 +102,7 @@ export interface SupportMessage {
 export interface ClientUsage {
   tenant_id: string;
   tenant_name: string;
-  subscription_tier: "starter" | "pro" | "enterprise";
+  subscription_tier: "free" | "starter" | "pro" | "enterprise";
   subscription_status: string;
   queries_this_month: number;
   tokens_used: number;

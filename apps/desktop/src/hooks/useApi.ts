@@ -687,6 +687,10 @@ export function useSupportThreads(tenantId?: string) {
 
   useEffect(() => {
     refresh();
+    const interval = setInterval(() => {
+      refresh();
+    }, 2500);
+    return () => clearInterval(interval);
   }, [refresh]);
 
   const addThread = useCallback(async (payload: {
@@ -716,25 +720,30 @@ export function useSupportMessages(threadId: string | null) {
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (silent = false) => {
     if (!threadId) {
       setMessages([]);
       return;
     }
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const msgs = await getSupportMessages(threadId);
       setMessages(msgs as SupportMessage[]);
     } catch (err) {
       console.error("Failed to load support messages:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [threadId]);
 
   useEffect(() => {
     refresh();
-  }, [refresh]);
+    if (!threadId) return;
+    const interval = setInterval(() => {
+      refresh(true);
+    }, 2000);
+    return () => clearInterval(interval);
+  }, [refresh, threadId]);
 
   const sendMessage = useCallback(async (content: string, senderType: "admin" | "client" = "admin", senderName: string = "PARS FORTUNA Support") => {
     if (!threadId || !content.trim()) return;
@@ -753,7 +762,7 @@ export function useSupportMessages(threadId: string | null) {
         sender_name: senderName,
         content: content.trim(),
       });
-      await refresh();
+      await refresh(true);
     } catch (err) {
       console.error("Failed to send support message:", err);
     }

@@ -164,8 +164,9 @@ export function BusinessSetupModal({
 
           <div>
             <label className="block font-semibold text-zinc-300 mb-1.5">Initial Subscription Tier</label>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {[
+                { id: "free", name: "Free Tier", price: "$0/mo" },
                 { id: "starter", name: "Starter", price: "$29/mo" },
                 { id: "pro", name: "Pro RAG", price: "$99/mo", recommended: true },
                 { id: "enterprise", name: "Enterprise", price: "$299/mo" },
@@ -175,13 +176,13 @@ export function BusinessSetupModal({
                   type="button"
                   onClick={() => setSubscriptionTier(tier.id as any)}
                   className={cn(
-                    "p-3 rounded-lg border text-center transition-all cursor-pointer",
+                    "p-2.5 rounded-lg border text-center transition-all cursor-pointer",
                     subscriptionTier === tier.id
                       ? "border-blue-500 bg-blue-600/15 shadow-xs"
                       : "border-[#27272a] bg-[#09090b] hover:bg-zinc-800"
                   )}
                 >
-                  <span className="font-bold text-white block">{tier.name}</span>
+                  <span className="font-bold text-white block text-[11px]">{tier.name}</span>
                   <span className="text-[10px] text-blue-400 font-mono">{tier.price}</span>
                 </button>
               ))}

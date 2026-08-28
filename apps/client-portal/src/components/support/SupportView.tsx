@@ -19,6 +19,7 @@ import {
   AlertCircle,
   Loader2,
   X,
+  RefreshCw,
 } from "lucide-react";
 
 export function SupportView({
@@ -32,6 +33,7 @@ export function SupportView({
   const [loading, setLoading] = useState(false);
   const [msgsLoading, setMsgsLoading] = useState(false);
   const [replyText, setReplyText] = useState("");
+  const [sending, setSending] = useState(false);
   const [showNewModal, setShowNewModal] = useState(false);
 
   // New ticket state
@@ -42,10 +44,12 @@ export function SupportView({
   const [creating, setCreating] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const isFirstLoad = useRef(true);
 
-  const loadThreads = async () => {
+  // 1. Load threads & set up real-time live poll
+  const loadThreads = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const data = await listSupportThreads(activeTenant.id);
       setThreads(data);
       if (data.length > 0 && !selectedThreadId) {
@@ -54,29 +58,38 @@ export function SupportView({
     } catch (err) {
       console.error("Failed to load threads:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     loadThreads();
+    const interval = setInterval(() => {
+      loadThreads(true);
+    }, 2500);
+    return () => clearInterval(interval);
   }, [activeTenant.id]);
 
-  const loadMessages = async (threadId: string) => {
+  // 2. Load messages for selected thread & real-time poll
+  const loadMessages = async (threadId: string, silent = false) => {
     try {
-      setMsgsLoading(true);
+      if (!silent) setMsgsLoading(true);
       const data = await getSupportMessages(threadId);
       setMessages(data);
     } catch (err) {
       console.error("Failed to load messages:", err);
     } finally {
-      setMsgsLoading(false);
+      if (!silent) setMsgsLoading(false);
     }
   };
 
   useEffect(() => {
     if (selectedThreadId) {
       loadMessages(selectedThreadId);
+      const interval = setInterval(() => {
+        loadMessages(selectedThreadId, true);
+      }, 2000);
+      return () => clearInterval(interval);
     } else {
       setMessages([]);
     }
@@ -84,15 +97,17 @@ export function SupportView({
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages.length]);
 
   const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!replyText.trim() || !selectedThreadId) return;
+    if (!replyText.trim() || !selectedThreadId || sending) return;
     const text = replyText.trim();
     setReplyText("");
+    setSending(true);
 
-    const newMsg: SupportMessage = {
+    // Optimistic message append
+    const optimisticMsg: SupportMessage = {
       id: crypto.randomUUID(),
       threadId: selectedThreadId,
       senderType: "client",
@@ -100,7 +115,7 @@ export function SupportView({
       content: text,
       createdAt: new Date().toISOString(),
     };
-    setMessages((prev) => [...prev, newMsg]);
+    setMessages((prev) => [...prev, optimisticMsg]);
 
     try {
       await sendSupportMessage(selectedThreadId, {
@@ -108,9 +123,12 @@ export function SupportView({
         sender_name: activeTenant.name,
         content: text,
       });
-      await loadThreads();
+      await loadMessages(selectedThreadId, true);
+      await loadThreads(true);
     } catch (err) {
       console.error("Failed to send message:", err);
+    } finally {
+      setSending(false);
     }
   };
 
@@ -150,12 +168,13 @@ export function SupportView({
             <h1 className="text-xl lg:text-2xl font-extrabold text-white">
               Direct Engineering Support Desk
             </h1>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 font-semibold uppercase">
-              LIVE HOTLINE
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-600/15 text-blue-400 border border-blue-500/30 font-semibold uppercase flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+              <span>REAL-TIME HOTLINE</span>
             </span>
           </div>
           <p className="text-xs text-zinc-400 mt-1">
-            Direct communications channel with the PARS FORTUNA engineering and solutions team. Inquiries appear immediately in the platform operations desk.
+            Direct real-time communications channel with the PARS FORTUNA engineering desk. Messages sync automatically without page reload.
           </p>
         </div>
 
@@ -224,7 +243,7 @@ export function SupportView({
 
                     <div className="flex items-center justify-between text-[10px] text-zinc-500 pt-0.5 font-mono">
                       <span className="capitalize">{t.category}</span>
-                      <span>{new Date(t.updatedAt).toLocaleDateString()}</span>
+                      <span>{new Date(t.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                     </div>
                   </div>
                 );
@@ -252,14 +271,14 @@ export function SupportView({
                 </div>
 
                 <div className="flex items-center gap-1.5 text-xs text-blue-400 bg-blue-600/10 px-3 py-1 rounded-full border border-blue-500/20">
-                  <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-                  <span>PARS FORTUNA Desk Connected</span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>PARS FORTUNA Desk Live</span>
                 </div>
               </div>
 
               {/* Messages Feed */}
               <div className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
-                {msgsLoading ? (
+                {msgsLoading && messages.length === 0 ? (
                   <div className="flex items-center justify-center py-16 text-zinc-500">
                     <Loader2 size={16} className="animate-spin mr-2 text-blue-400" />
                     Loading messages...
@@ -288,7 +307,7 @@ export function SupportView({
                           ) : (
                             <>
                               <ShieldCheck size={11} className="text-blue-400" />
-                              <span className="font-bold text-blue-400">PARS FORTUNA Operations Team</span>
+                              <span className="font-bold text-blue-400">PARS FORTUNA Operations Desk</span>
                             </>
                           )}
                           <span>· {new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
@@ -322,10 +341,10 @@ export function SupportView({
                 />
                 <button
                   type="submit"
-                  disabled={!replyText.trim()}
+                  disabled={!replyText.trim() || sending}
                   className="flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold rounded-lg bg-blue-600 hover:bg-blue-500 text-white transition-all shadow-xs disabled:opacity-50 cursor-pointer"
                 >
-                  <Send size={13} />
+                  {sending ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
                   <span>Send</span>
                 </button>
               </form>
