@@ -1,0 +1,288 @@
+"""Chat orchestrator — full RAG pipeline: query -> retrieve -> build context -> LLM -> stream.
+
+This is the core engine that connects all Phase D-F components into a single
+coherent chat pipeline with streaming support.
+"""
+
+from __future__ import annotations
+import uuid
+import logging
+from datetime import datetime
+from typing import AsyncIterator, Optional, List
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domain.models import Conversation, Message, Chatbot, ChatbotConfig
+from app.services.llm.provider import BaseLLMProvider, ChatMessage, LLMGenerationResponse, LLMStreamChunk
+from app.services.embedding_service import EmbeddingService
+from app.services.retrieval.hybrid_retriever import HybridRetriever
+from app.services.retrieval.context_builder import build_context, BuiltContext
+
+from sqlalchemy import select
+
+logger = logging.getLogger(__name__)
+
+
+class ChatOrchestrator:
+    """
+    Full RAG chat pipeline orchestrator.
+
+    Pipeline flow:
+      1. Load chatbot config (system prompt, model, retrieval settings)
+      2. Load conversation history (memory window)
+      3. Embed user query
+      4. Retrieve relevant chunks (vector/keyword/hybrid)
+      5. Build context with citations
+      6. Construct full prompt (system + context + history + query)
+      7. Generate or stream LLM response
+      8. Persist user message and assistant response
+    """
+
+    def __init__(
+        self,
+        llm: BaseLLMProvider,
+        embedding_service: EmbeddingService,
+        hybrid_retriever: HybridRetriever,
+    ):
+        self.llm = llm
+        self.embedding = embedding_service
+        self.retriever = hybrid_retriever
+
+    async def chat(
+        self,
+        db: AsyncSession,
+        conversation_id: str,
+        user_message: str,
+        stream: bool = False,
+    ) -> dict | AsyncIterator[dict]:
+        """
+        Process a chat message through the full RAG pipeline.
+
+        Args:
+            db: Database session
+            conversation_id: Active conversation ID
+            user_message: User's question/message
+            stream: If True, return an async generator of SSE events
+
+        Returns:
+            dict with response (non-stream) or AsyncIterator of event dicts (stream)
+        """
+        # 1. Load conversation and chatbot config
+        conv = await self._load_conversation(db, conversation_id)
+        config = await self._load_chatbot_config(db, str(conv.chatbot_id))
+
+        # 2. Extract settings from config
+        model = config.get("model", "mock")
+        temperature = config.get("temperature", 0.7)
+        max_tokens = config.get("max_tokens", 1024)
+        retrieval_strategy = config.get("retrieval_strategy", "hybrid")
+        top_k = config.get("top_k", 5)
+        context_max_tokens = config.get("context_max_tokens", 4096)
+        system_prompt = config.get("system_prompt", "You are a helpful assistant.")
+        memory_window = config.get("memory_window", 10)
+        kb_ids = config.get("knowledge_base_ids", [])
+
+        # 3. Build conversation history
+        history = await self._load_history(db, conversation_id, memory_window)
+
+        # 4. Retrieve context if KBs configured
+        context: Optional[BuiltContext] = None
+        if kb_ids:
+            query_embedding = await self.embedding.embed_query(user_message)
+            chunks = await self.retriever.search(
+                query=user_message,
+                query_embedding=query_embedding,
+                knowledge_base_ids=kb_ids,
+                tenant_id=str(conv.tenant_id),
+                db=db,
+                strategy=retrieval_strategy,
+                top_k=top_k,
+            )
+            if chunks:
+                context = build_context(
+                    chunks=chunks,
+                    max_tokens=context_max_tokens,
+                    max_chunks=top_k,
+                )
+
+        # 5. Construct messages
+        messages = self._build_messages(
+            system_prompt=system_prompt,
+            context=context,
+            history=history,
+            user_message=user_message,
+        )
+
+        # 6. Persist user message
+        user_msg_id = await self._save_message(db, conversation_id, "user", user_message)
+
+        # 7. Generate or stream
+        if stream:
+            return self._stream_response(
+                db=db,
+                conversation_id=conversation_id,
+                messages=messages,
+                model=model,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                context=context,
+            )
+        else:
+            response = await self.llm.generate(
+                messages=messages,
+                model=model,
+                temperature=temperature,
+                max_tokens=max_tokens,
+            )
+
+            # Persist assistant response
+            assistant_msg_id = await self._save_message(
+                db, conversation_id, "assistant", response.content,
+            )
+
+            return {
+                "messageId": str(assistant_msg_id),
+                "content": response.content,
+                "model": response.model,
+                "provider": self.llm.provider_name,
+                "promptTokens": response.prompt_tokens,
+                "completionTokens": response.completion_tokens,
+                "totalTokens": response.total_tokens,
+                "citations": [
+                    {"id": c.id, "documentName": c.document_name, "chunkIndex": c.chunk_index, "score": c.score}
+                    for c in (context.citations if context else [])
+                ],
+                "chunksUsed": context.chunks_used if context else 0,
+            }
+
+    async def _stream_response(
+        self,
+        db: AsyncSession,
+        conversation_id: str,
+        messages: List[ChatMessage],
+        model: str,
+        temperature: float,
+        max_tokens: int,
+        context: Optional[BuiltContext],
+    ) -> AsyncIterator[dict]:
+        """Stream LLM response token by token as SSE events."""
+        full_content = ""
+
+        async for chunk in self.llm.stream(
+            messages=messages,
+            model=model,
+            temperature=temperature,
+            max_tokens=max_tokens,
+        ):
+            if chunk.delta:
+                full_content += chunk.delta
+                yield {
+                    "event": "token",
+                    "data": {"delta": chunk.delta},
+                }
+
+            if chunk.finish_reason == "stop":
+                # Persist full response
+                assistant_msg_id = await self._save_message(
+                    db, conversation_id, "assistant", full_content,
+                )
+                yield {
+                    "event": "done",
+                    "data": {
+                        "messageId": str(assistant_msg_id),
+                        "content": full_content,
+                        "model": model,
+                        "provider": self.llm.provider_name,
+                        "citations": [
+                            {"id": c.id, "documentName": c.document_name, "chunkIndex": c.chunk_index, "score": c.score}
+                            for c in (context.citations if context else [])
+                        ],
+                        "chunksUsed": context.chunks_used if context else 0,
+                    },
+                }
+                return
+
+    def _build_messages(
+        self,
+        system_prompt: str,
+        context: Optional[BuiltContext],
+        history: List[dict],
+        user_message: str,
+    ) -> List[ChatMessage]:
+        """Assemble the full message list for the LLM."""
+        messages = []
+
+        # System prompt with context injection
+        system_text = system_prompt
+        if context and context.text:
+            system_text += (
+                "\n\n--- Retrieved Context ---\n"
+                "Use the following information to answer the user's question. "
+                "Cite sources using the reference numbers [1], [2], etc.\n\n"
+                f"{context.text}\n"
+                "--- End Context ---"
+            )
+        messages.append(ChatMessage(role="system", content=system_text))
+
+        # Conversation history
+        for msg in history:
+            messages.append(ChatMessage(role=msg["role"], content=msg["content"]))
+
+        # Current user message
+        messages.append(ChatMessage(role="user", content=user_message))
+
+        return messages
+
+    async def _load_conversation(self, db: AsyncSession, conversation_id: str) -> Conversation:
+        """Load conversation or raise."""
+        result = await db.execute(
+            select(Conversation).where(Conversation.id == conversation_id)
+        )
+        conv = result.scalar_one_or_none()
+        if not conv:
+            raise ValueError(f"Conversation {conversation_id} not found")
+        return conv
+
+    async def _load_chatbot_config(self, db: AsyncSession, chatbot_id: str) -> dict:
+        """Load the latest chatbot config."""
+        result = await db.execute(
+            select(ChatbotConfig)
+            .where(ChatbotConfig.chatbot_id == chatbot_id)
+            .order_by(ChatbotConfig.version.desc())
+            .limit(1)
+        )
+        config = result.scalar_one_or_none()
+        if config and config.config_json:
+            return config.config_json
+        return {}
+
+    async def _load_history(
+        self, db: AsyncSession, conversation_id: str, window: int,
+    ) -> List[dict]:
+        """Load recent conversation messages."""
+        result = await db.execute(
+            select(Message)
+            .where(Message.conversation_id == conversation_id)
+            .order_by(Message.created_at.desc())
+            .limit(window)
+        )
+        messages = result.scalars().all()
+        # Reverse to chronological order
+        return [
+            {"role": m.role, "content": m.content}
+            for m in reversed(messages)
+        ]
+
+    async def _save_message(
+        self, db: AsyncSession, conversation_id: str, role: str, content: str,
+    ) -> uuid.UUID:
+        """Persist a message to the database."""
+        msg = Message(
+            id=uuid.uuid4(),
+            conversation_id=uuid.UUID(conversation_id),
+            role=role,
+            content=content,
+        )
+        db.add(msg)
+        await db.flush()
+        return msg.id
