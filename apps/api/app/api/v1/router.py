@@ -1,4 +1,4 @@
-"""V1 API router — aggregates all v1 sub-routers."""
+"""V1 API router — aggregates all v1 sub-routers for both /api/v1 and /v1 prefixes."""
 
 from fastapi import APIRouter
 
@@ -16,6 +16,7 @@ from app.api.v1.seed import router as seed_router
 from app.api.v1.tenants import router as tenants_router
 from app.api.v1.support import router as support_router
 
+# ── Primary Router: /api/v1 ──
 v1_router = APIRouter(prefix="/api/v1")
 
 v1_router.include_router(health_router)
@@ -32,5 +33,11 @@ v1_router.include_router(cache_router)
 v1_router.include_router(evaluations_router)
 v1_router.include_router(seed_router)
 
-
-
+# ── Root Alias Router: /v1 (for direct developer integration e.g. POST /v1/chat/stream) ──
+v1_direct_router = APIRouter(prefix="/v1")
+v1_direct_router.include_router(health_router)
+v1_direct_router.include_router(chat_router)
+v1_direct_router.include_router(conversations_router)
+v1_direct_router.include_router(chatbots_router)
+v1_direct_router.include_router(kb_router)
+v1_direct_router.include_router(documents_router)

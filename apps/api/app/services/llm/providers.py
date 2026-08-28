@@ -330,6 +330,111 @@ class OllamaProvider(BaseLLMProvider):
                         return
 
 
+# ── OpenRouter Provider ──
+
+class OpenRouterProvider(BaseLLMProvider):
+    """OpenRouter provider supporting unified model routing and SSE token streaming."""
+
+    def __init__(
+        self,
+        api_key: str,
+        base_url: str = "https://openrouter.ai/api/v1",
+        site_url: str = "https://parsfortuna.ai",
+        app_name: str = "PARS FORTUNA",
+    ):
+        self._api_key = api_key
+        self._base_url = base_url.rstrip("/")
+        self._site_url = site_url
+        self._app_name = app_name
+
+    @property
+    def provider_name(self) -> str:
+        return "openrouter"
+
+    def _headers(self) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {self._api_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": self._site_url,
+            "X-Title": self._app_name,
+        }
+
+    async def generate(
+        self, messages: List[ChatMessage], model: str,
+        temperature: float = 0.7, max_tokens: int = 1024, **kwargs: Any,
+    ) -> LLMGenerationResponse:
+        import httpx
+        payload = {
+            "model": model,
+            "messages": [{"role": m.role, "content": m.content} for m in messages],
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+        async with httpx.AsyncClient(timeout=120) as client:
+            r = await client.post(
+                f"{self._base_url}/chat/completions",
+                headers=self._headers(),
+                json=payload,
+            )
+            r.raise_for_status()
+            data = r.json()
+
+        choice = data["choices"][0]
+        usage = data.get("usage", {})
+        return LLMGenerationResponse(
+            content=choice["message"]["content"],
+            model=data.get("model", model),
+            prompt_tokens=usage.get("prompt_tokens", 0),
+            completion_tokens=usage.get("completion_tokens", 0),
+            total_tokens=usage.get("total_tokens", 0),
+            finish_reason=choice.get("finish_reason"),
+        )
+
+    async def stream(
+        self, messages: List[ChatMessage], model: str,
+        temperature: float = 0.7, max_tokens: int = 1024, **kwargs: Any,
+    ) -> AsyncIterator[LLMStreamChunk]:
+        import httpx, json
+        payload = {
+            "model": model,
+            "stream": True,
+            "messages": [{"role": m.role, "content": m.content} for m in messages],
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+        async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=10.0)) as client:
+            async with client.stream(
+                "POST",
+                f"{self._base_url}/chat/completions",
+                headers=self._headers(),
+                json=payload,
+            ) as response:
+                if response.status_code != 200:
+                    error_body = await response.aread()
+                    raise RuntimeError(f"OpenRouter error {response.status_code}: {error_body.decode('utf-8', errors='ignore')}")
+
+                async for line in response.aiter_lines():
+                    if not line or not line.startswith("data: "):
+                        continue
+                    data_str = line[6:].strip()
+                    if data_str == "[DONE]":
+                        yield LLMStreamChunk(delta="", finish_reason="stop")
+                        return
+                    try:
+                        data = json.loads(data_str)
+                        choices = data.get("choices", [])
+                        if not choices:
+                            continue
+                        delta = choices[0].get("delta", {})
+                        content = delta.get("content", "")
+                        finish = choices[0].get("finish_reason")
+                        if content:
+                            yield LLMStreamChunk(delta=content, finish_reason=finish)
+                    except json.JSONDecodeError:
+                        continue
+        yield LLMStreamChunk(delta="", finish_reason="stop")
+
+
 # ── Mock Provider (Testing) ──
 
 class MockLLMProvider(BaseLLMProvider):
@@ -363,8 +468,8 @@ class MockLLMProvider(BaseLLMProvider):
         response = await self.generate(messages, model, temperature, max_tokens)
         words = response.content.split()
         for i, word in enumerate(words):
-            yield LLMStreamChunk(delta=word + " ")
-            await asyncio.sleep(0.03)  # Simulate token latency
+            yield LLMStreamChunk(delta=word + (" " if i < len(words) - 1 else ""))
+            await asyncio.sleep(0.02)  # Simulate smooth token generation latency
         yield LLMStreamChunk(delta="", finish_reason="stop")
 
 
@@ -374,9 +479,25 @@ def get_llm_provider(
     provider: str = "mock",
     api_key: str = "",
     ollama_url: str = "http://localhost:11434",
+    openrouter_base_url: str = "https://openrouter.ai/api/v1",
+    site_url: str = "https://parsfortuna.ai",
+    app_name: str = "PARS FORTUNA",
 ) -> BaseLLMProvider:
     """Create an LLM provider by name."""
-    if provider == "openai":
+    if provider == "openrouter":
+        if not api_key:
+            from app.config import settings
+            api_key = getattr(settings, "openrouter_api_key", "") or ""
+        if not api_key:
+            logger.warning("OpenRouter API key not configured, falling back to mock provider")
+            return MockLLMProvider()
+        return OpenRouterProvider(
+            api_key=api_key,
+            base_url=openrouter_base_url,
+            site_url=site_url,
+            app_name=app_name,
+        )
+    elif provider == "openai":
         if not api_key:
             raise ValueError("OpenAI API key required")
         return OpenAIProvider(api_key=api_key)

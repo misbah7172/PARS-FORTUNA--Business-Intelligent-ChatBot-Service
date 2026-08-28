@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     openai_api_key: str | None = None
     anthropic_api_key: str | None = None
     google_api_key: str | None = None
+    openrouter_api_key: str | None = None
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    openrouter_site_url: str = "https://parsfortuna.ai"
+    openrouter_app_name: str = "PARS FORTUNA"
 
     # ── Embedding (Phase E) ──
     embedding_provider: str = "stub"  # 'local', 'openai', or 'stub'
@@ -52,8 +56,8 @@ class Settings(BaseSettings):
     embedding_device: str | None = None  # 'cpu', 'cuda', or None (auto)
 
     # ── LLM (Phase G) ──
-    llm_provider: str = "mock"  # 'openai', 'gemini', 'anthropic', 'ollama', or 'mock'
-    llm_model: str = "gpt-4o-mini"  # default model for the provider
+    llm_provider: str = "mock"  # 'openrouter', 'openai', 'gemini', 'anthropic', 'ollama', or 'mock'
+    llm_model: str = "openai/gpt-4o-mini"  # default model for the provider
     ollama_url: str = "http://localhost:11434"
 
     # ── Cache (Phase H) ──

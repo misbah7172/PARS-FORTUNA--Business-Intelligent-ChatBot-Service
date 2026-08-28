@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.api.v1.router import v1_router
+from app.api.v1.router import v1_router, v1_direct_router
 from app.infrastructure.qdrant_client import close_qdrant_client
 from app.infrastructure.redis_client import close_redis_client
 from app.infrastructure.minio_client import ensure_bucket_exists
@@ -101,6 +101,7 @@ app.add_middleware(
 
 # ── Routes ──
 app.include_router(v1_router)
+app.include_router(v1_direct_router)
 
 
 @app.get("/")
