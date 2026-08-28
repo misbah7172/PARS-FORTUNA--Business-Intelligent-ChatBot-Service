@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from "react";
 import type { BusinessClient, KnowledgeBase, Chatbot, PortalTab } from "@/types";
 import { listTenants, listKnowledgeBases, listChatbots, listSupportThreads } from "@/lib/api";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { LandingPage } from "@/components/home/LandingPage";
+import { AuthModal } from "@/components/auth/AuthModal";
+import { BusinessSetupModal } from "@/components/auth/BusinessSetupModal";
 import { PortalHeader } from "@/components/layout/PortalHeader";
 import { PortalSidebar } from "@/components/layout/PortalSidebar";
 import { OverviewView } from "@/components/dashboard/OverviewView";
@@ -11,9 +14,11 @@ import { CredentialsView } from "@/components/credentials/CredentialsView";
 import { BillingView } from "@/components/billing/BillingView";
 import { SupportView } from "@/components/support/SupportView";
 import { OnboardingModal } from "@/components/onboarding/OnboardingModal";
-import { Loader2, Plus, Cpu } from "lucide-react";
+import { Loader2, Cpu } from "lucide-react";
 
-export function App() {
+function PortalContent() {
+  const { user, userTenant, loading: authLoading, setUserTenant } = useAuth();
+
   const [tenants, setTenants] = useState<BusinessClient[]>([]);
   const [activeTenant, setActiveTenant] = useState<BusinessClient | null>(null);
   const [activeTab, setActiveTab] = useState<PortalTab>("home");
@@ -23,6 +28,8 @@ export function App() {
   const [openSupportCount, setOpenSupportCount] = useState(0);
 
   const [loading, setLoading] = useState(true);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
   const [showOnboarding, setShowOnboarding] = useState(false);
 
   // 1. Initial Load: Fetch Tenants
@@ -31,8 +38,12 @@ export function App() {
       setLoading(true);
       const data = await listTenants();
       setTenants(data);
-      if (data.length > 0 && !activeTenant) {
-        setActiveTenant(data[0]);
+      if (data.length > 0) {
+        if (userTenant) {
+          setActiveTenant(userTenant);
+        } else if (!activeTenant) {
+          setActiveTenant(data[0]);
+        }
       }
     } catch (err) {
       console.error("Failed to load business clients:", err);
@@ -44,6 +55,12 @@ export function App() {
   useEffect(() => {
     loadTenants();
   }, []);
+
+  useEffect(() => {
+    if (userTenant) {
+      setActiveTenant(userTenant);
+    }
+  }, [userTenant]);
 
   // 2. Fetch Active Tenant Resources (KBs, Chatbots, Support Threads)
   const refreshTenantResources = async () => {
@@ -66,7 +83,19 @@ export function App() {
     refreshTenantResources();
   }, [activeTenant?.id]);
 
-  if (loading && tenants.length === 0) {
+  // Handle Launch Console Click
+  const handleLaunchConsole = () => {
+    if (!user) {
+      setAuthMode("signin");
+      setShowAuthModal(true);
+      return;
+    }
+
+    // If logged in but no tenant assigned, user will be prompted by BusinessSetupModal
+    setActiveTab("overview");
+  };
+
+  if (authLoading || (loading && tenants.length === 0)) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#09090b] text-zinc-400 gap-3">
         <div className="w-12 h-12 rounded-xl bg-blue-600/10 border border-blue-500/30 text-blue-400 flex items-center justify-center text-xl font-bold">
@@ -74,33 +103,86 @@ export function App() {
         </div>
         <div className="flex items-center gap-2 text-xs font-semibold text-zinc-300">
           <Loader2 size={15} className="animate-spin text-blue-400" />
-          <span>Connecting to PARS FORTUNA Cloud Gateway...</span>
+          <span>Authenticating with PARS FORTUNA Enterprise Cloud...</span>
         </div>
       </div>
     );
   }
 
-  // If user is on the Homepage ("home")
+  // If user is on Homepage
   if (activeTab === "home") {
     return (
       <>
         <LandingPage
           activeTenant={activeTenant}
-          onLaunchConsole={() => setActiveTab("overview")}
-          onOpenOnboarding={() => setShowOnboarding(true)}
+          onLaunchConsole={handleLaunchConsole}
+          onOpenAuth={(mode = "signup") => {
+            setAuthMode(mode);
+            setShowAuthModal(true);
+          }}
         />
 
-        <OnboardingModal
-          isOpen={showOnboarding}
-          onClose={() => setShowOnboarding(false)}
-          onClientCreated={(newClient) => {
-            setTenants((prev) => [...prev, newClient]);
-            setActiveTenant(newClient);
-            setShowOnboarding(false);
+        {/* Auth Modal */}
+        <AuthModal
+          isOpen={showAuthModal}
+          initialMode={authMode}
+          onClose={() => setShowAuthModal(false)}
+          onAuthSuccess={() => {
+            setShowAuthModal(false);
             setActiveTab("overview");
           }}
         />
+
+        {/* First-time Business Setup Modal for logged in users without a tenant */}
+        {user && !userTenant && (
+          <BusinessSetupModal
+            isOpen={true}
+            onSetupComplete={(newClient) => {
+              setTenants((prev) => [...prev, newClient]);
+              setActiveTenant(newClient);
+              setActiveTab("overview");
+            }}
+          />
+        )}
       </>
+    );
+  }
+
+  // If user is accessing Console but not logged in:
+  if (!user) {
+    return (
+      <>
+        <LandingPage
+          activeTenant={activeTenant}
+          onLaunchConsole={handleLaunchConsole}
+          onOpenAuth={(mode = "signin") => {
+            setAuthMode(mode);
+            setShowAuthModal(true);
+          }}
+        />
+        <AuthModal
+          isOpen={true}
+          initialMode="signin"
+          onClose={() => setActiveTab("home")}
+          onAuthSuccess={() => setActiveTab("overview")}
+        />
+      </>
+    );
+  }
+
+  // If user is logged in, but has NO business configured yet:
+  if (user && !activeTenant) {
+    return (
+      <div className="h-screen w-screen bg-[#09090b] flex items-center justify-center">
+        <BusinessSetupModal
+          isOpen={true}
+          onSetupComplete={(newClient) => {
+            setTenants((prev) => [...prev, newClient]);
+            setActiveTenant(newClient);
+            setActiveTab("overview");
+          }}
+        />
+      </div>
     );
   }
 
@@ -110,7 +192,10 @@ export function App() {
       <PortalHeader
         activeTenant={activeTenant}
         tenants={tenants}
-        onSelectTenant={(tenant) => setActiveTenant(tenant)}
+        onSelectTenant={(tenant) => {
+          setActiveTenant(tenant);
+          setUserTenant(tenant);
+        }}
         onOpenOnboarding={() => setShowOnboarding(true)}
         onOpenBilling={() => setActiveTab("billing")}
         onToggleSupport={() => setActiveTab("support")}
@@ -172,18 +257,27 @@ export function App() {
         </main>
       </div>
 
-      {/* Onboarding Modal */}
+      {/* Onboarding Modal for Creating Additional Businesses */}
       <OnboardingModal
         isOpen={showOnboarding}
         onClose={() => setShowOnboarding(false)}
         onClientCreated={(newClient) => {
           setTenants((prev) => [...prev, newClient]);
           setActiveTenant(newClient);
+          setUserTenant(newClient);
           setShowOnboarding(false);
           refreshTenantResources();
         }}
       />
     </div>
+  );
+}
+
+export function App() {
+  return (
+    <AuthProvider>
+      <PortalContent />
+    </AuthProvider>
   );
 }
 
