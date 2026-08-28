@@ -65,6 +65,13 @@ export function OverviewView({
   const totalDocuments = knowledgeBases.reduce((acc, kb) => acc + (kb.documentCount || 0), 0);
   const totalChunks = knowledgeBases.reduce((acc, kb) => acc + (kb.totalChunks || 0), 0);
 
+  const queryCount = usage?.queries_this_month ?? 0;
+  const queryLimit = usage?.query_limit ?? 50000;
+  const tokenCount = usage?.tokens_used ?? 0;
+  const tokenLimit = usage?.token_limit ?? 10000000;
+  const storageMb = usage?.vector_storage_mb ?? 0.0;
+  const totalBill = usage?.estimated_total_bill ?? activeTenant.monthlySpend;
+
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-8 animate-fade-in">
       {/* Welcome Banner */}
@@ -100,7 +107,7 @@ export function OverviewView({
         </div>
       </div>
 
-      {/* Metrics Row */}
+      {/* Real Dynamic Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Metric 1: Monthly Cost */}
         <div className="p-5 rounded-xl border border-[#27272a] bg-[#121215] space-y-3">
@@ -112,7 +119,7 @@ export function OverviewView({
           </div>
           <div>
             <div className="text-2xl font-extrabold text-white">
-              ${usage ? usage.estimated_total_bill.toFixed(2) : "99.00"}
+              ${totalBill.toFixed(2)}
             </div>
             <div className="flex items-center gap-1.5 text-[11px] text-blue-400 mt-0.5 font-medium">
               <span className="capitalize">{activeTenant.subscriptionTier} Plan</span>
@@ -131,13 +138,13 @@ export function OverviewView({
           </div>
           <div>
             <div className="text-2xl font-extrabold text-white">
-              {usage ? usage.queries_this_month.toLocaleString() : "1,420"}
-              <span className="text-xs font-normal text-zinc-400"> / {usage?.query_limit.toLocaleString() || "50,000"}</span>
+              {queryCount.toLocaleString()}
+              <span className="text-xs font-normal text-zinc-400"> / {queryLimit.toLocaleString()}</span>
             </div>
             <div className="w-full bg-zinc-800 rounded-full h-1.5 mt-2 overflow-hidden">
               <div
-                className="bg-blue-500 h-full rounded-full"
-                style={{ width: `${Math.min(100, ((usage?.queries_this_month || 1420) / (usage?.query_limit || 50000)) * 100)}%` }}
+                className="bg-blue-500 h-full rounded-full transition-all"
+                style={{ width: `${Math.min(100, (queryCount / (queryLimit || 1)) * 100)}%` }}
               />
             </div>
           </div>
@@ -153,13 +160,13 @@ export function OverviewView({
           </div>
           <div>
             <div className="text-2xl font-extrabold text-white">
-              {usage ? (usage.tokens_used / 1000).toFixed(1) + "k" : "348.2k"}
-              <span className="text-xs font-normal text-zinc-400"> / {(usage?.token_limit ? usage.token_limit / 1_000_000 : 10)}M</span>
+              {tokenCount > 1000 ? `${(tokenCount / 1000).toFixed(1)}k` : tokenCount}
+              <span className="text-xs font-normal text-zinc-400"> / {(tokenLimit / 1_000_000).toFixed(0)}M</span>
             </div>
             <div className="w-full bg-zinc-800 rounded-full h-1.5 mt-2 overflow-hidden">
               <div
-                className="bg-blue-400 h-full rounded-full"
-                style={{ width: `${Math.min(100, ((usage?.tokens_used || 348200) / (usage?.token_limit || 10000000)) * 100)}%` }}
+                className="bg-blue-400 h-full rounded-full transition-all"
+                style={{ width: `${Math.min(100, (tokenCount / (tokenLimit || 1)) * 100)}%` }}
               />
             </div>
           </div>
@@ -180,7 +187,7 @@ export function OverviewView({
             </div>
             <div className="flex items-center gap-1.5 text-[11px] text-zinc-400 mt-0.5">
               <span>{totalDocuments} documents</span>
-              <span>· {usage?.vector_storage_mb || "42.5"} MB stored</span>
+              <span>· {storageMb.toFixed(2)} MB stored</span>
             </div>
           </div>
         </div>
@@ -212,15 +219,15 @@ export function OverviewView({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-3 rounded-lg bg-[#09090b] border border-[#27272a] text-xs">
               <span className="text-[10px] text-zinc-400 block mb-0.5">LLM Engine</span>
-              <span className="font-mono font-bold text-white">{assignedBot?.config.llmModel || "gpt-4o-mini"}</span>
+              <span className="font-mono font-bold text-white">{assignedBot?.config?.llmModel || "gpt-4o-mini"}</span>
             </div>
             <div className="p-3 rounded-lg bg-[#09090b] border border-[#27272a] text-xs">
               <span className="text-[10px] text-zinc-400 block mb-0.5">Retrieval</span>
-              <span className="font-mono font-bold text-white uppercase">{assignedBot?.config.retrievalStrategy || "hybrid"}</span>
+              <span className="font-mono font-bold text-white uppercase">{assignedBot?.config?.retrievalStrategy || "hybrid"}</span>
             </div>
             <div className="p-3 rounded-lg bg-[#09090b] border border-[#27272a] text-xs">
               <span className="text-[10px] text-zinc-400 block mb-0.5">Top-K Context</span>
-              <span className="font-mono font-bold text-white">{assignedBot?.config.topK || 10} chunks</span>
+              <span className="font-mono font-bold text-white">{assignedBot?.config?.topK ?? 10} chunks</span>
             </div>
             <div className="p-3 rounded-lg bg-[#09090b] border border-[#27272a] text-xs">
               <span className="text-[10px] text-zinc-400 block mb-0.5">L1/L2 Cache</span>
@@ -232,7 +239,7 @@ export function OverviewView({
           <div className="space-y-1.5">
             <span className="text-xs font-semibold text-zinc-300">System Instruction Prompt</span>
             <div className="p-4 rounded-xl bg-[#09090b] border border-[#27272a] text-xs font-mono text-zinc-300 leading-relaxed max-h-28 overflow-y-auto">
-              {assignedBot?.config.systemPrompt || "You are the official customer service assistant for this business..."}
+              {assignedBot?.config?.systemPrompt || `You are the official customer service assistant for ${activeTenant.name}...`}
             </div>
           </div>
 

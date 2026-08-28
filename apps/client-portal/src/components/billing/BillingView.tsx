@@ -105,6 +105,13 @@ export function BillingView({
     },
   ];
 
+  const queryCount = usage?.queries_this_month ?? 0;
+  const queryLimit = usage?.query_limit ?? 50000;
+  const tokenCount = usage?.tokens_used ?? 0;
+  const tokenLimit = usage?.token_limit ?? 10000000;
+  const storageMb = usage?.vector_storage_mb ?? 0.0;
+  const totalBill = usage?.estimated_total_bill ?? activeTenant.monthlySpend;
+
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-8 animate-fade-in">
       {/* Header */}
@@ -195,10 +202,15 @@ export function BillingView({
 
       {/* Live Resource Usage Tracker */}
       <div className="p-6 rounded-2xl border border-[#27272a] bg-[#121215] space-y-6">
-        <h3 className="text-base font-bold text-white flex items-center gap-2">
-          <TrendingUp size={18} className="text-blue-400" />
-          <span>Real-time Compute & Storage Metering</span>
-        </h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <TrendingUp size={18} className="text-blue-400" />
+            <span>Real-time Compute & Storage Metering (Live Calculations)</span>
+          </h3>
+          <span className="text-xs font-mono text-zinc-400">
+            Total Monthly Spend: <strong className="text-white">${totalBill.toFixed(2)}</strong>
+          </span>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
           {/* Queries */}
@@ -206,14 +218,14 @@ export function BillingView({
             <span className="font-semibold text-zinc-400">Monthly Query Quota</span>
             <div className="flex items-baseline justify-between">
               <span className="text-xl font-extrabold text-white">
-                {usage ? usage.queries_this_month.toLocaleString() : "1,420"}
+                {queryCount.toLocaleString()}
               </span>
-              <span className="text-zinc-400">/ {usage?.query_limit.toLocaleString() || "50,000"}</span>
+              <span className="text-zinc-400">/ {queryLimit.toLocaleString()}</span>
             </div>
             <div className="w-full bg-zinc-800 rounded-full h-1.5 overflow-hidden">
               <div
-                className="bg-blue-500 h-full rounded-full"
-                style={{ width: `${Math.min(100, ((usage?.queries_this_month || 1420) / (usage?.query_limit || 50000)) * 100)}%` }}
+                className="bg-blue-500 h-full rounded-full transition-all"
+                style={{ width: `${Math.min(100, (queryCount / (queryLimit || 1)) * 100)}%` }}
               />
             </div>
           </div>
@@ -223,14 +235,14 @@ export function BillingView({
             <span className="font-semibold text-zinc-400">Tokens Processed</span>
             <div className="flex items-baseline justify-between">
               <span className="text-xl font-extrabold text-white">
-                {usage ? (usage.tokens_used / 1000).toFixed(1) + "k" : "348.2k"}
+                {tokenCount > 1000 ? `${(tokenCount / 1000).toFixed(1)}k` : tokenCount}
               </span>
-              <span className="text-zinc-400">/ {(usage?.token_limit ? usage.token_limit / 1_000_000 : 10)}M</span>
+              <span className="text-zinc-400">/ {(tokenLimit / 1_000_000).toFixed(0)}M</span>
             </div>
             <div className="w-full bg-zinc-800 rounded-full h-1.5 overflow-hidden">
               <div
-                className="bg-blue-400 h-full rounded-full"
-                style={{ width: `${Math.min(100, ((usage?.tokens_used || 348200) / (usage?.token_limit || 10000000)) * 100)}%` }}
+                className="bg-blue-400 h-full rounded-full transition-all"
+                style={{ width: `${Math.min(100, (tokenCount / (tokenLimit || 1)) * 100)}%` }}
               />
             </div>
           </div>
@@ -240,14 +252,14 @@ export function BillingView({
             <span className="font-semibold text-zinc-400">Vector Storage Used</span>
             <div className="flex items-baseline justify-between">
               <span className="text-xl font-extrabold text-white">
-                {usage?.vector_storage_mb || "42.5"} MB
+                {storageMb.toFixed(2)} MB
               </span>
               <span className="text-zinc-400">/ 1,000 MB</span>
             </div>
             <div className="w-full bg-zinc-800 rounded-full h-1.5 overflow-hidden">
               <div
-                className="bg-blue-400 h-full rounded-full"
-                style={{ width: "4.2%" }}
+                className="bg-blue-400 h-full rounded-full transition-all"
+                style={{ width: `${Math.min(100, (storageMb / 1000) * 100)}%` }}
               />
             </div>
           </div>
