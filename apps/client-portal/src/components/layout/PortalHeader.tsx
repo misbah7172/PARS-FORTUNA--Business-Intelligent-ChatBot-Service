@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { BusinessClient } from "@/types";
+import { useAuth } from "@/context/AuthContext";
 import {
   Building2,
   Cpu,
@@ -10,7 +11,9 @@ import {
   ShieldCheck,
   Zap,
   Globe,
-  ArrowLeft,
+  LogOut,
+  User,
+  CheckCircle2,
 } from "lucide-react";
 
 export function PortalHeader({
@@ -32,6 +35,24 @@ export function PortalHeader({
   onGoHome: () => void;
   supportOpenCount: number;
 }) {
+  const { user, role, logout } = useAuth();
+  const [showUserDropdown, setShowUserDropdown] = useState(false);
+
+  const getInitials = () => {
+    if (user?.displayName) {
+      return user.displayName
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2);
+    }
+    if (user?.email) {
+      return user.email.slice(0, 2).toUpperCase();
+    }
+    return "PF";
+  };
+
   return (
     <header className="h-16 border-b border-[#27272a] bg-[#121215]/90 backdrop-blur-md px-6 flex items-center justify-between shrink-0 sticky top-0 z-40">
       {/* Brand & Client Workspace Selector */}
@@ -96,12 +117,6 @@ export function PortalHeader({
           <span>Service Overview</span>
         </button>
 
-        {/* Gateway Status Badge */}
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-lg bg-[#09090b] border border-[#27272a] text-[11px] text-zinc-300">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="font-mono text-[10px] text-zinc-300">GATEWAY ONLINE</span>
-        </div>
-
         {/* Subscription Plan Pill */}
         <button
           onClick={onOpenBilling}
@@ -117,14 +132,90 @@ export function PortalHeader({
         {/* Live Support Button */}
         <button
           onClick={onToggleSupport}
-          className="relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-[#27272a] text-xs font-semibold text-zinc-200 hover:text-white transition-all cursor-pointer"
+          className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-[#27272a] text-xs font-semibold text-zinc-200 hover:text-white transition-all cursor-pointer"
         >
-          <Headphones size={14} className="text-blue-400" />
+          <Headphones size={13} className="text-blue-400" />
           <span>Support Desk</span>
           {supportOpenCount > 0 && (
             <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping absolute -top-0.5 -right-0.5" />
           )}
         </button>
+
+        {/* User Account & Role Chip */}
+        <div className="relative">
+          <button
+            onClick={() => setShowUserDropdown(!showUserDropdown)}
+            className="flex items-center gap-2.5 pl-2 pr-3 py-1 rounded-xl bg-[#09090b] hover:bg-zinc-900 border border-[#27272a] transition-all cursor-pointer"
+          >
+            {user?.photoURL ? (
+              <img
+                src={user.photoURL}
+                alt="Avatar"
+                className="w-6 h-6 rounded-lg object-cover border border-zinc-700"
+              />
+            ) : (
+              <div className="w-6 h-6 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-400 flex items-center justify-center font-bold text-[10px]">
+                {getInitials()}
+              </div>
+            )}
+            <div className="text-left hidden sm:block">
+              <span className="text-xs font-semibold text-white block leading-tight truncate max-w-[120px]">
+                {user?.displayName || user?.email?.split("@")[0] || "Client"}
+              </span>
+              <span className="text-[9px] font-mono text-blue-400 uppercase block font-bold leading-tight">
+                {role === "owner" ? "BUSINESS OWNER" : "ADMIN"}
+              </span>
+            </div>
+            <ChevronDown size={12} className="text-zinc-500" />
+          </button>
+
+          {/* User Dropdown */}
+          {showUserDropdown && (
+            <div
+              className="absolute right-0 mt-2 w-56 rounded-xl border border-[#27272a] bg-[#121215] p-2 shadow-2xl space-y-1 text-xs z-50 animate-scale-in"
+              onClick={() => setShowUserDropdown(false)}
+            >
+              <div className="px-3 py-2 border-b border-[#27272a]">
+                <span className="font-semibold text-white block truncate">
+                  {user?.displayName || "Enterprise User"}
+                </span>
+                <span className="text-[10px] text-zinc-400 truncate block font-mono">
+                  {user?.email}
+                </span>
+                <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-600/10 border border-blue-500/30 text-[9px] font-mono text-blue-400 font-bold uppercase">
+                  <ShieldCheck size={10} />
+                  <span>ROLE: {role.toUpperCase()}</span>
+                </div>
+              </div>
+
+              <button
+                onClick={onGoHome}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors text-left cursor-pointer"
+              >
+                <Globe size={13} className="text-zinc-400" />
+                <span>Service Homepage</span>
+              </button>
+
+              <button
+                onClick={onOpenBilling}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors text-left cursor-pointer"
+              >
+                <Zap size={13} className="text-blue-400" />
+                <span>Subscription & Billing</span>
+              </button>
+
+              <div className="pt-1 border-t border-[#27272a]">
+                <button
+                  onClick={logout}
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-red-400 hover:bg-red-950/40 transition-colors text-left cursor-pointer font-semibold"
+                >
+                  <LogOut size={13} />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );
