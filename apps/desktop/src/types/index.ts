@@ -1,6 +1,7 @@
 // ===== Chatbot Types =====
 export interface Chatbot {
   id: string;
+  tenantId?: string;
   name: string;
   description: string;
   avatar: string;
@@ -82,6 +83,7 @@ export interface MessageMetadata {
 // ===== Knowledge Base Types =====
 export interface KnowledgeBase {
   id: string;
+  tenantId?: string;
   name: string;
   description: string;
   documentCount: number;

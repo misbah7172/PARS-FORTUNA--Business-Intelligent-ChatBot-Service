@@ -113,6 +113,8 @@ export async function regenerateTenantApiKey(id: string): Promise<ApiTenant> {
 
 export interface ApiChatbot {
   id: string;
+  tenantId?: string;
+  tenant_id?: string;
   name: string;
   description: string;
   avatar: string;
@@ -126,6 +128,7 @@ export interface CreateChatbotPayload {
   name: string;
   description?: string;
   avatar?: string;
+  tenant_id?: string;
 }
 
 export interface UpdateChatbotPayload {
@@ -170,6 +173,8 @@ export async function deleteChatbot(id: string): Promise<void> {
 
 export interface ApiKnowledgeBase {
   id: string;
+  tenantId?: string;
+  tenant_id?: string;
   name: string;
   description: string;
   status: string;
@@ -189,6 +194,7 @@ export interface CreateKBPayload {
   chunking_strategy?: string;
   chunk_size?: number;
   chunk_overlap?: number;
+  tenant_id?: string;
 }
 
 export interface UpdateKBPayload {

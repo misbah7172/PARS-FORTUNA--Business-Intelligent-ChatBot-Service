@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { useChatbots, useKnowledgeBases } from "@/hooks/useApi";
+import { useChatbots, useKnowledgeBases, useTenants } from "@/hooks/useApi";
 import type { Chatbot, KnowledgeBase } from "@/types";
 import {
   Plus,
@@ -26,6 +26,7 @@ import {
   Copy,
   Code2,
   Terminal,
+  Building2,
 } from "lucide-react";
 
 export function ChatbotList() {
@@ -36,6 +37,7 @@ export function ChatbotList() {
 
   const { chatbots, isLive, add, update, saveConfig, remove } = useChatbots();
   const { knowledgeBases } = useKnowledgeBases();
+  const { tenants } = useTenants();
 
   const filteredChatbots = chatbots.filter(
     (cb) =>
@@ -43,9 +45,14 @@ export function ChatbotList() {
       cb.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleCreateChatbot = async (name: string, description: string, avatar: string) => {
+  const handleCreateChatbot = async (
+    name: string,
+    description: string,
+    avatar: string,
+    tenantId?: string
+  ) => {
     try {
-      const created = await add({ name, description, avatar });
+      const created = await add({ name, description, avatar, tenant_id: tenantId });
       setShowCreateModal(false);
       if (created) {
         setSelectedChatbot(created);
@@ -61,6 +68,7 @@ export function ChatbotList() {
         <ChatbotBuilder
           chatbot={selectedChatbot}
           knowledgeBases={knowledgeBases}
+          tenants={tenants}
           onShowCredentials={() => setCredentialsBot(selectedChatbot)}
           onSave={async (updatedChatbot, kbIds) => {
             await update(updatedChatbot.id, {
@@ -80,6 +88,7 @@ export function ChatbotList() {
         {credentialsBot && (
           <ChatbotCredentialsModal
             chatbot={credentialsBot}
+            tenants={tenants}
             onClose={() => setCredentialsBot(null)}
           />
         )}
@@ -144,9 +153,15 @@ export function ChatbotList() {
                 <ChatbotStatusBadge status={cb.status} />
               </div>
 
-              <p className="text-xs text-muted-foreground line-clamp-2 mb-4 leading-relaxed">
+              <p className="text-xs text-muted-foreground line-clamp-2 mb-3 leading-relaxed">
                 {cb.description || "No description provided."}
               </p>
+
+              {/* Owning Business Tenant Badge */}
+              <div className="flex items-center gap-1.5 mb-3 text-[11px] font-medium text-muted-foreground bg-muted/40 px-2.5 py-1 rounded-lg w-fit border border-border/40">
+                <Building2 size={12} className="text-primary" />
+                <span>{tenants.find((t) => t.id === cb.tenantId)?.name || "Default Business"}</span>
+              </div>
 
               {/* Badges and summary specs */}
               <div className="flex flex-wrap gap-1.5 mb-4">
@@ -202,6 +217,7 @@ export function ChatbotList() {
       {/* Create Modal Dialog */}
       {showCreateModal && (
         <CreateChatbotModal
+          tenants={tenants}
           onClose={() => setShowCreateModal(false)}
           onCreate={handleCreateChatbot}
         />
@@ -211,6 +227,7 @@ export function ChatbotList() {
       {credentialsBot && (
         <ChatbotCredentialsModal
           chatbot={credentialsBot}
+          tenants={tenants}
           onClose={() => setCredentialsBot(null)}
         />
       )}
@@ -219,15 +236,25 @@ export function ChatbotList() {
 }
 
 function CreateChatbotModal({
+  tenants,
   onClose,
   onCreate,
 }: {
+  tenants: any[];
   onClose: () => void;
-  onCreate: (name: string, description: string, avatar: string) => Promise<void>;
+  onCreate: (
+    name: string,
+    description: string,
+    avatar: string,
+    tenantId?: string
+  ) => Promise<void>;
 }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [avatar, setAvatar] = useState("🤖");
+  const [selectedTenantId, setSelectedTenantId] = useState<string>(
+    tenants[0]?.id || ""
+  );
   const [loading, setLoading] = useState(false);
 
   const emojis = ["🤖", "🔬", "📚", "💡", "🎯", "🧠", "⚡", "💼", "🛡️", "🚀"];
@@ -237,7 +264,12 @@ function CreateChatbotModal({
     if (!name.trim() || loading) return;
     setLoading(true);
     try {
-      await onCreate(name.trim(), description.trim(), avatar);
+      await onCreate(
+        name.trim(),
+        description.trim(),
+        avatar,
+        selectedTenantId || undefined
+      );
     } finally {
       setLoading(false);
     }
@@ -265,6 +297,28 @@ function CreateChatbotModal({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+          {/* Business Client Assignment */}
+          {tenants.length > 0 && (
+            <div>
+              <label className="block font-semibold text-foreground mb-1">
+                Assign to Business Client <span className="text-primary">*</span>
+              </label>
+              <select
+                value={selectedTenantId}
+                onChange={(e) => setSelectedTenantId(e.target.value)}
+                className="w-full px-3 py-2 text-xs rounded-xl border border-border bg-background text-foreground font-medium outline-none focus:border-primary"
+              >
+                {tenants.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    🏢 {t.name} ({t.slug})
+                  </option>
+                ))}
+              </select>
+              <p className="text-[10px] text-muted-foreground mt-1">
+                This agent will strictly retrieve and answer from knowledge bases owned by this business.
+              </p>
+            </div>
+          )}
           <div>
             <label className="block font-semibold text-foreground mb-1.5">Avatar Emoji</label>
             <div className="flex flex-wrap gap-2">
@@ -351,6 +405,7 @@ function ChatbotStatusBadge({ status }: { status: Chatbot["status"] }) {
 function ChatbotBuilder({
   chatbot,
   knowledgeBases,
+  tenants,
   onShowCredentials,
   onSave,
   onDelete,
@@ -358,6 +413,7 @@ function ChatbotBuilder({
 }: {
   chatbot: Chatbot;
   knowledgeBases: KnowledgeBase[];
+  tenants: any[];
   onShowCredentials?: () => void;
   onSave: (updated: Chatbot, kbIds: string[]) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
@@ -366,6 +422,16 @@ function ChatbotBuilder({
   const [activeTab, setActiveTab] = useState("general");
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+
+  const matchedTenant = tenants.find((t) => t.id === chatbot.tenantId);
+  const tenantName = matchedTenant?.name || "Default Business Client";
+
+  const tenantKBs = knowledgeBases.filter(
+    (kb) =>
+      !chatbot.tenantId ||
+      kb.tenantId === chatbot.tenantId ||
+      kb.tenantId === "00000000-0000-4000-a000-000000000001"
+  );
 
   // Local form state
   const [name, setName] = useState(chatbot.name);
@@ -442,90 +508,86 @@ function ChatbotBuilder({
     { id: "knowledge", label: `Grounding KBs (${selectedKbIds.length})` },
     { id: "prompt", label: "System Instructions" },
     { id: "llm", label: "LLM & Hyperparameters" },
-    { id: "embedding", label: "Embedding Provider" },
     { id: "retrieval", label: "Retrieval & Reranking" },
-    { id: "cache", label: "Multi-Level Caching" },
+    { id: "caching", label: "Multi-Level Caching" },
     { id: "memory", label: "Conversation Memory" },
   ];
 
   return (
-    <div className="flex flex-col h-full bg-background overflow-hidden">
-      {/* Builder Top Bar */}
-      <div className="h-14 px-6 border-b border-border bg-card flex items-center justify-between shrink-0">
+    <div className="flex flex-col h-full bg-background overflow-hidden animate-fade-in">
+      {/* Header Bar */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-card/60 shrink-0">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
-            className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            className="p-2 rounded-xl border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            title="Back to fleet"
           >
             <ArrowLeft size={16} />
           </button>
-          <div className="flex items-center gap-2">
-            <span className="text-xl">{avatar}</span>
+          <div className="flex items-center gap-2.5">
+            <span className="text-2xl">{avatar}</span>
             <div>
-              <h1 className="text-sm font-bold text-foreground">{name || "Untitled Chatbot"}</h1>
-              <p className="text-[10px] text-muted-foreground">Config v{chatbot.configVersion}</p>
+              <div className="flex items-center gap-2">
+                <h1 className="text-base font-bold text-foreground">{name || "Untitled Agent"}</h1>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                  v{chatbot.configVersion}
+                </span>
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border flex items-center gap-1">
+                  <Building2 size={11} className="text-primary" />
+                  {tenantName}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground line-clamp-1">{description || "No description set"}</p>
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          {onShowCredentials && (
-            <button
-              type="button"
-              onClick={onShowCredentials}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer"
-              title="Get Client API Credentials"
-            >
-              <Key size={13} />
-              <span>API Credentials</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onShowCredentials}
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer shadow-2xs"
+            title="Export API Credentials"
+          >
+            <Key size={13} />
+            <span>API Keys</span>
+          </button>
+
           <button
             onClick={() => onDelete(chatbot.id)}
-            className="p-2 text-xs font-medium rounded-lg border border-border bg-card hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors cursor-pointer"
-            title="Delete Chatbot"
+            className="p-2 text-xs rounded-xl border border-border text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
+            title="Delete this agent"
           >
-            <Trash2 size={14} />
-          </button>
-          <button
-            onClick={onBack}
-            className="px-3 py-1.5 text-xs font-medium rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer"
-          >
-            Discard
+            <Trash2 size={15} />
           </button>
           <button
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity shadow-2xs disabled:opacity-50 cursor-pointer"
-          >
-            {saving ? (
-              <Loader2 size={13} className="animate-spin" />
-            ) : savedSuccess ? (
-              <Check size={13} className="text-emerald-300" />
-            ) : (
-              <Save size={13} />
+            className={cn(
+              "flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl text-primary-foreground transition-all shadow-xs cursor-pointer",
+              savedSuccess ? "bg-emerald-600 hover:bg-emerald-700" : "bg-primary hover:opacity-90"
             )}
-            <span>{savedSuccess ? "Saved!" : `Save & Publish v${chatbot.configVersion + 1}`}</span>
+          >
+            {savedSuccess ? <Check size={14} /> : <Save size={14} />}
+            <span>{savedSuccess ? "Saved" : saving ? "Saving..." : "Save Config"}</span>
           </button>
         </div>
       </div>
 
-      {/* Builder Main Grid */}
+      {/* Main Body */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Left Vertical Tabs */}
-        <div className="w-60 border-r border-border bg-sidebar/50 p-3 space-y-1 overflow-y-auto shrink-0">
-          <div className="px-2 pb-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-            Configuration Steps
-          </div>
+        {/* Left Navigation Tabs */}
+        <div className="w-56 border-r border-border bg-card/30 p-3 space-y-1 shrink-0 overflow-y-auto">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "flex items-center w-full px-3 py-2 text-xs rounded-xl text-left transition-colors font-medium cursor-pointer",
+                "w-full flex items-center gap-2.5 px-3 py-2 text-xs rounded-xl transition-all text-left cursor-pointer",
                 activeTab === tab.id
-                  ? "bg-card border border-border text-foreground font-semibold shadow-2xs"
-                  : "text-muted-foreground hover:bg-card/50 hover:text-foreground"
+                  ? "bg-primary/10 text-primary font-bold shadow-2xs"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
               <span className="truncate">{tab.label}</span>
@@ -584,15 +646,26 @@ function ChatbotBuilder({
 
             {activeTab === "knowledge" && (
               <div className="space-y-4 animate-fade-in text-xs">
-                <h3 className="text-sm font-bold text-foreground">Grounding Knowledge Bases</h3>
-                <p className="text-muted-foreground text-[11px]">Select which document collections this bot can retrieve from</p>
-                {knowledgeBases.length === 0 ? (
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-bold text-foreground">Grounding Knowledge Bases</h3>
+                    <p className="text-muted-foreground text-[11px]">
+                      Select document collections for this bot. Retrieval is strictly isolated to this business's attached collections.
+                    </p>
+                  </div>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-medium flex items-center gap-1">
+                    <Building2 size={11} />
+                    {tenantName}
+                  </span>
+                </div>
+
+                {tenantKBs.length === 0 ? (
                   <div className="p-8 text-center rounded-xl border border-dashed border-border text-muted-foreground">
-                    No knowledge bases created yet. Go to Knowledge Bases tab to create one.
+                    No knowledge bases found for {tenantName}. Go to Data Library / KBs tab to create one for this business.
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {knowledgeBases.map((kb: KnowledgeBase) => (
+                    {tenantKBs.map((kb: KnowledgeBase) => (
                       <label
                         key={kb.id}
                         className={cn(
@@ -609,8 +682,13 @@ function ChatbotBuilder({
                           className="rounded border-border accent-primary"
                         />
                         <div className="flex-1">
-                          <span className="font-semibold text-foreground text-xs">{kb.name}</span>
-                          <span className="block text-[11px] text-muted-foreground">{kb.documentCount} docs · {kb.totalChunks} chunks</span>
+                          <div className="flex items-center justify-between">
+                            <span className="font-semibold text-foreground text-xs">{kb.name}</span>
+                            <span className="text-[10px] text-muted-foreground font-mono">ID: {kb.id}</span>
+                          </div>
+                          <span className="block text-[11px] text-muted-foreground mt-0.5">
+                            {kb.documentCount} documents · {kb.totalChunks} chunks · {kb.chunkingStrategy}
+                          </span>
                         </div>
                       </label>
                     ))}
@@ -626,8 +704,8 @@ function ChatbotBuilder({
                   value={systemPrompt}
                   onChange={(e) => setSystemPrompt(e.target.value)}
                   rows={8}
-                  placeholder="You are a helpful assistant..."
-                  className="w-full p-3.5 rounded-xl border border-border bg-card text-foreground font-mono text-xs leading-relaxed outline-none focus:border-primary"
+                  className="w-full px-3 py-2 rounded-lg border border-border bg-card text-foreground font-mono text-xs outline-none resize-none focus:border-primary leading-relaxed"
+                  placeholder="You are an enterprise AI assistant..."
                 />
                 <p className="text-[11px] text-muted-foreground">
                   Variables injected at runtime: <code className="bg-muted px-1.5 py-0.5 rounded font-mono">{"{{context}}"}</code>, <code className="bg-muted px-1.5 py-0.5 rounded font-mono">{"{{conversation_history}}"}</code>
@@ -839,17 +917,21 @@ function ChatbotBuilder({
 
 function ChatbotCredentialsModal({
   chatbot,
+  tenants,
   onClose,
 }: {
   chatbot: Chatbot;
+  tenants: any[];
   onClose: () => void;
 }) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [codeTab, setCodeTab] = useState<"curl" | "js" | "python">("curl");
 
   const baseUrl = "http://127.0.0.1:8000/api/v1";
-  const tenantId = "00000000-0000-4000-a000-000000000001";
-  const clientApiKey = "pf_live_9a8b7c6d5e4f3a2b1c0d8e7f6a5b4c3d";
+  const matchedTenant = tenants.find((t) => t.id === chatbot.tenantId) || tenants[0];
+  const tenantId = matchedTenant?.id || chatbot.tenantId || "00000000-0000-4000-a000-000000000001";
+  const clientApiKey = matchedTenant?.apiKey || "pf_live_secret_key";
+  const tenantName = matchedTenant?.name || "Business Account";
 
   const copyToClipboard = (text: string, keyName: string) => {
     navigator.clipboard.writeText(text);

@@ -382,11 +382,17 @@ function TenantHandoffModal({
   onRotateKey: (id: string) => Promise<void>;
   onClose: () => void;
 }) {
+  const { setActiveSection } = useAppStore();
+  const assignedChatbots = chatbots.filter((b) => b.tenantId === tenant.id);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [codeTab, setCodeTab] = useState<"curl" | "js" | "python">("curl");
-  const [selectedBotId, setSelectedBotId] = useState<string>(chatbots[0]?.id || "<ASSIGNED_CHATBOT_ID>");
+  const [selectedBotId, setSelectedBotId] = useState<string>(
+    assignedChatbots[0]?.id || ""
+  );
 
   const baseUrl = "http://127.0.0.1:8000/api/v1";
+
+  const effectiveBotId = selectedBotId || assignedChatbots[0]?.id || "<ASSIGNED_CHATBOT_ID>";
 
   const copyToClipboard = (text: string, keyName: string) => {
     navigator.clipboard.writeText(text);
@@ -398,7 +404,7 @@ function TenantHandoffModal({
 curl -X POST ${baseUrl}/conversations \\
   -H "Authorization: Bearer ${tenant.apiKey}" \\
   -H "Content-Type: application/json" \\
-  -d '{"chatbot_id": "${selectedBotId}", "title": "Customer Inquiry"}'
+  -d '{"chatbot_id": "${effectiveBotId}", "title": "Customer Inquiry"}'
 
 # 2. Stream AI Response (SSE)
 curl -N -X POST ${baseUrl}/chat \\
@@ -408,7 +414,7 @@ curl -N -X POST ${baseUrl}/chat \\
   -d '{"conversationId": "<CONVERSATION_ID>", "message": "Hello!", "stream": true}'`;
 
   const jsSnippet = `const API_BASE = "${baseUrl}";
-const CHATBOT_ID = "${selectedBotId}";
+const CHATBOT_ID = "${effectiveBotId}";
 const API_KEY = "${tenant.apiKey}";
 
 // 1. Create Session
@@ -447,7 +453,7 @@ while (true) {
   const pythonSnippet = `import requests
 
 API_BASE = "${baseUrl}"
-CHATBOT_ID = "${selectedBotId}"
+CHATBOT_ID = "${effectiveBotId}"
 API_KEY = "${tenant.apiKey}"
 
 headers = {
@@ -563,39 +569,62 @@ print("AI Response:", response["content"])`;
             </div>
           </div>
 
-          {/* Chatbot Selector */}
-          <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1.5">
-            <div className="flex justify-between font-semibold">
-              <span className="text-foreground">4. Assigned Chatbot Agent</span>
-              <span className="text-[10px] text-muted-foreground">Select Agent</span>
-            </div>
-            <select
-              value={selectedBotId}
-              onChange={(e) => setSelectedBotId(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-background font-medium text-foreground outline-none text-xs"
-            >
-              {chatbots.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.avatar} {b.name} (ID: {b.id})
-                </option>
-              ))}
-            </select>
-            <div className="flex items-center gap-2 pt-1">
-              <input
-                type="text"
-                readOnly
-                value={selectedBotId}
-                className="flex-1 px-2.5 py-1.5 rounded-lg border border-border bg-background font-mono text-[11px] text-foreground outline-none select-all"
-              />
+          {/* Chatbot Selector or Empty Warning */}
+          {assignedChatbots.length === 0 ? (
+            <div className="p-4 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 space-y-2.5">
+              <div className="flex items-center gap-2 font-bold text-xs">
+                <Bot size={16} className="text-amber-600 dark:text-amber-400" />
+                <span>No Chatbot Agent Assigned to {tenant.name} Yet</span>
+              </div>
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                Each business only uses its own assigned chatbot agent and attached knowledge bases. Go to the Chatbot Builder to create and assign an AI agent for this client.
+              </p>
               <button
-                onClick={() => copyToClipboard(selectedBotId, "botId")}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer text-xs"
+                type="button"
+                onClick={() => {
+                  onClose();
+                  setActiveSection("chatbots");
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-semibold text-xs cursor-pointer shadow-2xs hover:opacity-90 transition-opacity"
               >
-                {copiedKey === "botId" ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
-                <span>{copiedKey === "botId" ? "Copied" : "Copy"}</span>
+                <Plus size={13} />
+                <span>Create Chatbot in Builder</span>
               </button>
             </div>
-          </div>
+          ) : (
+            <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1.5">
+              <div className="flex justify-between font-semibold">
+                <span className="text-foreground">4. Assigned Chatbot Agent ({assignedChatbots.length} Available)</span>
+                <span className="text-[10px] text-emerald-600 font-medium">Isolated to {tenant.name}</span>
+              </div>
+              <select
+                value={selectedBotId || assignedChatbots[0]?.id}
+                onChange={(e) => setSelectedBotId(e.target.value)}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-background font-medium text-foreground outline-none text-xs"
+              >
+                {assignedChatbots.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.avatar} {b.name} (ID: {b.id})
+                  </option>
+                ))}
+              </select>
+              <div className="flex items-center gap-2 pt-1">
+                <input
+                  type="text"
+                  readOnly
+                  value={effectiveBotId}
+                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-border bg-background font-mono text-[11px] text-foreground outline-none select-all"
+                />
+                <button
+                  onClick={() => copyToClipboard(effectiveBotId, "botId")}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer text-xs"
+                >
+                  {copiedKey === "botId" ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                  <span>{copiedKey === "botId" ? "Copied" : "Copy"}</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Code Snippet Box */}
           <div className="pt-2">

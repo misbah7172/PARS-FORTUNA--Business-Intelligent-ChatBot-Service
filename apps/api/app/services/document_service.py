@@ -77,7 +77,8 @@ async def upload_document(
         raise ValueError("Empty file")
 
     doc_id = uuid.uuid4()
-    object_key = f"{DEFAULT_TENANT_UUID}/{knowledge_base_id}/{doc_id}/{filename}"
+    tenant_id = str(kb.tenant_id)
+    object_key = f"{tenant_id}/{knowledge_base_id}/{doc_id}/{filename}"
 
     # Store in MinIO
     try:
@@ -101,7 +102,7 @@ async def upload_document(
     doc = Document(
         id=doc_id,
         knowledge_base_id=uuid.UUID(knowledge_base_id),
-        tenant_id=DEFAULT_TENANT_UUID,
+        tenant_id=kb.tenant_id,
         name=filename,
         type=file_type,
         size=len(content),

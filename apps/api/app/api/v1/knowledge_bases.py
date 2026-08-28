@@ -23,6 +23,7 @@ class KBCreate(BaseModel):
     chunking_strategy: str = "recursive"
     chunk_size: int = 512
     chunk_overlap: int = 50
+    tenant_id: Optional[str] = None
 
 
 class KBUpdate(BaseModel):
@@ -36,18 +37,18 @@ class KBUpdate(BaseModel):
 # ── Endpoints ──
 
 @router.get("")
-async def list_knowledge_bases(db: AsyncSession = Depends(get_db)):
-    """List all knowledge bases for the default tenant."""
-    tenant_id = DEFAULT_TENANT_UUID
-    result = await db.execute(
-        select(KnowledgeBase)
-        .where(KnowledgeBase.tenant_id == tenant_id)
-        .order_by(KnowledgeBase.created_at.desc())
-    )
+async def list_knowledge_bases(tenant_id: Optional[str] = None, db: AsyncSession = Depends(get_db)):
+    """List all knowledge bases, optionally filtered by tenant ID."""
+    stmt = select(KnowledgeBase).order_by(KnowledgeBase.created_at.desc())
+    if tenant_id:
+        stmt = stmt.where(KnowledgeBase.tenant_id == tenant_id)
+    result = await db.execute(stmt)
     kbs = result.scalars().all()
     return [
         {
             "id": str(kb.id),
+            "tenantId": str(kb.tenant_id),
+            "tenant_id": str(kb.tenant_id),
             "name": kb.name,
             "description": kb.description,
             "status": kb.status,
@@ -69,7 +70,7 @@ async def create_knowledge_base(body: KBCreate, db: AsyncSession = Depends(get_d
     """Create a new knowledge base."""
     import uuid
 
-    tenant_id = DEFAULT_TENANT_UUID
+    tenant_id = body.tenant_id or DEFAULT_TENANT_UUID
     kb = KnowledgeBase(
         id=uuid.uuid4(),
         tenant_id=tenant_id,
@@ -83,6 +84,7 @@ async def create_knowledge_base(body: KBCreate, db: AsyncSession = Depends(get_d
     await db.flush()
     return {
         "id": str(kb.id),
+        "tenantId": str(kb.tenant_id),
         "name": kb.name,
         "description": kb.description,
         "status": kb.status,

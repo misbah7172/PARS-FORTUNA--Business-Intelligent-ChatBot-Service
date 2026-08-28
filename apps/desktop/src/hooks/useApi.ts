@@ -62,6 +62,7 @@ function mapApiChatbot(api: any): Chatbot {
   const cfg = api.config || {};
   return {
     id: api.id,
+    tenantId: api.tenantId || api.tenant_id,
     name: api.name,
     description: api.description || "",
     avatar: api.avatar || "🤖",
@@ -101,6 +102,7 @@ function mapApiChatbot(api: any): Chatbot {
 function mapApiKB(api: any): KnowledgeBase {
   return {
     id: api.id,
+    tenantId: api.tenantId || api.tenant_id,
     name: api.name,
     description: api.description || "",
     documentCount: api.document_count,

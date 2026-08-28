@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/appStore";
-import { useKnowledgeBases, useDocuments } from "@/hooks/useApi";
+import { useKnowledgeBases, useDocuments, useTenants } from "@/hooks/useApi";
 import type { KnowledgeBase, Document } from "@/types";
 import {
   Database,
@@ -24,6 +24,7 @@ import {
   ChevronRight,
   X,
   Check,
+  Building2,
 } from "lucide-react";
 
 export function KnowledgeBaseList() {
@@ -33,6 +34,7 @@ export function KnowledgeBaseList() {
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   const { knowledgeBases, add, remove: removeKB } = useKnowledgeBases();
+  const { tenants } = useTenants();
 
   const selectedKB = knowledgeBases.find((kb) => kb.id === activeKnowledgeBaseId);
 
@@ -42,6 +44,7 @@ export function KnowledgeBaseList() {
     chunking_strategy: string;
     chunk_size: number;
     chunk_overlap: number;
+    tenant_id?: string;
   }) => {
     try {
       const created = await add(payload);
@@ -154,9 +157,15 @@ export function KnowledgeBaseList() {
                 <KBStatusBadge status={kb.status} />
               </div>
 
-              <p className="text-xs text-muted-foreground line-clamp-2 mb-4 leading-relaxed">
+              <p className="text-xs text-muted-foreground line-clamp-2 mb-3 leading-relaxed">
                 {kb.description || "No description provided."}
               </p>
+
+              {/* Owning Business Client Badge */}
+              <div className="flex items-center gap-1.5 mb-3 text-[11px] font-medium text-muted-foreground bg-muted/40 px-2.5 py-1 rounded-lg w-fit border border-border/40">
+                <Building2 size={12} className="text-primary" />
+                <span>{tenants.find((t) => t.id === kb.tenantId)?.name || "Default Business"}</span>
+              </div>
 
               {/* Stats Box */}
               <div className="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-muted/50 border border-border/50 text-center mb-4">
@@ -207,6 +216,7 @@ export function KnowledgeBaseList() {
       {/* Create Modal */}
       {showCreateModal && (
         <CreateKnowledgeBaseModal
+          tenants={tenants}
           onClose={() => setShowCreateModal(false)}
           onCreate={handleCreateKB}
         />
@@ -216,9 +226,11 @@ export function KnowledgeBaseList() {
 }
 
 function CreateKnowledgeBaseModal({
+  tenants,
   onClose,
   onCreate,
 }: {
+  tenants: any[];
   onClose: () => void;
   onCreate: (payload: {
     name: string;
@@ -226,10 +238,14 @@ function CreateKnowledgeBaseModal({
     chunking_strategy: string;
     chunk_size: number;
     chunk_overlap: number;
+    tenant_id?: string;
   }) => Promise<void>;
 }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [selectedTenantId, setSelectedTenantId] = useState<string>(
+    tenants[0]?.id || ""
+  );
   const [strategy, setStrategy] = useState("recursive");
   const [chunkSize, setChunkSize] = useState(512);
   const [chunkOverlap, setChunkOverlap] = useState(50);
@@ -246,6 +262,7 @@ function CreateKnowledgeBaseModal({
         chunking_strategy: strategy,
         chunk_size: chunkSize,
         chunk_overlap: chunkOverlap,
+        tenant_id: selectedTenantId || undefined,
       });
     } finally {
       setLoading(false);
@@ -262,18 +279,41 @@ function CreateKnowledgeBaseModal({
             </div>
             <div>
               <h2 className="text-base font-bold text-foreground">Create Knowledge Base</h2>
-              <p className="text-xs text-muted-foreground">Define ingestion and chunking schema</p>
+              <p className="text-xs text-muted-foreground">Define ingestion schema and assign to business</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
           >
             <X size={16} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+          {/* Business Client Selector */}
+          {tenants.length > 0 && (
+            <div>
+              <label className="block font-semibold text-foreground mb-1">
+                Assign to Business Client <span className="text-primary">*</span>
+              </label>
+              <select
+                value={selectedTenantId}
+                onChange={(e) => setSelectedTenantId(e.target.value)}
+                className="w-full px-3 py-2 text-xs rounded-xl border border-border bg-background text-foreground font-medium outline-none focus:border-primary"
+              >
+                {tenants.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    🏢 {t.name} ({t.slug})
+                  </option>
+                ))}
+              </select>
+              <p className="text-[10px] text-muted-foreground mt-1">
+                Documents uploaded here will be strictly partitioned for this business only.
+              </p>
+            </div>
+          )}
+
           <div>
             <label className="block font-semibold text-foreground mb-1">
               Collection Name <span className="text-primary">*</span>

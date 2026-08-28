@@ -21,6 +21,7 @@ class ChatbotCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
     description: str = ""
     avatar: str = "🤖"
+    tenant_id: Optional[str] = None
 
 
 class ChatbotUpdate(BaseModel):
@@ -66,12 +67,12 @@ class ChatbotResponse(BaseModel):
 # ── Endpoints ──
 
 @router.get("")
-async def list_chatbots(db: AsyncSession = Depends(get_db)):
-    """List all chatbots for the default tenant with their active configuration."""
-    tenant_id = DEFAULT_TENANT_UUID
-    result = await db.execute(
-        select(Chatbot).where(Chatbot.tenant_id == tenant_id).order_by(Chatbot.created_at.desc())
-    )
+async def list_chatbots(tenant_id: Optional[str] = Query(None), db: AsyncSession = Depends(get_db)):
+    """List chatbots, optionally filtered by tenant ID."""
+    stmt = select(Chatbot).order_by(Chatbot.created_at.desc())
+    if tenant_id:
+        stmt = stmt.where(Chatbot.tenant_id == tenant_id)
+    result = await db.execute(stmt)
     chatbots = result.scalars().all()
     
     response = []
@@ -113,6 +114,8 @@ async def list_chatbots(db: AsyncSession = Depends(get_db)):
 
         response.append({
             "id": str(cb.id),
+            "tenantId": str(cb.tenant_id),
+            "tenant_id": str(cb.tenant_id),
             "name": cb.name,
             "description": cb.description,
             "avatar": cb.avatar,
@@ -131,7 +134,7 @@ async def create_chatbot(body: ChatbotCreate, db: AsyncSession = Depends(get_db)
     """Create a new chatbot with a default v1 configuration."""
     import uuid
 
-    tenant_id = DEFAULT_TENANT_UUID
+    tenant_id = body.tenant_id or DEFAULT_TENANT_UUID
     chatbot_id = uuid.uuid4()
 
     chatbot = Chatbot(
@@ -154,6 +157,7 @@ async def create_chatbot(body: ChatbotCreate, db: AsyncSession = Depends(get_db)
     await db.flush()
     return {
         "id": str(chatbot.id),
+        "tenantId": str(chatbot.tenant_id),
         "name": chatbot.name,
         "description": chatbot.description,
         "avatar": chatbot.avatar,

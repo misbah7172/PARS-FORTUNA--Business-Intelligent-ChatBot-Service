@@ -6,54 +6,57 @@
 
 ---
 
-## 1. Executive Summary & Integration Package
+## 1. Executive Summary & Integration Architecture
 
-When onboarding a new business partner, platform, or client to use your PARS FORTUNA chatbot service, provide them with their unique **Client Integration Credentials** and **API Connectivity Details**.
+PARS FORTUNA provides a **Headless B2B AI-as-a-Service** platform. External businesses never access the platform administration UI; instead, each business is provisioned with an **isolated tenant partition**, **dedicated API credentials**, and an **assigned AI chatbot agent**.
+
+### 🔒 Core Multi-Tenant Isolation Guarantees:
+1. **Dedicated Client API Key**: Every business receives a unique `pf_live_<slug>_<hex>` bearer token.
+2. **Dedicated Chatbot Agent**: Each business operates exclusively with its assigned `chatbot_id`.
+3. **Strict Knowledge Base Grounding**: Each agent only retrieves and answers from the specific knowledge base document collections attached to that business. Cross-tenant data leakage is cryptographically impossible.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────┐
-│                          CLIENT CREDENTIALS HANDOFF                              │
+│                         CLIENT CREDENTIALS SPECIFICATION                         │
 ├───────────────────────┬──────────────────────────────────────────────────────────┤
-│ Base API URL          │ https://api.yourdomain.com/api/v1                        │
-│ Client API Key        │ pf_live_9a8b7c6d5e4f3a2b1c0d...                          │
-│ Tenant Identifier     │ 00000000-0000-4000-a000-000000000001                     │
-│ Assigned Chatbot ID   │ 847f767d-79ff-43f2-b279-7e79991f4f42                     │
-│ Primary Endpoint      │ POST /api/v1/chat                                        │
+│ Base API URL          │ https://api.yourdomain.com/api/v1 (or local gateway)     │
+│ Client API Key        │ <YOUR_UNIQUE_CLIENT_API_KEY> (e.g. pf_live_acme_...)     │
+│ Tenant Identifier     │ <YOUR_TENANT_ID> (Unique Partition UUID)                 │
+│ Assigned Chatbot ID   │ <YOUR_ASSIGNED_CHATBOT_ID>                               │
+│ Primary Chat Endpoint │ POST /api/v1/chat                                        │
 │ Protocol              │ HTTPS (REST & Server-Sent Events SSE)                    │
-│ Rate Limit Quota      │ 100 requests/minute (Standard Tier)                      │
+│ Rate Limit Quota      │ 100 requests/minute (Configurable)                       │
 └───────────────────────┴──────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 2. What Information to Hand Over to the Client
+## 2. Information Handed Over to Each Business Client
 
-### 2.1 The 4 Essential Items Every Client Needs
-1. **Base API Endpoint**: Where their backend or frontend will send requests.
-   - *Example:* `https://api.yourcompany.com/api/v1`
-2. **Assigned `Chatbot ID`**: The dedicated AI agent created for their business, configured with their documents, system prompts, and tone of voice.
-   - *Example:* `847f767d-79ff-43f2-b279-7e79991f4f42`
-3. **Authentication Header**:
-   - `Authorization: Bearer <API_KEY>` or `X-Tenant-ID: <TENANT_ID>`
+When onboarding a new client, generate their credentials package via **Business Clients ➔ Integration Handoff**:
+
+1. **Base API Endpoint**: Where the client's backend/frontend connects (e.g. `https://api.yourdomain.com/api/v1`).
+2. **Client API Key**: Secret bearer token scoped to their isolated data partition.
+3. **Assigned Chatbot ID**: The specific AI agent configured with their system instructions and attached documents.
 4. **Integration Mode**:
-   - **Mode A: Headless REST API** (For mobile apps, custom website backends, React/Vue frontends, or CRM bots).
-   - **Mode B: Real-Time SSE Streaming** (For ChatGPT-style word-by-word streaming UI).
+   - **Mode A: Real-Time SSE Streaming** (For ChatGPT-style word-by-word responsive UI).
+   - **Mode B: Headless JSON REST API** (For CRM bots, WhatsApp, Slack, or webhook automation).
 
 ---
 
 ## 3. Client Integration: Step-by-Step
 
 ### Step 1: Start a User Chat Session (Create Conversation)
-When an end-user opens the client's chat window, the client creates a conversation session:
+When an end-user starts chatting on the client's platform, the client creates a conversation session:
 
 ```http
 POST /api/v1/conversations HTTP/1.1
 Host: api.yourdomain.com
-Authorization: Bearer pf_live_9a8b7c6d5e4f3a2b1c0d...
+Authorization: Bearer <YOUR_CLIENT_API_KEY>
 Content-Type: application/json
 
 {
-  "chatbot_id": "847f767d-79ff-43f2-b279-7e79991f4f42",
+  "chatbot_id": "<YOUR_ASSIGNED_CHATBOT_ID>",
   "title": "Customer Support Session"
 }
 ```
@@ -62,30 +65,30 @@ Content-Type: application/json
 ```json
 {
   "id": "79cbcceb-2e3c-479e-be22-9afd6f6d6986",
-  "chatbotId": "847f767d-79ff-43f2-b279-7e79991f4f42",
+  "chatbotId": "<YOUR_ASSIGNED_CHATBOT_ID>",
   "title": "Customer Support Session",
   "createdAt": "2026-08-28T15:30:00.000Z"
 }
 ```
-*The client saves this `id` as their active `conversationId`.*
+*The client stores this `id` as `conversationId` for all subsequent messages in this session.*
 
 ---
 
 ### Step 2: Send User Messages & Receive Answers
 
 #### Method 1: Low-Latency Streaming Mode (Recommended for Web/Mobile UI)
-Streams words in real-time as the LLM generates them.
+Streams tokens in real-time as the LLM generates them.
 
 ```http
 POST /api/v1/chat HTTP/1.1
 Host: api.yourdomain.com
-Authorization: Bearer pf_live_9a8b7c6d5e4f3a2b1c0d...
+Authorization: Bearer <YOUR_CLIENT_API_KEY>
 Content-Type: application/json
 Accept: text/event-stream
 
 {
-  "conversationId": "79cbcceb-2e3c-479e-be22-9afd6f6d6986",
-  "message": "What are your business operating hours?",
+  "conversationId": "<CONVERSATION_ID>",
+  "message": "What is your warranty and refund policy?",
   "stream": true
 }
 ```
@@ -93,35 +96,32 @@ Accept: text/event-stream
 **Stream Response received by Client:**
 ```
 event: token
-data: {"delta": "Our "}
+data: {"delta": "All "}
 
 event: token
-data: {"delta": "business "}
+data: {"delta": "purchases "}
 
 event: token
-data: {"delta": "hours "}
-
-event: token
-data: {"delta": "are 9 AM to 6 PM EST."}
+data: {"delta": "are covered by a 30-day warranty."}
 
 event: done
-data: {"messageId": "...", "content": "Our business hours are 9 AM to 6 PM EST.", "model": "gpt-4o-mini", "citations": [{"documentName": "Company_Policy.pdf", "chunkIndex": 2, "score": 0.94}]}
+data: {"messageId": "...", "content": "All purchases are covered by a 30-day warranty.", "model": "gpt-4o-mini", "citations": [{"documentName": "Warranty_Policy.pdf", "chunkIndex": 1, "score": 0.95}]}
 ```
 
 ---
 
-#### Method 2: Standard JSON Mode (Recommended for Server-to-Server / Slack / WhatsApp bots)
-Returns the complete answer once generation finishes.
+#### Method 2: Standard JSON Mode (Recommended for Automation / Webhooks)
+Returns the full response once generation completes.
 
 ```http
 POST /api/v1/chat HTTP/1.1
 Host: api.yourdomain.com
-Authorization: Bearer pf_live_9a8b7c6d5e4f3a2b1c0d...
+Authorization: Bearer <YOUR_CLIENT_API_KEY>
 Content-Type: application/json
 
 {
-  "conversationId": "79cbcceb-2e3c-479e-be22-9afd6f6d6986",
-  "message": "What are your business operating hours?",
+  "conversationId": "<CONVERSATION_ID>",
+  "message": "What is your warranty policy?",
   "stream": false
 }
 ```
@@ -130,15 +130,15 @@ Content-Type: application/json
 ```json
 {
   "messageId": "0e894bc2-793f-4f05-9932-f96ff11e62ca",
-  "content": "Our business hours are Monday through Friday, 9:00 AM to 6:00 PM EST.",
+  "content": "All purchases include a 30-day full replacement warranty.",
   "model": "gpt-4o-mini",
   "provider": "openai",
   "citations": [
     {
       "id": "chunk_410",
-      "documentName": "Company_Policy.pdf",
-      "chunkIndex": 2,
-      "score": 0.94
+      "documentName": "Warranty_Policy.pdf",
+      "chunkIndex": 1,
+      "score": 0.95
     }
   ]
 }
@@ -148,29 +148,34 @@ Content-Type: application/json
 
 ## 4. Ready-to-Send Client Code Snippets
 
-Provide these code snippets directly to the client's development team:
-
 ### 4.1 JavaScript / TypeScript (Frontend / Node.js)
 ```javascript
 const API_BASE = "https://api.yourdomain.com/api/v1";
-const CHATBOT_ID = "847f767d-79ff-43f2-b279-7e79991f4f42";
+const CHATBOT_ID = "<YOUR_ASSIGNED_CHATBOT_ID>";
+const API_KEY = "<YOUR_CLIENT_API_KEY>";
 
 // 1. Create Session
 async function createChatSession() {
   const res = await fetch(`${API_BASE}/conversations`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Authorization": `Bearer ${API_KEY}`,
+      "Content-Type": "application/json"
+    },
     body: JSON.stringify({ chatbot_id: CHATBOT_ID, title: "Website User" })
   });
   const data = await res.json();
   return data.id; // conversationId
 }
 
-// 2. Stream Answer
+// 2. Stream Answer in Real-time
 async function askChatbot(conversationId, question, onChunk) {
   const res = await fetch(`${API_BASE}/chat`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Authorization": `Bearer ${API_KEY}`,
+      "Content-Type": "application/json"
+    },
     body: JSON.stringify({
       conversationId: conversationId,
       message: question,
@@ -191,8 +196,10 @@ async function askChatbot(conversationId, question, onChunk) {
 
     for (const line of lines) {
       if (line.startsWith("data: ")) {
-        const payload = JSON.parse(line.slice(6));
-        if (payload.delta) onChunk(payload.delta);
+        try {
+          const payload = JSON.parse(line.slice(6));
+          if (payload.delta) onChunk(payload.delta);
+        } catch (_) {}
       }
     }
   }
@@ -204,19 +211,25 @@ async function askChatbot(conversationId, question, onChunk) {
 import requests
 
 API_BASE = "https://api.yourdomain.com/api/v1"
-CHATBOT_ID = "847f767d-79ff-43f2-b279-7e79991f4f42"
+CHATBOT_ID = "<YOUR_ASSIGNED_CHATBOT_ID>"
+API_KEY = "<YOUR_CLIENT_API_KEY>"
+
+headers = {
+    "Authorization": f"Bearer {API_KEY}",
+    "Content-Type": "application/json"
+}
 
 # 1. Create conversation session
-conv = requests.post(f"{API_BASE}/conversations", json={
+conv = requests.post(f"{API_BASE}/conversations", headers=headers, json={
     "chatbot_id": CHATBOT_ID,
     "title": "Customer Session"
 }).json()
 conversation_id = conv["id"]
 
 # 2. Ask chatbot
-response = requests.post(f"{API_BASE}/chat", json={
+response = requests.post(f"{API_BASE}/chat", headers=headers, json={
     "conversationId": conversation_id,
-    "message": "Do you offer bulk enterprise discounts?",
+    "message": "Explain your capabilities.",
     "stream": False
 }).json()
 
@@ -226,11 +239,8 @@ print("Citations:", response.get("citations"))
 
 ---
 
-## 5. Security & SLA Guidelines for the Client
+## 5. Security & Isolation Guarantee
 
-- **Data Privacy**: All query context is isolated per tenant. No customer data is shared between different chatbot instances.
-- **Rate Limit Window**: 100 requests per minute per IP. Custom quota increases are available on enterprise request.
-- **Latency Expectation**: 
-  - **L1/L2 Cache Hit**: < 15ms
-  - **Full Hybrid RAG + LLM Stream**: First token rendered within 350ms - 800ms.
-- **Support & Status Probe**: Clients can monitor service availability in real time via `GET https://api.yourdomain.com/api/v1/health`.
+- **Multi-Tenant Partitioning**: All embeddings, documents, and chat sessions are strictly filtered by `tenant_id` at the database and vector layer.
+- **Knowledge Base Scope**: A business client's chatbot will **never** retrieve from or cite another company's uploaded documents.
+- **Key Rotation**: If an API key is compromised, generate a new key with 1 click in the admin portal under **Business Clients ➔ Rotate Key**.
