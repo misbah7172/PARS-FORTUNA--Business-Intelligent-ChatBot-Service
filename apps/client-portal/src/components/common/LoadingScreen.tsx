@@ -40,34 +40,24 @@ export function LoadingScreen({
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 h-screen w-screen flex flex-col items-center justify-center bg-[#07080b] text-[#f4f4f6] selection:bg-[#ec4899]/30 relative overflow-hidden font-sans">
+    <div className="fixed inset-0 z-50 h-screen w-screen flex flex-col items-center justify-center bg-[#07080b] text-[#f4f4f6] selection:bg-[#ec4899]/30 relative overflow-hidden font-['Google_Sans',sans-serif]">
       {/* ── Background Subtle Center Radial Glow ── */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,rgba(219,39,119,0.09),rgba(7,8,11,0))] pointer-events-none" />
       <div className="absolute inset-0 bg-tech-grid opacity-30 pointer-events-none" />
 
       {/* Center Box */}
       <div className="relative z-10 flex flex-col items-center max-w-sm w-full px-6 text-center space-y-7">
-        {/* Abstract Minimal Brand Icon with Orbital Glowing Ring */}
-        <div className="relative flex items-center justify-center">
-          {/* Orbital Outer Ring */}
-          <div className="w-16 h-16 rounded-full border border-pink-500/25 flex items-center justify-center animate-pulse">
-            {/* Center Logo Box */}
-            <div className="w-11 h-11 rounded-2xl bg-[#0c0d12] border border-white/10 flex items-center justify-center text-white shadow-[0_0_25px_rgba(236,72,153,0.2)]">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M12 3L21 19H3L12 3Z"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <circle cx="12" cy="14" r="2.5" fill="#ec4899" />
-              </svg>
-            </div>
-          </div>
-
-          {/* Floating glowing particle node */}
-          <div className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#ec4899] shadow-[0_0_10px_#ec4899]" />
+        {/* Center Logo Box */}
+        <div className="w-12 h-12 rounded-2xl bg-[#0c0d12] border border-white/10 flex items-center justify-center text-white shadow-[0_0_25px_rgba(236,72,153,0.15)]">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path
+              d="M12 3L21 19H3L12 3Z"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </div>
 
         {/* Brand & Main Headline */}
