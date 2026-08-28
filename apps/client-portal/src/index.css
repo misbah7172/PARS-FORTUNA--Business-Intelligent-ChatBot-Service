@@ -4,26 +4,26 @@
   --font-sans: "Google Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", "SF Mono", "Fira Code", monospace;
 
-  --color-background: #08090c;
-  --color-foreground: #f4f4f6;
+  --color-background: #050608;
+  --color-foreground: #ffffff;
 
-  --color-card: #0e1015;
-  --color-card-foreground: #f4f4f6;
+  --color-card: #090a0f;
+  --color-card-foreground: #ffffff;
 
-  --color-popover: #0e1015;
-  --color-popover-foreground: #f4f4f6;
+  --color-popover: #090a0f;
+  --color-popover-foreground: #ffffff;
 
-  --color-primary: #00e5ff;
-  --color-primary-foreground: #08090c;
+  --color-primary: #ccff00;
+  --color-primary-foreground: #000000;
 
-  --color-secondary: #161820;
-  --color-secondary-foreground: #f4f4f6;
+  --color-secondary: #12141c;
+  --color-secondary-foreground: #ffffff;
 
-  --color-muted: #12141a;
+  --color-muted: #0e1017;
   --color-muted-foreground: #8a8d9b;
 
-  --color-accent: #1e212b;
-  --color-accent-foreground: #00e5ff;
+  --color-accent: #181b24;
+  --color-accent-foreground: #ccff00;
 
   --color-destructive: #f43f5e;
   --color-destructive-foreground: #ffffff;
@@ -31,21 +31,21 @@
   --color-success: #10b981;
   --color-success-foreground: #ffffff;
 
-  --color-warning: #f59e0b;
-  --color-warning-foreground: #ffffff;
+  --color-warning: #ccff00;
+  --color-warning-foreground: #000000;
 
-  --color-border: #1e212b;
-  --color-input: #1e212b;
-  --color-ring: #00e5ff;
+  --color-border: #181b24;
+  --color-input: #181b24;
+  --color-ring: #ccff00;
 
   /* Sidebar Palette */
-  --color-sidebar: #0a0b0f;
+  --color-sidebar: #07080c;
   --color-sidebar-foreground: #e4e4e7;
-  --color-sidebar-border: #1e212b;
-  --color-sidebar-accent: #161820;
-  --color-sidebar-accent-foreground: #f4f4f6;
-  --color-sidebar-primary: #00e5ff;
-  --color-sidebar-primary-foreground: #08090c;
+  --color-sidebar-border: #181b24;
+  --color-sidebar-accent: #12141c;
+  --color-sidebar-accent-foreground: #ffffff;
+  --color-sidebar-primary: #ccff00;
+  --color-sidebar-primary-foreground: #000000;
 }
 
 /* Base Global Styles */
@@ -55,8 +55,8 @@
 
 html, body {
   font-family: var(--font-sans);
-  background-color: #08090c;
-  color: #f4f4f6;
+  background-color: #050608;
+  color: #ffffff;
   overflow-x: hidden;
   letter-spacing: -0.011em;
 }
@@ -72,16 +72,16 @@ code, pre, kbd, samp {
 }
 
 ::-webkit-scrollbar-track {
-  background: #08090c;
+  background: #050608;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e212b;
+  background: #181b24;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #2e3342;
+  background: #282d3c;
 }
 
 /* Technical Grid & Background Patterns */
@@ -95,8 +95,8 @@ code, pre, kbd, samp {
 .bg-tech-grid-dense {
   background-size: 16px 16px;
   background-image: 
-    linear-gradient(to right, rgba(0, 229, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(to right, rgba(204, 255, 0, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(204, 255, 0, 0.03) 1px, transparent 1px);
 }
 
 .bg-dot-matrix {
@@ -104,26 +104,22 @@ code, pre, kbd, samp {
   background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
 }
 
-/* Technical Borders & Subtle Glow Utilities */
+/* Technical Borders & Neon Yellow Glow Utilities */
 .border-technical {
-  border: 1px solid #1e212b;
+  border: 1px solid #181b24;
 }
 
 .border-technical-glow {
-  border: 1px solid rgba(0, 229, 255, 0.25);
-  box-shadow: 0 0 20px -5px rgba(0, 229, 255, 0.12);
+  border: 1px solid rgba(204, 255, 0, 0.3);
+  box-shadow: 0 0 20px -5px rgba(204, 255, 0, 0.15);
 }
 
-.glow-cyan-subtle {
-  box-shadow: 0 0 35px -5px rgba(0, 229, 255, 0.08);
+.glow-yellow-subtle {
+  box-shadow: 0 0 35px -5px rgba(204, 255, 0, 0.08);
 }
 
-.glow-cyan-node {
-  box-shadow: 0 0 12px 2px rgba(0, 229, 255, 0.35);
-}
-
-.glow-violet-node {
-  box-shadow: 0 0 12px 2px rgba(139, 92, 246, 0.35);
+.glow-yellow-node {
+  box-shadow: 0 0 12px 2px rgba(204, 255, 0, 0.4);
 }
 
 /* Keyframe Animations */
@@ -168,5 +164,5 @@ code, pre, kbd, samp {
 
 .hover-lift:hover {
   transform: translateY(-2px);
-  border-color: #2e3342;
+  border-color: #282d3c;
 }
