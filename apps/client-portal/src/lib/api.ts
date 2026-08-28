@@ -38,8 +38,9 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
 
 // ── Tenants & Onboarding ──
 
-export async function listTenants(): Promise<BusinessClient[]> {
-  const res = await apiFetch<any[]>("/tenants");
+export async function listTenants(email?: string): Promise<BusinessClient[]> {
+  const query = email ? `?email=${encodeURIComponent(email)}` : "";
+  const res = await apiFetch<any[]>(`/tenants${query}`);
   return res.map((t) => ({
     id: t.id,
     name: t.name,

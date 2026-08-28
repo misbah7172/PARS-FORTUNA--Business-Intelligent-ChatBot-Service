@@ -40,20 +40,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const findMatchingTenant = async (currentUser: FirebaseUser | null): Promise<BusinessClient | null> => {
     if (!currentUser?.email) return null;
     try {
-      const allTenants = await listTenants();
-      // Match by contact email or saved mapping
-      const savedTenantId = localStorage.getItem(`pf_tenant_${currentUser.uid}`);
-      if (savedTenantId) {
-        const found = allTenants.find((t) => t.id === savedTenantId);
-        if (found) return found;
-      }
-
-      const matched = allTenants.find(
-        (t) => t.contactEmail?.toLowerCase() === currentUser.email?.toLowerCase()
-      );
-      if (matched) {
-        localStorage.setItem(`pf_tenant_${currentUser.uid}`, matched.id);
-        return matched;
+      const userTenants = await listTenants(currentUser.email);
+      if (userTenants.length > 0) {
+        const savedTenantId = localStorage.getItem(`pf_tenant_${currentUser.uid}`);
+        if (savedTenantId) {
+          const found = userTenants.find((t) => t.id === savedTenantId);
+          if (found) return found;
+        }
+        localStorage.setItem(`pf_tenant_${currentUser.uid}`, userTenants[0].id);
+        return userTenants[0];
       }
       return null;
     } catch (err) {

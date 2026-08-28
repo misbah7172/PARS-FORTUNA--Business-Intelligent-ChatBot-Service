@@ -6,7 +6,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -45,6 +45,24 @@ class TenantResponse(BaseModel):
     updated_at: str
 
 
+class ClientOnboardRequest(BaseModel):
+    business_name: str = Field(..., min_length=1, max_length=255)
+    slug: Optional[str] = None
+    contact_email: Optional[str] = None
+    industry: Optional[str] = "General"
+    subscription_tier: Optional[str] = "pro"
+    chatbot_name: Optional[str] = None
+
+
+class ClientOnboardResponse(BaseModel):
+    tenant: TenantResponse
+    chatbot_id: str
+    knowledge_base_id: str
+    api_key: str
+    subscription_tier: str
+    message: str
+
+
 # ── Helper: generate API key ──
 
 def generate_api_key(slug: str) -> str:
@@ -56,9 +74,21 @@ def generate_api_key(slug: str) -> str:
 # ── Routes ──
 
 @router.get("", response_model=list[TenantResponse])
-async def list_tenants(db: AsyncSession = Depends(get_db)):
-    """List all business client tenants with aggregate counts."""
-    result = await db.execute(select(Tenant).order_by(Tenant.created_at.desc()))
+async def list_tenants(email: Optional[str] = None, db: AsyncSession = Depends(get_db)):
+    """List business client tenants. If email is provided, strictly filter by client's contact email or user association."""
+    query = select(Tenant).order_by(Tenant.created_at.desc())
+    if email and email.strip():
+        from app.domain.models import User
+        clean_email = email.lower().strip()
+        user_tenants_subq = select(User.tenant_id).where(func.lower(User.email) == clean_email)
+        query = query.where(
+            or_(
+                func.lower(Tenant.contact_email) == clean_email,
+                Tenant.id.in_(user_tenants_subq)
+            )
+        )
+
+    result = await db.execute(query)
     tenants = result.scalars().all()
 
     responses = []

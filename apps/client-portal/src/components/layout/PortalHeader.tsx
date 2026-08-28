@@ -76,25 +76,35 @@ export function PortalHeader({
 
         <div className="h-5 w-px bg-zinc-800" />
 
-        {/* Tenant Selector Dropdown */}
-        <div className="relative group">
-          <select
-            value={activeTenant?.id || ""}
-            onChange={(e) => {
-              const selected = tenants.find((t) => t.id === e.target.value);
-              if (selected) onSelectTenant(selected);
-            }}
-            className="appearance-none pl-8 pr-8 py-1.5 rounded-lg border border-[#27272a] bg-[#09090b] text-xs font-semibold text-white outline-none hover:border-zinc-700 focus:border-blue-500 transition-all cursor-pointer shadow-2xs"
-          >
-            {tenants.map((t) => (
-              <option key={t.id} value={t.id} className="bg-[#121215] text-zinc-200">
-                {t.name} ({t.slug})
-              </option>
-            ))}
-          </select>
-          <Building2 size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-blue-400 pointer-events-none" />
-          <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
-        </div>
+        {/* Tenant Selector (Strictly filtered to this user's businesses) */}
+        {tenants.length > 1 ? (
+          <div className="relative group">
+            <select
+              value={activeTenant?.id || ""}
+              onChange={(e) => {
+                const selected = tenants.find((t) => t.id === e.target.value);
+                if (selected) onSelectTenant(selected);
+              }}
+              className="appearance-none pl-8 pr-8 py-1.5 rounded-lg border border-[#27272a] bg-[#09090b] text-xs font-semibold text-white outline-none hover:border-zinc-700 focus:border-blue-500 transition-all cursor-pointer shadow-2xs"
+            >
+              {tenants.map((t) => (
+                <option key={t.id} value={t.id} className="bg-[#121215] text-zinc-200">
+                  {t.name} ({t.slug})
+                </option>
+              ))}
+            </select>
+            <Building2 size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-blue-400 pointer-events-none" />
+            <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#27272a] bg-[#09090b] text-xs font-semibold text-white shadow-2xs">
+            <Building2 size={13} className="text-blue-400" />
+            <span>{activeTenant?.name || "My Business"}</span>
+            {activeTenant?.slug && (
+              <span className="text-[10px] text-zinc-400 font-mono">({activeTenant.slug})</span>
+            )}
+          </div>
+        )}
 
         <button
           onClick={onOpenOnboarding}
