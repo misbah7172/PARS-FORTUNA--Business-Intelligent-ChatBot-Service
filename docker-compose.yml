@@ -1,4 +1,4 @@
-# Docker Compose — RAG Chatbot Platform Infrastructure
+# Docker Compose — PARS FORTUNA  Infrastructure
 # PostgreSQL is hosted on NeonDB (cloud), not in Docker.
 # Only Qdrant, Redis, and MinIO run locally with persistent Docker volumes.
 

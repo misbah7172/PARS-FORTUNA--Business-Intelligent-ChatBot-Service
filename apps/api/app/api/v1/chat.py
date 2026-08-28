@@ -58,10 +58,23 @@ def _build_orchestrator() -> ChatOrchestrator:
     )
 
 
+from pydantic import BaseModel, Field, AliasChoices
+
 # ── Schemas ──
 
 class ChatRequest(BaseModel):
-    conversationId: str = Field(..., description="Active conversation UUID")
+    model_config = {"populate_by_name": True, "extra": "ignore"}
+
+    conversationId: str = Field(
+        ...,
+        validation_alias=AliasChoices("conversationId", "conversation_id"),
+        description="Active conversation UUID",
+    )
+    chatbotId: str | None = Field(
+        None,
+        validation_alias=AliasChoices("chatbotId", "chatbot_id"),
+        description="Optional Chatbot UUID override",
+    )
     message: str = Field(..., min_length=1, max_length=10000)
     stream: bool = Field(False, description="Enable SSE streaming")
 

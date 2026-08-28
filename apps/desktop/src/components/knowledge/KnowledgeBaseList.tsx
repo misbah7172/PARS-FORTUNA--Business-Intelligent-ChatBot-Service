@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/appStore";
 import { useKnowledgeBases, useDocuments } from "@/hooks/useApi";
@@ -22,21 +22,46 @@ import {
   FileUp,
   SlidersHorizontal,
   ChevronRight,
+  X,
+  Check,
 } from "lucide-react";
 
 export function KnowledgeBaseList() {
   const { activeKnowledgeBaseId, setActiveKnowledgeBaseId } = useAppStore();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
-  const { knowledgeBases } = useKnowledgeBases();
+  const { knowledgeBases, add, remove: removeKB } = useKnowledgeBases();
 
   const selectedKB = knowledgeBases.find((kb) => kb.id === activeKnowledgeBaseId);
+
+  const handleCreateKB = async (payload: {
+    name: string;
+    description: string;
+    chunking_strategy: string;
+    chunk_size: number;
+    chunk_overlap: number;
+  }) => {
+    try {
+      const created = await add(payload);
+      setShowCreateModal(false);
+      if (created?.id) {
+        setActiveKnowledgeBaseId(created.id);
+      }
+    } catch (err) {
+      console.error("Failed to create knowledge base:", err);
+    }
+  };
 
   if (selectedKB) {
     return (
       <KnowledgeBaseDetail
         knowledgeBase={selectedKB}
+        onDelete={async (id) => {
+          await removeKB(id);
+          setActiveKnowledgeBaseId(null);
+        }}
         onBack={() => setActiveKnowledgeBaseId(null)}
       />
     );
@@ -63,7 +88,10 @@ export function KnowledgeBaseList() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:opacity-90 shadow-xs transition-all">
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:opacity-90 shadow-xs transition-all cursor-pointer"
+          >
             <Plus size={15} />
             <span>Create Knowledge Base</span>
           </button>
@@ -120,24 +148,24 @@ export function KnowledgeBaseList() {
                     <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
                       {kb.name}
                     </h3>
-                    <p className="text-[11px] text-muted-foreground">ID: {kb.id}</p>
+                    <p className="text-[11px] text-muted-foreground truncate max-w-[180px]">ID: {kb.id}</p>
                   </div>
                 </div>
                 <KBStatusBadge status={kb.status} />
               </div>
 
               <p className="text-xs text-muted-foreground line-clamp-2 mb-4 leading-relaxed">
-                {kb.description}
+                {kb.description || "No description provided."}
               </p>
 
               {/* Stats Box */}
               <div className="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-muted/50 border border-border/50 text-center mb-4">
                 <div>
-                  <div className="text-xs font-bold text-foreground">{kb.documentCount}</div>
+                  <div className="text-xs font-bold text-foreground">{kb.documentCount || 0}</div>
                   <div className="text-[10px] text-muted-foreground">Docs</div>
                 </div>
                 <div className="border-x border-border/60">
-                  <div className="text-xs font-bold text-foreground">{kb.totalChunks.toLocaleString()}</div>
+                  <div className="text-xs font-bold text-foreground">{(kb.totalChunks || 0).toLocaleString()}</div>
                   <div className="text-[10px] text-muted-foreground">Chunks</div>
                 </div>
                 <div>
@@ -160,7 +188,10 @@ export function KnowledgeBaseList() {
         ))}
 
         {/* Create Card */}
-        <div className="flex flex-col items-center justify-center p-6 rounded-xl border-2 border-dashed border-border hover:border-primary/50 hover:bg-muted/30 cursor-pointer transition-all min-h-[200px] text-center">
+        <div
+          onClick={() => setShowCreateModal(true)}
+          className="flex flex-col items-center justify-center p-6 rounded-xl border-2 border-dashed border-border hover:border-primary/50 hover:bg-muted/30 cursor-pointer transition-all min-h-[200px] text-center"
+        >
           <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center mb-3 text-muted-foreground">
             <Plus size={20} />
           </div>
@@ -171,6 +202,156 @@ export function KnowledgeBaseList() {
             Set up chunking strategy, embeddings, and upload documents
           </span>
         </div>
+      </div>
+
+      {/* Create Modal */}
+      {showCreateModal && (
+        <CreateKnowledgeBaseModal
+          onClose={() => setShowCreateModal(false)}
+          onCreate={handleCreateKB}
+        />
+      )}
+    </div>
+  );
+}
+
+function CreateKnowledgeBaseModal({
+  onClose,
+  onCreate,
+}: {
+  onClose: () => void;
+  onCreate: (payload: {
+    name: string;
+    description: string;
+    chunking_strategy: string;
+    chunk_size: number;
+    chunk_overlap: number;
+  }) => Promise<void>;
+}) {
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [strategy, setStrategy] = useState("recursive");
+  const [chunkSize, setChunkSize] = useState(512);
+  const [chunkOverlap, setChunkOverlap] = useState(50);
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || loading) return;
+    setLoading(true);
+    try {
+      await onCreate({
+        name: name.trim(),
+        description: description.trim(),
+        chunking_strategy: strategy,
+        chunk_size: chunkSize,
+        chunk_overlap: chunkOverlap,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-xl space-y-5 animate-scale-in">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
+              <Database size={18} />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-foreground">Create Knowledge Base</h2>
+              <p className="text-xs text-muted-foreground">Define ingestion and chunking schema</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+          <div>
+            <label className="block font-semibold text-foreground mb-1">
+              Collection Name <span className="text-primary">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Product Documentation & FAQs"
+              className="w-full px-3 py-2 text-xs rounded-xl border border-border bg-background text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-foreground mb-1">Description</label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={2}
+              placeholder="What kind of documents and context belong here..."
+              className="w-full px-3 py-2 text-xs rounded-xl border border-border bg-background text-foreground outline-none resize-none focus:border-primary focus:ring-1 focus:ring-primary"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-foreground mb-1">Chunking Strategy</label>
+            <select
+              value={strategy}
+              onChange={(e) => setStrategy(e.target.value)}
+              className="w-full px-3 py-2 text-xs rounded-xl border border-border bg-background text-foreground outline-none focus:border-primary"
+            >
+              <option value="recursive">Recursive (Preserves paragraphs & headers)</option>
+              <option value="sentence">Sentence (Splits by punctuation)</option>
+              <option value="markdown">Markdown (Splits by Markdown structure)</option>
+              <option value="fixed">Fixed Size (Raw character window)</option>
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold text-foreground mb-1">Chunk Size (chars)</label>
+              <input
+                type="number"
+                value={chunkSize}
+                onChange={(e) => setChunkSize(parseInt(e.target.value) || 512)}
+                className="w-full px-3 py-2 text-xs rounded-xl border border-border bg-background text-foreground outline-none font-mono"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-foreground mb-1">Overlap (chars)</label>
+              <input
+                type="number"
+                value={chunkOverlap}
+                onChange={(e) => setChunkOverlap(parseInt(e.target.value) || 50)}
+                className="w-full px-3 py-2 text-xs rounded-xl border border-border bg-background text-foreground outline-none font-mono"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3.5 py-2 text-xs font-medium rounded-xl border border-border bg-card hover:bg-muted text-foreground transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={!name.trim() || loading}
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-opacity shadow-xs disabled:opacity-50"
+            >
+              {loading && <Loader2 size={13} className="animate-spin" />}
+              <span>Create Collection</span>
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );
@@ -189,12 +370,49 @@ function KBStatusBadge({ status }: { status: KnowledgeBase["status"] }) {
   );
 }
 
-function KnowledgeBaseDetail({ knowledgeBase, onBack }: { knowledgeBase: KnowledgeBase; onBack: () => void }) {
+function KnowledgeBaseDetail({
+  knowledgeBase,
+  onDelete,
+  onBack,
+}: {
+  knowledgeBase: KnowledgeBase;
+  onDelete: (id: string) => Promise<void>;
+  onBack: () => void;
+}) {
   const [activeTab, setActiveTab] = useState<"documents" | "search" | "settings">("documents");
-  const { documents, loading: docsLoading, refresh: refreshDocs } = useDocuments(knowledgeBase.id);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const { documents, loading: docsLoading, refresh: refreshDocs, upload, remove: removeDoc } = useDocuments(knowledgeBase.id);
+
+  const handleFileUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploading(true);
+    try {
+      for (let i = 0; i < files.length; i++) {
+        await upload(files[i], knowledgeBase.chunkingStrategy, knowledgeBase.chunkSize, knowledgeBase.chunkOverlap);
+      }
+      await refreshDocs();
+    } catch (err) {
+      console.error("Document upload failed:", err);
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
 
   return (
     <div className="flex flex-col h-full overflow-y-auto bg-background p-6 lg:p-8 space-y-6">
+      {/* Hidden File Input */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={(e) => handleFileUpload(e.target.files)}
+        multiple
+        accept=".pdf,.docx,.txt,.md,.html,.csv"
+        className="hidden"
+      />
+
       {/* Top Breadcrumb & Navigation */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -213,13 +431,27 @@ function KnowledgeBaseDetail({ knowledgeBase, onBack }: { knowledgeBase: Knowled
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-border bg-card hover:bg-muted transition-colors">
-            <RefreshCw size={13} />
-            <span>Re-index All</span>
+          <button
+            onClick={() => onDelete(knowledgeBase.id)}
+            className="p-2 text-xs font-medium rounded-lg border border-border bg-card hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors"
+            title="Delete Collection"
+          >
+            <Trash2 size={14} />
           </button>
-          <button className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity">
-            <Upload size={13} />
-            <span>Upload Documents</span>
+          <button
+            onClick={refreshDocs}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-border bg-card hover:bg-muted transition-colors"
+          >
+            <RefreshCw size={13} className={docsLoading ? "animate-spin" : ""} />
+            <span>Refresh</span>
+          </button>
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity shadow-2xs cursor-pointer disabled:opacity-50"
+          >
+            {uploading ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
+            <span>{uploading ? "Ingesting..." : "Upload Documents"}</span>
           </button>
         </div>
       </div>
@@ -228,11 +460,13 @@ function KnowledgeBaseDetail({ knowledgeBase, onBack }: { knowledgeBase: Knowled
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-xl border border-border bg-card">
         <div className="space-y-0.5">
           <span className="text-[11px] text-muted-foreground">Total Documents</span>
-          <div className="text-base font-bold text-foreground">{knowledgeBase.documentCount}</div>
+          <div className="text-base font-bold text-foreground">{documents.length}</div>
         </div>
         <div className="space-y-0.5">
           <span className="text-[11px] text-muted-foreground">Indexed Chunks</span>
-          <div className="text-base font-bold text-foreground">{knowledgeBase.totalChunks.toLocaleString()}</div>
+          <div className="text-base font-bold text-foreground">
+            {documents.reduce((acc, d) => acc + (d.chunks || 0), 0).toLocaleString()}
+          </div>
         </div>
         <div className="space-y-0.5">
           <span className="text-[11px] text-muted-foreground">Chunking Strategy</span>
@@ -257,7 +491,7 @@ function KnowledgeBaseDetail({ knowledgeBase, onBack }: { knowledgeBase: Knowled
                 : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
-            {tab}
+            {tab} {tab === "documents" && `(${documents.length})`}
           </button>
         ))}
       </div>
@@ -266,65 +500,84 @@ function KnowledgeBaseDetail({ knowledgeBase, onBack }: { knowledgeBase: Knowled
       {activeTab === "documents" && (
         <div className="space-y-5 animate-fade-in">
           {/* Upload Dropzone */}
-          <div className="flex flex-col items-center justify-center p-8 rounded-xl border-2 border-dashed border-border bg-muted/20 hover:bg-muted/40 hover:border-primary/40 cursor-pointer transition-all text-center">
-            <FileUp size={28} className="text-muted-foreground mb-2" />
+          <div
+            onClick={() => fileInputRef.current?.click()}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              handleFileUpload(e.dataTransfer.files);
+            }}
+            className="flex flex-col items-center justify-center p-8 rounded-xl border-2 border-dashed border-border bg-muted/20 hover:bg-muted/40 hover:border-primary/40 cursor-pointer transition-all text-center"
+          >
+            {uploading ? (
+              <Loader2 size={28} className="animate-spin text-primary mb-2" />
+            ) : (
+              <FileUp size={28} className="text-muted-foreground mb-2" />
+            )}
             <p className="text-xs lg:text-sm font-semibold text-foreground">
-              Click to browse or drag and drop files here
+              {uploading ? "Ingesting & chunking document..." : "Click to browse or drag and drop files here"}
             </p>
             <p className="text-[11px] text-muted-foreground mt-1">
-              Supports PDF, DOCX, TXT, Markdown, HTML, CSV (Max 50MB)
+              Supports PDF, DOCX, TXT, Markdown, HTML, CSV (Auto-chunked and embedded in Qdrant)
             </p>
           </div>
 
           {/* Documents Table */}
-          <div className="rounded-xl border border-border bg-card overflow-hidden shadow-2xs">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-muted/60 border-b border-border font-semibold text-muted-foreground uppercase text-[10px] tracking-wider">
-                <tr>
-                  <th className="px-4 py-3">Document</th>
-                  <th className="px-4 py-3">Type</th>
-                  <th className="px-4 py-3">Size</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Chunks</th>
-                  <th className="px-4 py-3">Uploaded</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {documents.map((doc) => (
-                  <tr key={doc.id} className="hover:bg-muted/40 transition-colors">
-                    <td className="px-4 py-3 font-medium text-foreground">
-                      <div className="flex items-center gap-2">
-                        <FileText size={15} className="text-muted-foreground" />
-                        <span className="truncate max-w-xs">{doc.name}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
-                        {doc.type}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">{formatSize(doc.size)}</td>
-                    <td className="px-4 py-3">
-                      <DocStatusBadge status={doc.status} />
-                    </td>
-                    <td className="px-4 py-3 font-mono text-muted-foreground">{doc.chunks || "—"}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{new Date(doc.uploadedAt).toLocaleDateString()}</td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" title="Re-index">
-                          <RefreshCw size={13} />
-                        </button>
-                        <button className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-red-500 transition-colors" title="Delete">
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    </td>
+          {documents.length === 0 && !docsLoading ? (
+            <div className="p-8 text-center rounded-xl border border-border bg-card text-muted-foreground text-xs">
+              No documents uploaded yet in this collection.
+            </div>
+          ) : (
+            <div className="rounded-xl border border-border bg-card overflow-hidden shadow-2xs">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-muted/60 border-b border-border font-semibold text-muted-foreground uppercase text-[10px] tracking-wider">
+                  <tr>
+                    <th className="px-4 py-3">Document</th>
+                    <th className="px-4 py-3">Type</th>
+                    <th className="px-4 py-3">Size</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Chunks</th>
+                    <th className="px-4 py-3">Uploaded</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {documents.map((doc) => (
+                    <tr key={doc.id} className="hover:bg-muted/40 transition-colors">
+                      <td className="px-4 py-3 font-medium text-foreground">
+                        <div className="flex items-center gap-2">
+                          <FileText size={15} className="text-muted-foreground" />
+                          <span className="truncate max-w-xs">{doc.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                          {doc.type}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">{formatSize(doc.size)}</td>
+                      <td className="px-4 py-3">
+                        <DocStatusBadge status={doc.status} />
+                      </td>
+                      <td className="px-4 py-3 font-mono text-muted-foreground">{doc.chunks || "—"}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{new Date(doc.uploadedAt).toLocaleDateString()}</td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => removeDoc(doc.id)}
+                            className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-red-500 transition-colors"
+                            title="Delete Document"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 

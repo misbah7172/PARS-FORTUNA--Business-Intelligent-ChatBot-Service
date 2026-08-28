@@ -114,13 +114,14 @@ class ChatOrchestrator:
         )
 
         # 6. Persist user message
-        user_msg_id = await self._save_message(db, conversation_id, "user", user_message)
+        user_msg_id = await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
 
         # 7. Generate or stream
         if stream:
             return self._stream_response(
                 db=db,
                 conversation_id=conversation_id,
+                tenant_id=conv.tenant_id,
                 messages=messages,
                 model=model,
                 temperature=temperature,
@@ -137,7 +138,7 @@ class ChatOrchestrator:
 
             # Persist assistant response
             assistant_msg_id = await self._save_message(
-                db, conversation_id, "assistant", response.content,
+                db, conversation_id, conv.tenant_id, "assistant", response.content,
             )
 
             return {
@@ -159,6 +160,7 @@ class ChatOrchestrator:
         self,
         db: AsyncSession,
         conversation_id: str,
+        tenant_id: uuid.UUID,
         messages: List[ChatMessage],
         model: str,
         temperature: float,
@@ -184,7 +186,7 @@ class ChatOrchestrator:
             if chunk.finish_reason == "stop":
                 # Persist full response
                 assistant_msg_id = await self._save_message(
-                    db, conversation_id, "assistant", full_content,
+                    db, conversation_id, tenant_id, "assistant", full_content,
                 )
                 yield {
                     "event": "done",
@@ -252,8 +254,33 @@ class ChatOrchestrator:
             .limit(1)
         )
         config = result.scalar_one_or_none()
-        if config and config.config_json:
-            return config.config_json
+        if config:
+            return {
+                "model": config.llm_model,
+                "provider": config.llm_provider,
+                "temperature": config.temperature,
+                "max_tokens": config.max_tokens,
+                "top_p": config.top_p,
+                "embedding_provider": config.embedding_provider,
+                "embedding_model": config.embedding_model,
+                "retrieval_strategy": config.retrieval_strategy,
+                "top_k": config.top_k,
+                "rrf_weight": config.rrf_weight,
+                "reranking_enabled": config.reranking_enabled,
+                "reranking_provider": config.reranking_provider,
+                "reranking_top_n": config.reranking_top_n,
+                "exact_cache_enabled": config.exact_cache_enabled,
+                "exact_cache_ttl": config.exact_cache_ttl,
+                "semantic_cache_enabled": config.semantic_cache_enabled,
+                "semantic_cache_ttl": config.semantic_cache_ttl,
+                "semantic_cache_threshold": config.semantic_cache_threshold,
+                "embedding_cache_enabled": config.embedding_cache_enabled,
+                "embedding_cache_ttl": config.embedding_cache_ttl,
+                "system_prompt": config.system_prompt,
+                "memory_strategy": config.memory_strategy,
+                "memory_window": config.memory_window_size,
+                "knowledge_base_ids": config.knowledge_base_ids or [],
+            }
         return {}
 
     async def _load_history(
@@ -274,15 +301,16 @@ class ChatOrchestrator:
         ]
 
     async def _save_message(
-        self, db: AsyncSession, conversation_id: str, role: str, content: str,
+        self, db: AsyncSession, conversation_id: str, tenant_id: uuid.UUID, role: str, content: str,
     ) -> uuid.UUID:
         """Persist a message to the database."""
         msg = Message(
             id=uuid.uuid4(),
-            conversation_id=uuid.UUID(conversation_id),
+            conversation_id=uuid.UUID(str(conversation_id)),
+            tenant_id=tenant_id,
             role=role,
             content=content,
         )
         db.add(msg)
-        await db.flush()
+        await db.commit()
         return msg.id

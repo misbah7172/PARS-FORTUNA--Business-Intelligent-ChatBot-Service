@@ -19,13 +19,17 @@ import {
   Cpu,
   Layers,
   Sparkles,
+  Trash2,
+  Check,
+  Loader2,
 } from "lucide-react";
 
 export function ChatbotList() {
   const [selectedChatbot, setSelectedChatbot] = useState<Chatbot | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
-  const { chatbots, isLive } = useChatbots();
+  const { chatbots, isLive, add, update, saveConfig, remove } = useChatbots();
   const { knowledgeBases } = useKnowledgeBases();
 
   const filteredChatbots = chatbots.filter(
@@ -34,11 +38,36 @@ export function ChatbotList() {
       cb.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const handleCreateChatbot = async (name: string, description: string, avatar: string) => {
+    try {
+      const created = await add({ name, description, avatar });
+      setShowCreateModal(false);
+      if (created) {
+        setSelectedChatbot(created);
+      }
+    } catch (err) {
+      console.error("Failed to create chatbot:", err);
+    }
+  };
+
   if (selectedChatbot) {
     return (
       <ChatbotBuilder
         chatbot={selectedChatbot}
         knowledgeBases={knowledgeBases}
+        onSave={async (updatedChatbot, kbIds) => {
+          await update(updatedChatbot.id, {
+            name: updatedChatbot.name,
+            description: updatedChatbot.description,
+            avatar: updatedChatbot.avatar,
+          });
+          await saveConfig(updatedChatbot.id, updatedChatbot.config, kbIds);
+          setSelectedChatbot(null);
+        }}
+        onDelete={async (id) => {
+          await remove(id);
+          setSelectedChatbot(null);
+        }}
         onBack={() => setSelectedChatbot(null)}
       />
     );
@@ -57,8 +86,8 @@ export function ChatbotList() {
           </p>
         </div>
         <button
-          onClick={() => setSelectedChatbot(chatbots[0])}
-          className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:opacity-90 shadow-xs transition-all self-start sm:self-auto"
+          onClick={() => setShowCreateModal(true)}
+          className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:opacity-90 shadow-xs transition-all self-start sm:self-auto cursor-pointer"
         >
           <Plus size={15} />
           <span>Create New Chatbot</span>
@@ -102,7 +131,7 @@ export function ChatbotList() {
               </div>
 
               <p className="text-xs text-muted-foreground line-clamp-2 mb-4 leading-relaxed">
-                {cb.description}
+                {cb.description || "No description provided."}
               </p>
 
               {/* Badges and summary specs */}
@@ -122,7 +151,7 @@ export function ChatbotList() {
             <div className="flex items-center justify-between pt-3 border-t border-border/60 text-[11px] text-muted-foreground">
               <span className="flex items-center gap-1.5">
                 <Database size={13} />
-                {cb.knowledgeBaseIds.length} Knowledge Bases
+                {cb.knowledgeBaseIds?.length || 0} Knowledge Bases
               </span>
               <span className="flex items-center gap-1 text-primary font-medium opacity-0 group-hover:opacity-100 transition-opacity">
                 Configure <ChevronRight size={13} />
@@ -133,7 +162,7 @@ export function ChatbotList() {
 
         {/* Create Card */}
         <div
-          onClick={() => setSelectedChatbot(chatbots[0])}
+          onClick={() => setShowCreateModal(true)}
           className="flex flex-col items-center justify-center p-6 rounded-2xl border-2 border-dashed border-border hover:border-primary/50 hover:bg-muted/30 cursor-pointer transition-all min-h-[200px] text-center"
         >
           <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center mb-3 text-muted-foreground">
@@ -146,6 +175,130 @@ export function ChatbotList() {
             Set up system prompt, LLM temperature, grounding, and memory
           </span>
         </div>
+      </div>
+
+      {/* Create Modal Dialog */}
+      {showCreateModal && (
+        <CreateChatbotModal
+          onClose={() => setShowCreateModal(false)}
+          onCreate={handleCreateChatbot}
+        />
+      )}
+    </div>
+  );
+}
+
+function CreateChatbotModal({
+  onClose,
+  onCreate,
+}: {
+  onClose: () => void;
+  onCreate: (name: string, description: string, avatar: string) => Promise<void>;
+}) {
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [avatar, setAvatar] = useState("🤖");
+  const [loading, setLoading] = useState(false);
+
+  const emojis = ["🤖", "🔬", "📚", "💡", "🎯", "🧠", "⚡", "💼", "🛡️", "🚀"];
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || loading) return;
+    setLoading(true);
+    try {
+      await onCreate(name.trim(), description.trim(), avatar);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-xl space-y-5 animate-scale-in">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
+              <Bot size={18} />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-foreground">Create New Chatbot</h2>
+              <p className="text-xs text-muted-foreground">Configure fleet agent identity</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+          <div>
+            <label className="block font-semibold text-foreground mb-1.5">Avatar Emoji</label>
+            <div className="flex flex-wrap gap-2">
+              {emojis.map((emoji) => (
+                <button
+                  type="button"
+                  key={emoji}
+                  onClick={() => setAvatar(emoji)}
+                  className={cn(
+                    "w-9 h-9 rounded-xl border flex items-center justify-center text-lg transition-all cursor-pointer",
+                    avatar === emoji
+                      ? "border-primary bg-primary/15 shadow-xs scale-105"
+                      : "border-border hover:bg-muted/60"
+                  )}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-semibold text-foreground mb-1">
+              Chatbot Name <span className="text-primary">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Sales Intelligence Assistant"
+              className="w-full px-3 py-2 text-xs rounded-xl border border-border bg-background text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-foreground mb-1">Description</label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              placeholder="Brief description of this chatbot's domain and responsibilities..."
+              className="w-full px-3 py-2 text-xs rounded-xl border border-border bg-background text-foreground outline-none resize-none focus:border-primary focus:ring-1 focus:ring-primary leading-relaxed"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3.5 py-2 text-xs font-medium rounded-xl border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={!name.trim() || loading}
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-opacity shadow-xs disabled:opacity-50 cursor-pointer"
+            >
+              {loading && <Loader2 size={13} className="animate-spin" />}
+              <span>Create & Configure</span>
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );
@@ -165,14 +318,98 @@ function ChatbotStatusBadge({ status }: { status: Chatbot["status"] }) {
 }
 
 // ===== Full-screen Chatbot Builder =====
-function ChatbotBuilder({ chatbot, knowledgeBases, onBack }: { chatbot: Chatbot; knowledgeBases: KnowledgeBase[]; onBack: () => void }) {
+function ChatbotBuilder({
+  chatbot,
+  knowledgeBases,
+  onSave,
+  onDelete,
+  onBack,
+}: {
+  chatbot: Chatbot;
+  knowledgeBases: KnowledgeBase[];
+  onSave: (updated: Chatbot, kbIds: string[]) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+  onBack: () => void;
+}) {
   const [activeTab, setActiveTab] = useState("general");
+  const [saving, setSaving] = useState(false);
+  const [savedSuccess, setSavedSuccess] = useState(false);
+
+  // Local form state
+  const [name, setName] = useState(chatbot.name);
+  const [description, setDescription] = useState(chatbot.description);
+  const [avatar, setAvatar] = useState(chatbot.avatar);
+
+  const [systemPrompt, setSystemPrompt] = useState(chatbot.config.systemPrompt);
+  const [llmProvider, setLlmProvider] = useState(chatbot.config.llmProvider);
+  const [llmModel, setLlmModel] = useState(chatbot.config.llmModel);
+  const [temperature, setTemperature] = useState(chatbot.config.temperature);
+  const [maxTokens, setMaxTokens] = useState(chatbot.config.maxTokens);
+
+  const [embeddingProvider, setEmbeddingProvider] = useState(chatbot.config.embeddingProvider);
+  const [embeddingModel, setEmbeddingModel] = useState(chatbot.config.embeddingModel);
+
+  const [retrievalStrategy, setRetrievalStrategy] = useState(chatbot.config.retrievalStrategy);
+  const [topK, setTopK] = useState(chatbot.config.topK);
+
+  const [exactCacheEnabled, setExactCacheEnabled] = useState(chatbot.config.exactCacheEnabled);
+  const [semanticCacheEnabled, setSemanticCacheEnabled] = useState(chatbot.config.semanticCacheEnabled);
+  const [embeddingCacheEnabled, setEmbeddingCacheEnabled] = useState(chatbot.config.embeddingCacheEnabled);
+
+  const [memoryStrategy, setMemoryStrategy] = useState(chatbot.config.memoryStrategy);
+  const [memoryWindowSize, setMemoryWindowSize] = useState(chatbot.config.memoryWindowSize);
+
+  const [selectedKbIds, setSelectedKbIds] = useState<string[]>(chatbot.knowledgeBaseIds || []);
+
+  const toggleKb = (id: string) => {
+    setSelectedKbIds((prev) =>
+      prev.includes(id) ? prev.filter((k) => k !== id) : [...prev, id]
+    );
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const updatedConfig = {
+        ...chatbot.config,
+        systemPrompt,
+        llmProvider,
+        llmModel,
+        temperature,
+        maxTokens,
+        embeddingProvider,
+        embeddingModel,
+        retrievalStrategy,
+        topK,
+        exactCacheEnabled,
+        semanticCacheEnabled,
+        embeddingCacheEnabled,
+        memoryStrategy,
+        memoryWindowSize,
+      };
+
+      const updatedChatbot: Chatbot = {
+        ...chatbot,
+        name,
+        description,
+        avatar,
+        config: updatedConfig,
+        knowledgeBaseIds: selectedKbIds,
+      };
+
+      await onSave(updatedChatbot, selectedKbIds);
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 2000);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const tabs = [
     { id: "general", label: "General Information" },
-    { id: "knowledge", label: "Grounding & Knowledge Bases" },
+    { id: "knowledge", label: `Grounding KBs (${selectedKbIds.length})` },
     { id: "prompt", label: "System Instructions" },
-    { id: "llm", label: "LLM Model & Hyperparameters" },
+    { id: "llm", label: "LLM & Hyperparameters" },
     { id: "embedding", label: "Embedding Provider" },
     { id: "retrieval", label: "Retrieval & Reranking" },
     { id: "cache", label: "Multi-Level Caching" },
@@ -186,32 +423,46 @@ function ChatbotBuilder({ chatbot, knowledgeBases, onBack }: { chatbot: Chatbot;
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
-            className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
           >
             <ArrowLeft size={16} />
           </button>
           <div className="flex items-center gap-2">
-            <span className="text-xl">{chatbot.avatar}</span>
+            <span className="text-xl">{avatar}</span>
             <div>
-              <h1 className="text-sm font-bold text-foreground">{chatbot.name}</h1>
-              <p className="text-[10px] text-muted-foreground">Editing Configuration v{chatbot.configVersion}</p>
+              <h1 className="text-sm font-bold text-foreground">{name || "Untitled Chatbot"}</h1>
+              <p className="text-[10px] text-muted-foreground">Config v{chatbot.configVersion}</p>
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           <button
+            onClick={() => onDelete(chatbot.id)}
+            className="p-2 text-xs font-medium rounded-lg border border-border bg-card hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors cursor-pointer"
+            title="Delete Chatbot"
+          >
+            <Trash2 size={14} />
+          </button>
+          <button
             onClick={onBack}
-            className="px-3 py-1.5 text-xs font-medium rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors"
+            className="px-3 py-1.5 text-xs font-medium rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer"
           >
             Discard
           </button>
           <button
-            onClick={onBack}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity shadow-2xs"
+            onClick={handleSave}
+            disabled={saving}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity shadow-2xs disabled:opacity-50 cursor-pointer"
           >
-            <Save size={13} />
-            <span>Save & Publish v{chatbot.configVersion + 1}</span>
+            {saving ? (
+              <Loader2 size={13} className="animate-spin" />
+            ) : savedSuccess ? (
+              <Check size={13} className="text-emerald-300" />
+            ) : (
+              <Save size={13} />
+            )}
+            <span>{savedSuccess ? "Saved!" : `Save & Publish v${chatbot.configVersion + 1}`}</span>
           </button>
         </div>
       </div>
@@ -228,7 +479,7 @@ function ChatbotBuilder({ chatbot, knowledgeBases, onBack }: { chatbot: Chatbot;
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "flex items-center w-full px-3 py-2 text-xs rounded-xl text-left transition-colors font-medium",
+                "flex items-center w-full px-3 py-2 text-xs rounded-xl text-left transition-colors font-medium cursor-pointer",
                 activeTab === tab.id
                   ? "bg-card border border-border text-foreground font-semibold shadow-2xs"
                   : "text-muted-foreground hover:bg-card/50 hover:text-foreground"
@@ -248,21 +499,33 @@ function ChatbotBuilder({ chatbot, knowledgeBases, onBack }: { chatbot: Chatbot;
                 <div className="space-y-3">
                   <div>
                     <label className="block font-medium text-foreground mb-1">Chatbot Name</label>
-                    <input type="text" defaultValue={chatbot.name} className="w-full px-3 py-2 rounded-lg border border-border bg-card text-foreground outline-none" />
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-border bg-card text-foreground outline-none focus:border-primary"
+                    />
                   </div>
                   <div>
                     <label className="block font-medium text-foreground mb-1">Description</label>
-                    <textarea defaultValue={chatbot.description} rows={3} className="w-full px-3 py-2 rounded-lg border border-border bg-card text-foreground outline-none resize-none" />
+                    <textarea
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      rows={3}
+                      className="w-full px-3 py-2 rounded-lg border border-border bg-card text-foreground outline-none resize-none focus:border-primary"
+                    />
                   </div>
                   <div>
                     <label className="block font-medium text-foreground mb-1.5">Avatar Emoji</label>
                     <div className="flex gap-2">
-                      {["🤖", "🔬", "📚", "💡", "🎯", "🧠", "⚡"].map((emoji) => (
+                      {["🤖", "🔬", "📚", "💡", "🎯", "🧠", "⚡", "💼", "🛡️", "🚀"].map((emoji) => (
                         <button
                           key={emoji}
+                          type="button"
+                          onClick={() => setAvatar(emoji)}
                           className={cn(
-                            "w-9 h-9 rounded-lg border flex items-center justify-center text-lg transition-all",
-                            chatbot.avatar === emoji
+                            "w-9 h-9 rounded-lg border flex items-center justify-center text-lg transition-all cursor-pointer",
+                            avatar === emoji
                               ? "border-primary bg-primary/10 shadow-2xs"
                               : "border-border hover:bg-muted"
                           )}
@@ -280,29 +543,36 @@ function ChatbotBuilder({ chatbot, knowledgeBases, onBack }: { chatbot: Chatbot;
               <div className="space-y-4 animate-fade-in text-xs">
                 <h3 className="text-sm font-bold text-foreground">Grounding Knowledge Bases</h3>
                 <p className="text-muted-foreground text-[11px]">Select which document collections this bot can retrieve from</p>
-                <div className="space-y-2">
-                  {knowledgeBases.map((kb: KnowledgeBase) => (
-                    <label
-                      key={kb.id}
-                      className={cn(
-                        "flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all",
-                        chatbot.knowledgeBaseIds.includes(kb.id)
-                          ? "border-primary bg-primary/5 shadow-2xs"
-                          : "border-border hover:bg-muted/40"
-                      )}
-                    >
-                      <input
-                        type="checkbox"
-                        defaultChecked={chatbot.knowledgeBaseIds.includes(kb.id)}
-                        className="rounded border-border accent-primary"
-                      />
-                      <div className="flex-1">
-                        <span className="font-semibold text-foreground text-xs">{kb.name}</span>
-                        <span className="block text-[11px] text-muted-foreground">{kb.documentCount} docs · {kb.totalChunks} chunks</span>
-                      </div>
-                    </label>
-                  ))}
-                </div>
+                {knowledgeBases.length === 0 ? (
+                  <div className="p-8 text-center rounded-xl border border-dashed border-border text-muted-foreground">
+                    No knowledge bases created yet. Go to Knowledge Bases tab to create one.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {knowledgeBases.map((kb: KnowledgeBase) => (
+                      <label
+                        key={kb.id}
+                        className={cn(
+                          "flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all",
+                          selectedKbIds.includes(kb.id)
+                            ? "border-primary bg-primary/5 shadow-2xs"
+                            : "border-border hover:bg-muted/40"
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedKbIds.includes(kb.id)}
+                          onChange={() => toggleKb(kb.id)}
+                          className="rounded border-border accent-primary"
+                        />
+                        <div className="flex-1">
+                          <span className="font-semibold text-foreground text-xs">{kb.name}</span>
+                          <span className="block text-[11px] text-muted-foreground">{kb.documentCount} docs · {kb.totalChunks} chunks</span>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -310,8 +580,10 @@ function ChatbotBuilder({ chatbot, knowledgeBases, onBack }: { chatbot: Chatbot;
               <div className="space-y-4 animate-fade-in text-xs">
                 <h3 className="text-sm font-bold text-foreground">System Prompt Template</h3>
                 <textarea
-                  defaultValue={chatbot.config.systemPrompt}
+                  value={systemPrompt}
+                  onChange={(e) => setSystemPrompt(e.target.value)}
                   rows={8}
+                  placeholder="You are a helpful assistant..."
                   className="w-full p-3.5 rounded-xl border border-border bg-card text-foreground font-mono text-xs leading-relaxed outline-none focus:border-primary"
                 />
                 <p className="text-[11px] text-muted-foreground">
@@ -326,7 +598,12 @@ function ChatbotBuilder({ chatbot, knowledgeBases, onBack }: { chatbot: Chatbot;
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block font-medium text-foreground mb-1">Provider</label>
-                    <select defaultValue={chatbot.config.llmProvider} className="w-full px-3 py-2 rounded-lg border border-border bg-card outline-none">
+                    <select
+                      value={llmProvider}
+                      onChange={(e) => setLlmProvider(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-border bg-card outline-none"
+                    >
+                      <option value="mock">Mock Provider (Local Testing)</option>
                       <option value="openai">OpenAI</option>
                       <option value="anthropic">Anthropic</option>
                       <option value="gemini">Google Gemini</option>
@@ -335,15 +612,100 @@ function ChatbotBuilder({ chatbot, knowledgeBases, onBack }: { chatbot: Chatbot;
                   </div>
                   <div>
                     <label className="block font-medium text-foreground mb-1">Model</label>
-                    <input type="text" defaultValue={chatbot.config.llmModel} className="w-full px-3 py-2 rounded-lg border border-border bg-card outline-none font-mono" />
+                    <input
+                      type="text"
+                      value={llmModel}
+                      onChange={(e) => setLlmModel(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-border bg-card outline-none font-mono"
+                    />
                   </div>
                 </div>
                 <div>
                   <div className="flex justify-between font-medium mb-1">
                     <span>Temperature</span>
-                    <span className="font-mono text-muted-foreground">{chatbot.config.temperature}</span>
+                    <span className="font-mono text-muted-foreground">{temperature}</span>
                   </div>
-                  <input type="range" defaultValue={chatbot.config.temperature} min={0} max={1} step={0.05} className="w-full accent-primary" />
+                  <input
+                    type="range"
+                    value={temperature}
+                    onChange={(e) => setTemperature(parseFloat(e.target.value))}
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    className="w-full accent-primary"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-foreground mb-1">Max Output Tokens</label>
+                  <input
+                    type="number"
+                    value={maxTokens}
+                    onChange={(e) => setMaxTokens(parseInt(e.target.value) || 1024)}
+                    className="w-full px-3 py-2 rounded-lg border border-border bg-card outline-none font-mono"
+                  />
+                </div>
+              </div>
+            )}
+
+            {activeTab === "embedding" && (
+              <div className="space-y-4 animate-fade-in text-xs">
+                <h3 className="text-sm font-bold text-foreground">Embedding Provider</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-medium text-foreground mb-1">Provider</label>
+                    <select
+                      value={embeddingProvider}
+                      onChange={(e) => setEmbeddingProvider(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-border bg-card outline-none"
+                    >
+                      <option value="stub">Stub / Local (BAAI/bge-m3)</option>
+                      <option value="bgem3">BGE-M3 (FastEmbed 1024d)</option>
+                      <option value="openai">OpenAI (text-embedding-3-small)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-medium text-foreground mb-1">Embedding Model</label>
+                    <input
+                      type="text"
+                      value={embeddingModel}
+                      onChange={(e) => setEmbeddingModel(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-border bg-card outline-none font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === "retrieval" && (
+              <div className="space-y-4 animate-fade-in text-xs">
+                <h3 className="text-sm font-bold text-foreground">Retrieval & Fusion</h3>
+                <div className="space-y-3">
+                  <div>
+                    <label className="block font-medium text-foreground mb-1">Strategy</label>
+                    <select
+                      value={retrievalStrategy}
+                      onChange={(e) => setRetrievalStrategy(e.target.value as any)}
+                      className="w-full px-3 py-2 rounded-lg border border-border bg-card outline-none"
+                    >
+                      <option value="hybrid">Hybrid (Vector + BM25 with RRF)</option>
+                      <option value="vector">Vector Only (Cosine Similarity)</option>
+                      <option value="keyword">Keyword Only (PostgreSQL Full-Text)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <div className="flex justify-between font-medium mb-1">
+                      <span>Top-K Chunks</span>
+                      <span className="font-mono text-muted-foreground">{topK}</span>
+                    </div>
+                    <input
+                      type="range"
+                      value={topK}
+                      onChange={(e) => setTopK(parseInt(e.target.value))}
+                      min={1}
+                      max={20}
+                      className="w-full accent-primary"
+                    />
+                  </div>
                 </div>
               </div>
             )}
@@ -352,26 +714,75 @@ function ChatbotBuilder({ chatbot, knowledgeBases, onBack }: { chatbot: Chatbot;
               <div className="space-y-4 animate-fade-in text-xs">
                 <h3 className="text-sm font-bold text-foreground">Multi-Level Cache Policies</h3>
                 <div className="space-y-3">
-                  <div className="p-4 rounded-xl border border-border bg-card space-y-2">
-                    <div className="flex items-center justify-between font-semibold">
-                      <span>Level 1: Exact Response Cache</span>
-                      <span className="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full text-[10px]">Enabled</span>
+                  <label className="flex items-center justify-between p-4 rounded-xl border border-border bg-card cursor-pointer">
+                    <div>
+                      <div className="font-semibold">Level 1: Exact Response Cache (Redis)</div>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">Zero LLM/vector calls on identical normalized queries (TTL: 3600s)</p>
                     </div>
-                    <p className="text-[11px] text-muted-foreground">Zero LLM/vector calls on identical normalized queries (TTL: 3600s)</p>
+                    <input
+                      type="checkbox"
+                      checked={exactCacheEnabled}
+                      onChange={(e) => setExactCacheEnabled(e.target.checked)}
+                      className="accent-primary w-4 h-4"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between p-4 rounded-xl border border-border bg-card cursor-pointer">
+                    <div>
+                      <div className="font-semibold">Level 2: Semantic Cache (Qdrant)</div>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">Returns cached responses for semantically equivalent queries (Cosine &gt;= 0.92)</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={semanticCacheEnabled}
+                      onChange={(e) => setSemanticCacheEnabled(e.target.checked)}
+                      className="accent-primary w-4 h-4"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between p-4 rounded-xl border border-border bg-card cursor-pointer">
+                    <div>
+                      <div className="font-semibold">Level 3: Embedding Cache (Redis)</div>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">Caches computed query embeddings in Redis to avoid re-embedding</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={embeddingCacheEnabled}
+                      onChange={(e) => setEmbeddingCacheEnabled(e.target.checked)}
+                      className="accent-primary w-4 h-4"
+                    />
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {activeTab === "memory" && (
+              <div className="space-y-4 animate-fade-in text-xs">
+                <h3 className="text-sm font-bold text-foreground">Conversation Memory</h3>
+                <div className="space-y-3">
+                  <div>
+                    <label className="block font-medium text-foreground mb-1">Strategy</label>
+                    <select
+                      value={memoryStrategy}
+                      onChange={(e) => setMemoryStrategy(e.target.value as any)}
+                      className="w-full px-3 py-2 rounded-lg border border-border bg-card outline-none"
+                    >
+                      <option value="short-term">Sliding Window (Recent N Messages)</option>
+                      <option value="none">Stateless (No memory)</option>
+                    </select>
                   </div>
-                  <div className="p-4 rounded-xl border border-border bg-card space-y-2">
-                    <div className="flex items-center justify-between font-semibold">
-                      <span>Level 2: Semantic Cache</span>
-                      <span className="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full text-[10px]">Threshold: 0.92</span>
+                  <div>
+                    <div className="flex justify-between font-medium mb-1">
+                      <span>Window Size (Turns)</span>
+                      <span className="font-mono text-muted-foreground">{memoryWindowSize}</span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground">Returns cached responses for semantically equivalent queries using vector cosine similarity</p>
-                  </div>
-                  <div className="p-4 rounded-xl border border-border bg-card space-y-2">
-                    <div className="flex items-center justify-between font-semibold">
-                      <span>Level 3: Embedding Cache</span>
-                      <span className="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full text-[10px]">Enabled</span>
-                    </div>
-                    <p className="text-[11px] text-muted-foreground">Caches raw query vectors in Redis to skip BGE-M3 model re-computation</p>
+                    <input
+                      type="range"
+                      value={memoryWindowSize}
+                      onChange={(e) => setMemoryWindowSize(parseInt(e.target.value))}
+                      min={2}
+                      max={30}
+                      step={2}
+                      className="w-full accent-primary"
+                    />
                   </div>
                 </div>
               </div>

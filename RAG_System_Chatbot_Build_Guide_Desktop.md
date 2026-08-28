@@ -1,4 +1,4 @@
-# Configurable RAG Chatbot Platform - Comprehensive Build Guide
+# Configurable PARS FORTUNA  - Comprehensive Build Guide
 
 ## 1. Project Overview
 
@@ -2067,3 +2067,1214 @@ V1 should satisfy:
 20. **Optimize correctness before latency**
 
 The target is a **reusable desktop RAG software platform**, not merely a chatbot website.
+
+# 49. SaaS / Business API Model
+
+The platform is not intended to expose the desktop RAG application directly to each business's customers. The desktop application is the **operator/admin console** used by the platform owner to onboard businesses, configure their RAG systems, monitor usage, and manage API access.
+
+The actual customer-facing product is an **API service**.
+
+Business onboarding model:
+
+```text
+Platform Owner
+      |
+      v
+Desktop Admin Software
+      |
+      v
+Create Business Tenant
+      |
+      v
+Business provides:
+  - Company information
+  - FAQs
+  - Policies
+  - Product/service information
+  - Documents
+  - Knowledge-base data
+      |
+      v
+Ingestion Pipeline
+      |
+      v
+Chunking
+      |
+      v
+Embedding
+      |
+      v
+Tenant-isolated Vector Store
+      |
+      v
+Business-specific RAG Configuration
+      |
+      v
+Generate API Credential
+      |
+      v
+Business integrates API into its own application
+```
+
+The business should **not need to know or manage Qdrant, Redis, PostgreSQL, embedding models, chunking, or the RAG pipeline**. Those are platform responsibilities.
+
+---
+
+# 50. Business Tenant Architecture
+
+Each business is a separate tenant.
+
+Example:
+
+```text
+Platform
+ |
+ +-- Business A
+ |     |
+ |     +-- Knowledge Base A
+ |     +-- Documents A
+ |     +-- Vectors A
+ |     +-- Conversations A
+ |     +-- API Keys A
+ |     +-- Configuration A
+ |     +-- Cache A
+ |
+ +-- Business B
+ |     |
+ |     +-- Knowledge Base B
+ |     +-- Documents B
+ |     +-- Vectors B
+ |     +-- Conversations B
+ |     +-- API Keys B
+ |     +-- Configuration B
+ |     +-- Cache B
+ |
+ +-- Business C
+       |
+       +-- Knowledge Base C
+       +-- Documents C
+       +-- Vectors C
+       +-- Conversations C
+       +-- API Keys C
+       +-- Configuration C
+       +-- Cache C
+```
+
+The core invariant is:
+
+```text
+Business A data MUST NEVER be retrievable by Business B.
+```
+
+Isolation must be enforced server-side at every data layer.
+
+---
+
+# 51. Tenant Isolation Strategy
+
+Use a logical tenant boundary throughout the entire platform.
+
+Every resource must have an owner such as:
+
+```text
+tenant_id
+```
+
+Where appropriate, also store:
+
+```text
+chatbot_id
+knowledge_base_id
+user_id
+```
+
+### PostgreSQL
+
+Every tenant-owned table should contain or be joinable through `tenant_id`.
+
+Example:
+
+```text
+businesses
+chatbots
+knowledge_bases
+documents
+conversations
+messages
+api_keys
+evaluations
+usage_records
+```
+
+Use database constraints, authorization checks, and repository-level filtering.
+
+For stronger isolation, PostgreSQL Row-Level Security can be introduced when required.
+
+### Qdrant
+
+Every vector payload must contain:
+
+```text
+tenant_id
+chatbot_id
+knowledge_base_id
+document_id
+```
+
+Every search must include a mandatory tenant filter.
+
+Preferred logical model:
+
+```text
+Qdrant Collection
+        |
+        +-- tenant_id filter
+        +-- chatbot_id filter
+        +-- knowledge_base_id filter
+```
+
+For larger or high-security deployments, consider separate Qdrant collections or dedicated Qdrant instances for selected tenants.
+
+### Redis
+
+Cache keys must always include tenant identity.
+
+Bad:
+
+```text
+response:{query_hash}
+```
+
+Good:
+
+```text
+response:
+tenant:{tenant_id}:
+chatbot:{chatbot_id}:
+config:{config_version}:
+kb:{knowledge_base_version}:
+query:{query_hash}
+```
+
+### Object Storage
+
+Use tenant-scoped object paths:
+
+```text
+tenants/{tenant_id}/documents/{document_id}/original.pdf
+```
+
+Never allow a client to directly choose arbitrary object-storage paths.
+
+---
+
+# 52. Business Onboarding Workflow
+
+A platform administrator creates a business account.
+
+```text
+Create Business
+      |
+      v
+Generate tenant_id
+      |
+      v
+Create default chatbot
+      |
+      v
+Create knowledge base
+      |
+      v
+Business submits information
+      |
+      v
+Validate files/data
+      |
+      v
+Store originals
+      |
+      v
+Queue ingestion jobs
+      |
+      v
+Parse
+      |
+      v
+Chunk
+      |
+      v
+Embed
+      |
+      v
+Index in Qdrant
+      |
+      v
+Mark Knowledge Base READY
+      |
+      v
+Generate API credential
+      |
+      v
+Business can call Chat API
+```
+
+The platform should expose ingestion status to the administrator:
+
+```text
+UPLOADING
+PROCESSING
+EMBEDDING
+INDEXING
+READY
+FAILED
+```
+
+---
+
+# 53. Business Knowledge Submission
+
+Businesses should be able to provide knowledge through the platform owner or an onboarding interface.
+
+Supported sources:
+
+```text
+PDF
+DOCX
+TXT
+Markdown
+CSV
+HTML
+FAQ data
+Product catalog
+Policy documents
+Structured JSON
+```
+
+Future integrations:
+
+```text
+Website crawler
+Google Drive
+Notion
+Confluence
+CRM
+Helpdesk
+Database
+API
+```
+
+All sources must eventually pass through the same normalized ingestion pipeline.
+
+---
+
+# 54. Business-Specific RAG Configuration
+
+Each business should have an independent RAG configuration.
+
+Example:
+
+```text
+Business A
+  embedding_model = BGE-M3
+  retrieval = hybrid
+  top_k = 10
+  reranker = enabled
+  semantic_cache_threshold = 0.92
+  llm = selected provider/model
+
+Business B
+  embedding_model = BGE-M3
+  retrieval = vector
+  top_k = 6
+  reranker = disabled
+  semantic_cache_threshold = 0.94
+  llm = selected provider/model
+```
+
+Configuration must be versioned.
+
+```text
+business_id
+chatbot_id
+config_version
+```
+
+Every generated answer should be associated with the configuration version that produced it.
+
+---
+
+# 55. Business API Model
+
+The business receives an API credential and uses the platform's Chat API from its own application.
+
+Example conceptual request:
+
+```http
+POST /api/v1/chat
+Authorization: Bearer BUSINESS_API_KEY
+Content-Type: application/json
+```
+
+Request:
+
+```json
+{
+  "message": "What is your return policy?",
+  "conversation_id": "optional-conversation-id"
+}
+```
+
+Response:
+
+```json
+{
+  "answer": "...",
+  "conversation_id": "...",
+  "citations": [
+    {
+      "document_id": "...",
+      "source": "return-policy.pdf",
+      "page": 3
+    }
+  ],
+  "request_id": "..."
+}
+```
+
+The business's API key determines the tenant context.
+
+The client must **not** be allowed to submit an arbitrary `tenant_id` and impersonate another business.
+
+---
+
+# 56. API Authentication and Tenant Resolution
+
+Recommended flow:
+
+```text
+Business Application
+       |
+       | API Key
+       v
+API Gateway / FastAPI
+       |
+       v
+Authenticate Credential
+       |
+       v
+Resolve tenant_id
+       |
+       v
+Resolve allowed chatbot
+       |
+       v
+Apply tenant scope
+       |
+       v
+Execute RAG
+```
+
+The server should derive:
+
+```text
+tenant_id
+business_id
+allowed_chatbot_ids
+permissions
+rate_limit_plan
+```
+
+from the authenticated credential.
+
+Do not trust these values from the request body.
+
+---
+
+# 57. API Key Management
+
+Businesses should be able to have multiple API keys.
+
+Example:
+
+```text
+Business A
+ |
+ +-- Production Key
+ +-- Staging Key
+ +-- Development Key
+```
+
+Store only a secure hash of the API secret where possible.
+
+Store metadata such as:
+
+```text
+key_id
+tenant_id
+name
+created_at
+last_used_at
+expires_at
+status
+permissions
+```
+
+Support:
+
+```text
+Create
+Rotate
+Revoke
+Expire
+Audit
+```
+
+Never display the complete secret again after initial creation.
+
+---
+
+# 58. Public API vs Admin API
+
+Separate the APIs conceptually.
+
+### Business Runtime API
+
+Used by the business's software:
+
+```text
+POST /api/v1/chat
+POST /api/v1/conversations
+GET  /api/v1/conversations/{id}
+GET  /api/v1/usage
+```
+
+### Platform Admin API
+
+Used by the desktop application:
+
+```text
+POST /admin/v1/businesses
+GET  /admin/v1/businesses
+POST /admin/v1/businesses/{id}/knowledge
+POST /admin/v1/businesses/{id}/api-keys
+GET  /admin/v1/businesses/{id}/health
+GET  /admin/v1/businesses/{id}/usage
+PUT  /admin/v1/businesses/{id}/config
+```
+
+Do not expose administrative operations through the public business API.
+
+---
+
+# 59. Business Chat Request Pipeline
+
+The production API flow becomes:
+
+```text
+Business Application
+       |
+       v
+API Request
+       |
+       v
+API Authentication
+       |
+       v
+Resolve tenant_id
+       |
+       v
+Resolve chatbot
+       |
+       v
+Load tenant configuration
+       |
+       v
+Normalize query
+       |
+       v
+Exact Cache
+       |
+       +---- HIT ----------------------+
+       |                               |
+       MISS                            v
+       |                            Response
+       v
+Embedding Cache
+       |
+       v
+Semantic Cache
+       |
+       +---- VALID HIT ---------------+
+       |                               |
+       MISS                            v
+       |                            Response
+       v
+Qdrant Retrieval
+       |
+       v
+Tenant Filter
+       |
+       v
+Optional Hybrid Search
+       |
+       v
+Reranking
+       |
+       v
+Context Builder
+       |
+       v
+LLM Gateway
+       |
+       v
+Citation Builder
+       |
+       v
+Cache Write
+       |
+       v
+Usage Tracking
+       |
+       v
+Response
+```
+
+---
+
+# 60. Business-Specific Cache Isolation
+
+Caching becomes particularly important in the multi-business model.
+
+A cached answer from Business A must never be returned to Business B.
+
+Recommended cache identity:
+
+```text
+tenant_id
+chatbot_id
+knowledge_base_version
+config_version
+embedding_model_version
+llm_model
+query_hash
+```
+
+For semantic cache records, store:
+
+```text
+tenant_id
+chatbot_id
+knowledge_base_version
+config_version
+query_embedding
+answer
+citations
+source_document_ids
+created_at
+expires_at
+```
+
+The semantic cache lookup must be scoped to the authenticated tenant before similarity matching is considered.
+
+Conceptually:
+
+```text
+Business A Query
+      |
+      v
+A's semantic-cache namespace
+      |
+      v
+Similarity Search
+```
+
+Never:
+
+```text
+All businesses
+      |
+      v
+Global semantic search
+```
+
+---
+
+# 61. Business Data Lifecycle
+
+```text
+Business submits data
+        |
+        v
+Validate
+        |
+        v
+Store original
+        |
+        v
+Process
+        |
+        v
+Chunk
+        |
+        v
+Embed
+        |
+        v
+Index
+        |
+        v
+Knowledge Base Version N
+        |
+        v
+Business API uses Version N
+```
+
+When data changes:
+
+```text
+New document / updated document
+        |
+        v
+Re-index affected data
+        |
+        v
+Knowledge Base Version N+1
+        |
+        v
+New API requests use N+1
+        |
+        v
+Old cache entries stop matching
+```
+
+This provides safe cache invalidation without requiring a global cache purge.
+
+---
+
+# 62. Data Deletion and Business Offboarding
+
+Business data must be deletable.
+
+Deleting a business should eventually remove or disable:
+
+```text
+PostgreSQL records
+Qdrant vectors
+Redis cache entries
+Object storage files
+Conversation data
+API keys
+Usage data according to retention policy
+```
+
+Recommended deletion flow:
+
+```text
+Disable API keys
+      |
+      v
+Disable tenant
+      |
+      v
+Stop new requests
+      |
+      v
+Queue deletion jobs
+      |
+      +--> PostgreSQL
+      +--> Qdrant
+      +--> Redis
+      +--> Object Storage
+      |
+      v
+Verify deletion
+      |
+      v
+Mark tenant DELETED
+```
+
+Do not perform a massive synchronous deletion inside an API request.
+
+---
+
+# 63. Usage Tracking and Business Plans
+
+Since the platform provides RAG through an API, usage tracking should be built into the architecture.
+
+Track:
+
+```text
+tenant_id
+request_id
+chatbot_id
+timestamp
+tokens_in
+tokens_out
+llm_model
+embedding_tokens / workload
+cache_hit
+retrieval_latency
+llm_latency
+total_latency
+status
+```
+
+This enables future pricing plans such as:
+
+```text
+Free
+Starter
+Business
+Enterprise
+```
+
+Possible limits:
+
+```text
+Requests/month
+Tokens/month
+Documents
+Storage
+Knowledge bases
+Concurrent requests
+API rate limit
+```
+
+Do not hard-code billing logic into the RAG engine. Create a usage/metering service.
+
+---
+
+# 64. Rate Limiting
+
+Rate limits should be tenant-aware.
+
+Example:
+
+```text
+tenant:A -> 100 requests/minute
+tenant:B -> 1,000 requests/minute
+```
+
+Use Redis counters for distributed rate limiting.
+
+Rate-limit dimensions can include:
+
+```text
+tenant_id
+api_key_id
+IP address
+endpoint
+plan
+```
+
+The tenant/plan limit should be authoritative for business API access.
+
+---
+
+# 65. Business API Reliability
+
+The public API should be designed as a stateless service.
+
+Multiple API instances can run simultaneously:
+
+```text
+                 Load Balancer
+                       |
+          +------------+------------+
+          |            |            |
+          v            v            v
+       API-1        API-2        API-3
+          |            |            |
+          +------------+------------+
+                       |
+          +------------+-------------+
+          |            |             |
+          v            v             v
+       Redis        Qdrant       PostgreSQL
+```
+
+Do not keep business state only in application memory.
+
+---
+
+# 66. API Observability
+
+Every business API request should receive a unique:
+
+```text
+request_id
+```
+
+Trace:
+
+```text
+request_id
+   |
+   +-- authentication
+   +-- cache lookup
+   +-- embedding
+   +-- retrieval
+   +-- reranking
+   +-- LLM
+   +-- persistence
+   +-- response
+```
+
+Business administrators should be able to see aggregated metrics for their tenant without seeing another business's metrics.
+
+Platform administrators may have global operational visibility.
+
+---
+
+# 67. Business Data Security Rules
+
+Mandatory rules:
+
+1. Never trust tenant IDs from user input.
+2. Resolve tenant identity from authenticated credentials.
+3. Apply tenant filters to every vector search.
+4. Scope every cache lookup by tenant.
+5. Scope every object-storage operation by tenant.
+6. Scope every database query by tenant.
+7. Validate authorization before accessing conversations.
+8. Never expose internal Qdrant IDs as authorization credentials.
+9. Never expose another tenant's source documents through citations.
+10. Never allow prompt content to change tenant authorization.
+11. Log cross-tenant authorization failures.
+12. Test tenant isolation automatically.
+
+---
+
+# 68. Tenant Isolation Tests
+
+Create automated security tests such as:
+
+```text
+Business A uploads Document A
+Business B uploads Document B
+
+A asks about Document A
+ -> A can retrieve A
+
+A asks about Document B
+ -> B data is not returned
+
+B asks about Document A
+ -> A data is not returned
+```
+
+Also test:
+
+```text
+Exact cache isolation
+Semantic cache isolation
+Conversation isolation
+Object-storage isolation
+Qdrant filtering
+API-key isolation
+Usage-metric isolation
+```
+
+Tenant isolation should be part of CI, not a manual test performed once by someone who remembers it exists.
+
+---
+
+# 69. Updated Product Architecture
+
+The platform now has two distinct products/interfaces:
+
+```text
+                    PLATFORM OWNER
+                           |
+                           v
+              +-------------------------+
+              | Desktop Admin Software  |
+              |                         |
+              | Business Management     |
+              | Knowledge Management    |
+              | RAG Configuration       |
+              | API Key Management      |
+              | Usage / Analytics       |
+              | Evaluation              |
+              +------------+------------+
+                           |
+                           v
+                    Platform Backend
+                           |
+          +----------------+----------------+
+          |                |                |
+          v                v                v
+      PostgreSQL         Qdrant           Redis
+          |                |                |
+          +----------------+----------------+
+                           |
+                           v
+                  RAG / AI Services
+                           |
+          +----------------+----------------+
+          |                |                |
+          v                v                v
+     Embeddings         Reranker           LLM
+
+
+                    BUSINESS CUSTOMER
+                           |
+                           v
+              Business's own application
+                           |
+                           | HTTPS API
+                           v
+                  Public Chat API
+                           |
+                           v
+                  Tenant Resolution
+                           |
+                           v
+                    Business RAG
+                           |
+                           v
+                  Business-specific
+                  grounded response
+```
+
+The desktop application is therefore the **control plane**, while the public API is the **runtime/data plane**.
+
+---
+
+# 70. Control Plane vs Data Plane
+
+This separation should become a central architectural principle.
+
+### Control Plane
+
+Responsible for:
+
+```text
+Businesses
+Users
+Chatbot configuration
+Knowledge-base management
+Document ingestion
+API key management
+Plans
+Usage dashboards
+Evaluation
+System administration
+```
+
+Primary interface:
+
+```text
+Tauri Desktop Application
+```
+
+### Data Plane
+
+Responsible for:
+
+```text
+API authentication
+Tenant resolution
+Chat requests
+Retrieval
+Caching
+LLM inference
+Streaming
+Usage metering
+```
+
+Primary interface:
+
+```text
+Public HTTPS API
+```
+
+This separation allows the business runtime to scale independently from the administration application.
+
+---
+
+# 71. Final Business Model
+
+The complete service should work like this:
+
+```text
+1. Business signs up / is onboarded
+        |
+        v
+2. Business provides company knowledge
+        |
+        v
+3. Platform stores and processes the data
+        |
+        v
+4. Platform creates embeddings
+        |
+        v
+5. Platform indexes tenant-specific vectors
+        |
+        v
+6. Platform creates/configures business chatbot
+        |
+        v
+7. Platform generates API credentials
+        |
+        v
+8. Business integrates the API
+        |
+        v
+9. Business customers send chat requests
+        |
+        v
+10. Platform authenticates and resolves tenant
+        |
+        v
+11. Platform performs cached RAG
+        |
+        v
+12. Platform returns grounded response + citations
+        |
+        v
+13. Platform records usage and metrics
+```
+
+The business only integrates the API. The platform owns the complexity of:
+
+```text
+RAG
+Embeddings
+Vector DB
+Caching
+LLM providers
+Document processing
+Scaling
+Observability
+Security
+Evaluation
+```
+
+This turns the project from a generic chatbot application into a **multi-tenant RAG-as-a-Service platform**.
+
+---
+
+# 72. Updated V1 Definition of Done
+
+V1 should satisfy:
+
+- Desktop admin application works
+- Platform administrator can create businesses
+- Each business receives a unique tenant identity
+- Business knowledge can be uploaded
+- Documents are processed asynchronously
+- BGE-M3 generates embeddings
+- Vectors are stored with tenant metadata
+- Business-specific RAG configuration works
+- Business API keys can be created/revoked
+- Public Chat API authenticates business credentials
+- Tenant identity is resolved server-side
+- Chat requests cannot select arbitrary tenants
+- Retrieval is tenant-isolated
+- Exact cache is tenant-isolated
+- Semantic cache is tenant-isolated
+- Embedding cache is tenant-safe
+- Conversations are tenant-isolated
+- Object storage is tenant-scoped
+- Citations only expose authorized business sources
+- Usage is recorded per business
+- Rate limiting is tenant-aware
+- Business data can be re-indexed
+- Knowledge-base versions invalidate stale cache entries
+- Business data can be disabled/deleted
+- Tenant-isolation tests run automatically
+- API documentation is available
+- Desktop admin and public API are separated
+
+---
+
+# 73. Final Target Architecture for RAG-as-a-Service
+
+```text
+                           PLATFORM OWNER
+                                |
+                                v
+                    +-----------------------+
+                    | Tauri Admin Software  |
+                    |                       |
+                    | Businesses            |
+                    | Knowledge Bases       |
+                    | Documents             |
+                    | RAG Config            |
+                    | API Keys              |
+                    | Usage                 |
+                    | Evaluation            |
+                    +-----------+-----------+
+                                |
+                                v
+                    +-----------------------+
+                    |     CONTROL API       |
+                    |       FastAPI         |
+                    +-----------+-----------+
+                                |
+             +------------------+------------------+
+             |                  |                  |
+             v                  v                  v
+        PostgreSQL           Redis             Object Store
+        Tenant Data          Cache             Tenant Files
+             |                  |                  |
+             +------------------+------------------+
+                                |
+                                v
+                    +-----------------------+
+                    |      RAG Engine       |
+                    |                       |
+                    | Cache Manager         |
+                    | Retrieval             |
+                    | Reranking             |
+                    | Context Builder       |
+                    | LLM Gateway           |
+                    +-----------+-----------+
+                                |
+                 +--------------+--------------+
+                 |              |              |
+                 v              v              v
+              Qdrant        BGE-M3           LLMs
+            tenant filters  embeddings    provider APIs
+                 |
+                 v
+          Tenant-isolated vectors
+
+
+ BUSINESS A APP                         BUSINESS B APP
+      |                                      |
+      | API Key A                            | API Key B
+      v                                      v
+ +------------+                         +------------+
+ | Public API |                         | Public API |
+ +-----+------+                         +-----+------+
+       |                                        |
+       v                                        v
+  tenant=A                                  tenant=B
+       |                                        |
+       v                                        v
+  RAG for A                                  RAG for B
+       |                                        |
+       v                                        v
+  Data A only                                Data B only
+```
+
+The fundamental invariant remains:
+
+```text
+                 BUSINESS A
+                    |  X
+                    |     X
+                    |        X
+                    v           X
+              A's data only     X
+                                 X
+                    BUSINESS B   X
+                       |         X
+                       v         X
+                   B's data only
+```
+
+**No business should ever be able to retrieve, cache, inspect, or infer another business's private knowledge through the platform API.**

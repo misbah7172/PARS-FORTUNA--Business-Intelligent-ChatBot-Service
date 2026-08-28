@@ -60,7 +60,7 @@ export function Sidebar() {
           {!sidebarCollapsed && (
             <div className="flex items-center gap-1.5 min-w-0 animate-fade-in">
               <span className="text-sm font-semibold text-foreground truncate tracking-tight">
-                RAG Studio
+                FORTUNA Studio
               </span>
               <ChevronDown size={13} className="text-muted-foreground shrink-0" />
             </div>
