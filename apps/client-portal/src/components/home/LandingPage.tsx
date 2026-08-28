@@ -81,46 +81,77 @@ export function LandingPage({
   const headlineLine1 = useScrambleText("The intelligence that", 80, 25);
   const headlineLine2 = useScrambleText("never hallucinates.", 380, 25);
 
-  // Horizontal scroll tracking for caching section
-  const horizontalSectionRef = useRef<HTMLDivElement>(null);
-  const cardsTrackRef = useRef<HTMLDivElement>(null);
+  // Controlled Step & Horizontal Card Pinner
+  const [activeCardIndex, setActiveCardIndex] = useState(0);
   const [translateX, setTranslateX] = useState(0);
   const [scrollPercent, setScrollPercent] = useState(0);
+  const horizontalSectionRef = useRef<HTMLDivElement>(null);
+  const cardsTrackRef = useRef<HTMLDivElement>(null);
+  const isScrollingRef = useRef(false);
 
+  // Wheel listener: when viewport is on the cards section, scroll wheel steps cards 1-by-1
   useEffect(() => {
-    const handleScroll = () => {
-      if (!horizontalSectionRef.current || !cardsTrackRef.current) return;
-
+    const handleWheel = (e: WheelEvent) => {
       const section = horizontalSectionRef.current;
       const track = cardsTrackRef.current;
+      if (!section || !track) return;
 
       const rect = section.getBoundingClientRect();
-      const totalScrollable = section.offsetHeight - window.innerHeight;
-      if (totalScrollable <= 0) return;
+      // Active when section is prominent in the viewport
+      const isSectionInMiddle = rect.top <= 120 && rect.bottom >= window.innerHeight - 120;
 
-      const scrolled = -rect.top;
-      const progress = Math.min(Math.max(scrolled / totalScrollable, 0), 1);
-      setScrollPercent(progress);
+      if (!isSectionInMiddle) return;
 
       const cards = track.children;
-      if (cards && cards.length > 0) {
-        const firstCard = cards[0] as HTMLElement;
-        const lastCard = cards[cards.length - 1] as HTMLElement;
-        // Total horizontal distance to move from Card 1 all the way to Card 4 fully in view
-        const totalDistance = (lastCard.offsetLeft - firstCard.offsetLeft) + Math.min(lastCard.offsetWidth * 0.35, 200);
-        setTranslateX(progress * Math.max(totalDistance, 0));
+      const totalCards = cards.length;
+      if (totalCards === 0) return;
+
+      // Scrolling Down (Next Card)
+      if (e.deltaY > 0) {
+        if (activeCardIndex < totalCards - 1) {
+          e.preventDefault();
+          if (isScrollingRef.current) return;
+          isScrollingRef.current = true;
+          setActiveCardIndex((prev) => Math.min(prev + 1, totalCards - 1));
+          setTimeout(() => {
+            isScrollingRef.current = false;
+          }, 400);
+        }
+        // When activeCardIndex === totalCards - 1, allows natural vertical scroll down
+      } else if (e.deltaY < 0) {
+        // Scrolling Up (Previous Card)
+        if (activeCardIndex > 0) {
+          e.preventDefault();
+          if (isScrollingRef.current) return;
+          isScrollingRef.current = true;
+          setActiveCardIndex((prev) => Math.max(prev - 1, 0));
+          setTimeout(() => {
+            isScrollingRef.current = false;
+          }, 400);
+        }
+        // When activeCardIndex === 0, allows natural vertical scroll up
       }
     };
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", handleScroll, { passive: true });
-    handleScroll();
+    window.addEventListener("wheel", handleWheel, { passive: false });
+    return () => window.removeEventListener("wheel", handleWheel);
+  }, [activeCardIndex]);
 
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", handleScroll);
-    };
-  }, []);
+  // Update translateX based on activeCardIndex
+  useEffect(() => {
+    const track = cardsTrackRef.current;
+    if (!track) return;
+    const cards = track.children;
+    if (!cards || cards.length === 0) return;
+
+    const firstCard = cards[0] as HTMLElement;
+    const targetCard = cards[activeCardIndex] as HTMLElement;
+    if (targetCard) {
+      const distance = targetCard.offsetLeft - firstCard.offsetLeft;
+      setTranslateX(distance);
+      setScrollPercent(activeCardIndex / (cards.length - 1));
+    }
+  }, [activeCardIndex]);
 
   return (
     <div className="min-h-screen bg-[#07080b] text-[#f4f4f6] selection:bg-[#ec4899]/30 selection:text-white relative overflow-x-hidden font-['Google_Sans',sans-serif]">
@@ -225,12 +256,34 @@ export function LandingPage({
               </h2>
             </div>
 
-            <div className="flex items-center gap-4 text-xs font-mono text-zinc-500">
-              <span>SCROLL TO EXPLORE STAGES</span>
-              <div className="w-24 h-1 bg-zinc-800 rounded-full overflow-hidden">
+            <div className="flex items-center gap-4 text-xs font-mono text-zinc-400">
+              <span className="hidden sm:inline text-zinc-500">STAGE [{activeCardIndex + 1}/4]</span>
+              
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={activeCardIndex === 0}
+                  onClick={() => setActiveCardIndex((prev) => Math.max(prev - 1, 0))}
+                  className="p-1.5 rounded-lg border border-white/10 hover:border-pink-500/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                  title="Previous Card"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  disabled={activeCardIndex === 3}
+                  onClick={() => setActiveCardIndex((prev) => Math.min(prev + 1, 3))}
+                  className="p-1.5 rounded-lg border border-white/10 hover:border-pink-500/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                  title="Next Card"
+                >
+                  →
+                </button>
+              </div>
+
+              <div className="w-20 h-1 bg-zinc-800 rounded-full overflow-hidden">
                 <div
-                  className="bg-[#ec4899] h-full transition-all duration-75"
-                  style={{ width: `${scrollPercent * 100}%` }}
+                  className="bg-[#ec4899] h-full transition-all duration-300 ease-out"
+                  style={{ width: `${((activeCardIndex + 1) / 4) * 100}%` }}
                 />
               </div>
             </div>
@@ -240,7 +293,7 @@ export function LandingPage({
           <div className="max-w-7xl mx-auto w-full overflow-visible">
             <div
               ref={cardsTrackRef}
-              className="flex gap-8 transition-transform duration-75 ease-out pr-48"
+              className="flex gap-8 transition-transform duration-500 ease-out pr-48"
               style={{
                 transform: `translateX(-${translateX}px)`,
               }}
