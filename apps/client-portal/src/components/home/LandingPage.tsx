@@ -27,6 +27,11 @@ import {
   Plus,
   Minus,
   HelpCircle,
+  Building2,
+  Workflow,
+  AlertTriangle,
+  EyeOff,
+  Flame,
 } from "lucide-react";
 
 // Custom Letter Scramble Decryption Hook
@@ -95,6 +100,9 @@ export function LandingPage({
   // FAQ Accordion State
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
+  // Mobile Menu State
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
   // Wheel listener: when viewport is on the cards section, scroll wheel steps cards 1-by-1
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
@@ -103,7 +111,6 @@ export function LandingPage({
       if (!section || !track) return;
 
       const rect = section.getBoundingClientRect();
-      // Active when section is prominent in the viewport
       const isSectionInMiddle = rect.top <= 120 && rect.bottom >= window.innerHeight - 120;
 
       if (!isSectionInMiddle) return;
@@ -123,7 +130,6 @@ export function LandingPage({
             isScrollingRef.current = false;
           }, 400);
         }
-        // When activeCardIndex === totalCards - 1, allows natural vertical scroll down
       } else if (e.deltaY < 0) {
         // Scrolling Up (Previous Card)
         if (activeCardIndex > 0) {
@@ -135,7 +141,6 @@ export function LandingPage({
             isScrollingRef.current = false;
           }, 400);
         }
-        // When activeCardIndex === 0, allows natural vertical scroll up
       }
     };
 
@@ -196,10 +201,22 @@ export function LandingPage({
       {/* ── 1. Minimal Fixed Top Navigation ── */}
       <header className="fixed top-0 left-0 right-0 z-50 w-full px-6 lg:px-16 py-5 flex items-center justify-between backdrop-blur-md bg-[#07080b]/85 border-b border-white/[0.04]">
         {/* Left Link */}
-        <div className="flex items-center gap-2 text-xs font-mono text-zinc-400 hover:text-white transition-colors">
-          <a href="#about" className="flex items-center gap-2 cursor-pointer">
+        <div className="flex items-center gap-6 text-xs font-mono text-zinc-400">
+          <a href="#about" className="flex items-center gap-2 hover:text-white transition-colors cursor-pointer">
             <span className="text-[#ec4899]">→</span>
             <span>About</span>
+          </a>
+          <a href="#mission" className="hidden md:inline hover:text-white transition-colors cursor-pointer">
+            Mission
+          </a>
+          <a href="#problem" className="hidden md:inline hover:text-white transition-colors cursor-pointer">
+            Caching
+          </a>
+          <a href="#flow" className="hidden md:inline hover:text-white transition-colors cursor-pointer">
+            Architecture
+          </a>
+          <a href="#faq" className="hidden md:inline hover:text-white transition-colors cursor-pointer">
+            FAQ
           </a>
         </div>
 
@@ -259,7 +276,7 @@ export function LandingPage({
               <span>ABOUT FORTUNA</span>
             </div>
             <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed max-w-lg font-mono">
-              Pars Fortuna watches and isolates enterprise knowledge in dedicated vector VPC partitions. High-throughput hybrid retrieval with sub-15ms semantic caching.
+              Pars Fortuna isolates enterprise business data in dedicated vector VPC partitions. High-throughput hybrid retrieval with sub-15ms semantic caching.
             </p>
           </div>
 
@@ -271,8 +288,41 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* ── 3. Sticky Horizontal Scrolling Cache Cards Section ── */}
+      {/* ── 3. Trusted By / Client Ecosystem Ribbon ── */}
+      <section className="py-16 px-6 lg:px-16 max-w-7xl mx-auto border-t border-white/[0.04] text-xs font-mono relative z-10">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="text-zinc-500 uppercase tracking-widest text-[11px]">
+            ENTERPRISE DEPLOYMENTS &amp; TENANT PARTITIONS
+          </div>
+          <div className="flex flex-wrap items-center gap-8 text-zinc-400 font-bold text-sm">
+            <span className="hover:text-white transition-colors">NEXORA CLOUD</span>
+            <span className="hover:text-white transition-colors">APEX LOGISTICS</span>
+            <span className="hover:text-white transition-colors">SCREENFACTS AI</span>
+            <span className="hover:text-white transition-colors">CLUSTON NETWORKS</span>
+            <span className="hover:text-white transition-colors">EASY DRIVE GLOBAL</span>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 4. The Mission Section ── */}
+      <section id="mission" className="py-28 px-6 lg:px-16 max-w-7xl mx-auto border-t border-white/[0.05] relative z-10">
+        <div className="space-y-6 max-w-3xl">
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-mono text-[#ec4899] uppercase tracking-wider font-bold">THE MISSION</span>
+            <div className="h-px w-16 bg-[#ec4899]/40" />
+          </div>
+          <h2 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight">
+            You can't trust what isn't grounded.
+          </h2>
+          <p className="text-base sm:text-lg text-zinc-400 leading-relaxed font-sans">
+            Pars Fortuna anchors every inference in your verified company documents, databases, and customer records. When your models are grounded in private vector partitions, your customer care and operations agents never guess or hallucinate.
+          </p>
+        </div>
+      </section>
+
+      {/* ── 5. The Problem & Horizontal Scrolling Cache Cards Section ── */}
       <section
+        id="problem"
         ref={horizontalSectionRef}
         className="relative h-[400vh] z-20"
       >
@@ -281,9 +331,9 @@ export function LandingPage({
           {/* Header Inside Sticky Section */}
           <div className="max-w-7xl mx-auto w-full mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-mono text-[#ec4899]">
-                <span>—</span>
-                <span>INTELLIGENT CACHING PIPELINE</span>
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-mono text-[#ec4899] uppercase tracking-wider font-bold">THE CACHING LAYER</span>
+                <div className="h-px w-12 bg-[#ec4899]/40" />
               </div>
               <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
                 Sub-15ms Semantic &amp; Exact Cache
@@ -440,8 +490,21 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* ── 4. FORTUNA High-Level Distributed Architecture Flow (SVG Vector Layout with Moving Dots) ── */}
+      {/* ── 6. FORTUNA High-Level Architecture Flow (Native Responsive SVG with Animated Dots) ── */}
       <section id="flow" className="py-32 px-6 lg:px-16 max-w-7xl mx-auto relative z-10">
+        <div className="space-y-4 max-w-3xl mb-16">
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-mono text-[#ec4899] uppercase tracking-wider font-bold">THE ARCHITECTURE</span>
+            <div className="h-px w-16 bg-[#ec4899]/40" />
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+            The unified control plane for enterprise business AI.
+          </h2>
+          <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed font-mono">
+            Ingests multi-source data, indexes private vector collections, and orchestrates live agent conversations with sub-15ms caching.
+          </p>
+        </div>
+
         <div className="rounded-3xl border border-white/10 bg-[#0a0b10] p-6 sm:p-10 lg:p-14 relative overflow-hidden shadow-2xl">
           {/* Subtle Pink Center Glow */}
           <div className="absolute right-1/4 bottom-10 w-96 h-96 bg-pink-600/10 rounded-full blur-3xl pointer-events-none" />
@@ -454,14 +517,6 @@ export function LandingPage({
               xmlns="http://www.w3.org/2000/svg"
               className="w-full h-auto overflow-visible select-none"
             >
-              {/* ── SVG Filters & Glows ── */}
-              <defs>
-                <filter id="node-glow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feGaussianBlur stdDeviation="6" result="blur" />
-                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                </filter>
-              </defs>
-
               {/* ── Left Ingestion Nodes (x = 40 to 240) ── */}
               {[
                 { y: 50, title: "PDFs & Documents", desc: "Markdown · DOCX · TXT" },
@@ -613,7 +668,7 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* ── 5. Pricing Preview Section (Concise & Minimal) ── */}
+      {/* ── 7. Pricing Preview Section (Concise & Minimal) ── */}
       <section id="pricing" className="py-24 px-6 lg:px-16 max-w-7xl mx-auto relative z-10 border-t border-white/[0.05]">
         <div className="text-center space-y-3 mb-14">
           <div className="flex items-center justify-center gap-2 text-xs font-mono text-[#ec4899]">
@@ -707,7 +762,7 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* ── 6. FAQ Section (Screenshot Match) ── */}
+      {/* ── 8. FAQ Section (Screenshot Match) ── */}
       <section id="faq" className="py-28 px-6 lg:px-16 max-w-4xl mx-auto relative z-10 border-t border-white/[0.05]">
         {/* Top Centered FAQ Pill Badge with Connector Line */}
         <div className="flex flex-col items-center mb-8">
@@ -760,7 +815,7 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* ── 7. Final Dramatic CTA & Giant Typographic Footer ── */}
+      {/* ── 9. Final Dramatic CTA & Giant Typographic Footer ── */}
       <footer className="relative z-10 pt-28 pb-0 overflow-hidden border-t border-white/[0.06] bg-[#07080b]">
         {/* Center CTA Block */}
         <div className="max-w-2xl mx-auto text-center space-y-6 px-6">
@@ -783,6 +838,9 @@ export function LandingPage({
           <div className="flex flex-wrap items-center gap-6">
             <a href="#about" className="hover:text-white transition-colors">
               <span className="text-[#ec4899] mr-1">—</span>About
+            </a>
+            <a href="#mission" className="hover:text-white transition-colors">
+              <span className="text-[#ec4899] mr-1">—</span>Mission
             </a>
             <a href="#flow" className="hover:text-white transition-colors">
               <span className="text-[#ec4899] mr-1">—</span>Architecture
