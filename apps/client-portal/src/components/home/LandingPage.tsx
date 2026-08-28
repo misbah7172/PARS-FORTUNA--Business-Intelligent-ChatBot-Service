@@ -102,7 +102,8 @@ export function LandingPage({
       const progress = Math.min(Math.max(scrolled / totalScrollable, 0), 1);
       setScrollPercent(progress);
 
-      const maxTranslate = Math.max(track.scrollWidth - window.innerWidth + 120, 0);
+      // Calculate the exact horizontal offset to bring the final card into full view
+      const maxTranslate = Math.max(track.scrollWidth - window.innerWidth + 160, 0);
       setTranslateX(progress * maxTranslate);
     };
 
@@ -234,7 +235,7 @@ export function LandingPage({
           <div className="max-w-7xl mx-auto w-full overflow-visible">
             <div
               ref={cardsTrackRef}
-              className="flex gap-8 transition-transform duration-75 ease-out"
+              className="flex gap-8 transition-transform duration-75 ease-out pr-48"
               style={{
                 transform: `translateX(-${translateX}px)`,
               }}
