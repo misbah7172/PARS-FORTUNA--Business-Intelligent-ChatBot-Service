@@ -354,3 +354,157 @@ export function useHealth() {
   return { health, loading, refresh };
 }
 
+// ── Chat Hook ──
+
+export function useChat(conversationId: string | null) {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [streaming, setStreaming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadMessages = useCallback(async () => {
+    if (!conversationId) return;
+    try {
+      const apiMsgs = await listMessages(conversationId);
+      setMessages(apiMsgs.map(mapApiMessage));
+    } catch (err) {
+      console.error("Failed to load messages:", err);
+    }
+  }, [conversationId]);
+
+  useEffect(() => {
+    loadMessages();
+  }, [loadMessages]);
+
+  const sendMessage = useCallback(async (text: string, stream: boolean = true) => {
+    if (!conversationId) return;
+    setError(null);
+
+    // Add user message immediately
+    const userMsg: Message = {
+      id: crypto.randomUUID(),
+      conversationId,
+      role: "user",
+      content: text,
+      timestamp: new Date().toISOString(),
+    };
+    setMessages(prev => [...prev, userMsg]);
+
+    if (stream) {
+      // Streaming mode
+      const assistantMsg: Message = {
+        id: crypto.randomUUID(),
+        conversationId,
+        role: "assistant",
+        content: "",
+        timestamp: new Date().toISOString(),
+      };
+      setMessages(prev => [...prev, assistantMsg]);
+      setStreaming(true);
+
+      const { streamChatMessage } = await import("@/lib/api");
+      await streamChatMessage(
+        conversationId,
+        text,
+        (delta) => {
+          setMessages(prev => {
+            const updated = [...prev];
+            const last = updated[updated.length - 1];
+            if (last.role === "assistant") {
+              last.content += delta;
+            }
+            return [...updated];
+          });
+        },
+        (data) => {
+          setMessages(prev => {
+            const updated = [...prev];
+            const last = updated[updated.length - 1];
+            if (last.role === "assistant") {
+              last.id = data.messageId;
+              last.citations = data.citations;
+            }
+            return [...updated];
+          });
+          setStreaming(false);
+        },
+        (err) => {
+          setError(err.message);
+          setStreaming(false);
+        },
+      );
+    } else {
+      // Non-streaming mode
+      try {
+        const { sendChatMessage } = await import("@/lib/api");
+        const response = await sendChatMessage(conversationId, text);
+        const assistantMsg: Message = {
+          id: response.messageId,
+          conversationId,
+          role: "assistant",
+          content: response.content,
+          citations: response.citations,
+          timestamp: new Date().toISOString(),
+        };
+        setMessages(prev => [...prev, assistantMsg]);
+      } catch (err: any) {
+        setError(err.message);
+      }
+    }
+  }, [conversationId]);
+
+  return { messages, streaming, error, sendMessage, loadMessages };
+}
+
+// ── Cache Stats Hook ──
+
+export function useCacheStats() {
+  const [stats, setStats] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { getCacheStats } = await import("@/lib/api");
+      const data = await getCacheStats();
+      setStats(data);
+    } catch (err) {
+      console.error("Failed to load cache stats:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  return { stats, loading, refresh };
+}
+
+// ── Evaluations Hook ──
+
+export function useEvaluations() {
+  const [datasets, setDatasets] = useState<any[]>([]);
+  const [runs, setRuns] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { listEvalDatasets, listEvalRuns } = await import("@/lib/api");
+      const [ds, rs] = await Promise.all([listEvalDatasets(), listEvalRuns()]);
+      setDatasets(ds);
+      setRuns(rs);
+    } catch (err) {
+      console.error("Failed to load evaluations:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  return { datasets, runs, loading, refresh };
+}
