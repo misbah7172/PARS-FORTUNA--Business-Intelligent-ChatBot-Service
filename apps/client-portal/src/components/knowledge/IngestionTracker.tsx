@@ -10,6 +10,7 @@ import {
   Loader2,
   X,
   Layers,
+  HardDrive,
 } from "lucide-react";
 
 export function IngestionTracker({
@@ -22,57 +23,57 @@ export function IngestionTracker({
   const stages = [
     {
       id: "upload",
-      name: "File Upload & S3 Ingestion",
-      desc: "Stored in isolated tenant partition bucket",
+      name: "S3 Storage Ingestion",
+      desc: "Uploaded to tenant-partitioned object bucket",
       icon: UploadCloud,
       status: "completed",
     },
     {
       id: "extract",
       name: "Document Text & Table Parsing",
-      desc: "Parsed PDF/DOCX layouts and clean text",
+      desc: "Extracted structural clean text and tables",
       icon: FileText,
       status: document.status === "uploaded" ? "processing" : "completed",
     },
     {
       id: "chunk",
-      name: "Recursive Chunking & Tokenization",
-      desc: `Split into 512-token chunks with 50-token overlap (${document.chunkCount || 12} chunks created)`,
+      name: "Recursive Chunking & Token Overlap",
+      desc: `Partitioned into 512-token segments with 50-token overlap (${document.chunkCount || 12} chunks)`,
       icon: Scissors,
       status: document.status === "ready" ? "completed" : document.status === "processing" ? "processing" : "pending",
     },
     {
       id: "embed",
-      name: "Vector Embeddings & Qdrant Indexing",
-      desc: "Embedded with BGE-M3 model & stored in Qdrant dense vector space",
+      name: "Vector Embedding & Qdrant Indexing",
+      desc: "Encoded with BGE-M3 dense vectors & indexed in isolated partition",
       icon: Cpu,
       status: document.status === "ready" ? "completed" : document.status === "processing" ? "processing" : "pending",
     },
     {
       id: "ready",
-      name: "Knowledge Base Grounded",
-      desc: "Your AI chatbot can now retrieve and quote this document in real-time answers",
+      name: "Knowledge Grounding Complete",
+      desc: "Ready for hybrid cosine search and real-time citation synthesis",
       icon: CheckCircle2,
       status: document.status === "ready" ? "completed" : "pending",
     },
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 animate-fade-in">
-      <div className="w-full max-w-lg rounded-3xl border border-emerald-500/30 bg-slate-900 p-6 shadow-2xl space-y-6 animate-scale-in">
-        <div className="flex items-center justify-between pb-3 border-b border-border/80">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4 animate-fade-in">
+      <div className="w-full max-w-lg rounded-2xl border border-[#27272a] bg-[#121215] p-6 shadow-2xl space-y-6 animate-scale-in">
+        <div className="flex items-center justify-between pb-3 border-b border-[#27272a]">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
-              <Layers size={18} />
+            <div className="w-8 h-8 rounded-lg bg-blue-600/10 border border-blue-500/20 text-blue-400 flex items-center justify-center font-bold">
+              <Layers size={16} />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white">Knowledge Ingestion Tracker</h3>
-              <p className="text-xs text-slate-400 truncate max-w-xs">{document.name}</p>
+              <h3 className="text-sm font-bold text-white">Ingestion Pipeline Telemetry</h3>
+              <p className="text-xs text-zinc-400 truncate max-w-xs">{document.name}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -90,7 +91,7 @@ export function IngestionTracker({
                   <div
                     className={cn(
                       "absolute left-4 top-8 w-0.5 h-10 -ml-px",
-                      isCompleted ? "bg-emerald-500/60" : "bg-slate-800"
+                      isCompleted ? "bg-blue-500/60" : "bg-zinc-800"
                     )}
                   />
                 )}
@@ -98,42 +99,42 @@ export function IngestionTracker({
                   className={cn(
                     "w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all z-10",
                     isCompleted
-                      ? "bg-emerald-500 text-slate-950 shadow-xs shadow-emerald-500/30"
+                      ? "bg-blue-600 text-white shadow-xs shadow-blue-500/30"
                       : isProcessing
-                      ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 animate-pulse"
-                      : "bg-slate-800 text-slate-500 border border-slate-700"
+                      ? "bg-blue-500/20 text-blue-400 border border-blue-500/40 animate-pulse"
+                      : "bg-zinc-900 text-zinc-600 border border-zinc-800"
                   )}
                 >
                   {isProcessing ? (
-                    <Loader2 size={15} className="animate-spin" />
+                    <Loader2 size={14} className="animate-spin" />
                   ) : (
-                    <Icon size={15} />
+                    <Icon size={14} />
                   )}
                 </div>
 
                 <div className="flex-1 min-w-0 pt-0.5">
                   <div className="flex items-center justify-between">
-                    <span className={cn("font-bold text-xs", isCompleted ? "text-white" : isProcessing ? "text-emerald-400" : "text-slate-400")}>
+                    <span className={cn("font-bold text-xs", isCompleted ? "text-white" : isProcessing ? "text-blue-400" : "text-zinc-500")}>
                       {st.name}
                     </span>
-                    <span className="text-[10px] font-mono capitalize text-slate-400">
+                    <span className="text-[10px] font-mono capitalize text-zinc-400">
                       {st.status}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">{st.desc}</p>
+                  <p className="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">{st.desc}</p>
                 </div>
               </div>
             );
           })}
         </div>
 
-        <div className="pt-2 border-t border-border/80 flex items-center justify-between text-xs text-slate-400">
-          <span>Status: <strong className="text-emerald-400 uppercase font-mono">{document.status}</strong></span>
+        <div className="pt-2 border-t border-[#27272a] flex items-center justify-between text-xs text-zinc-400">
+          <span>Status: <strong className="text-blue-400 uppercase font-mono">{document.status}</strong></span>
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold cursor-pointer transition-colors"
+            className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-semibold cursor-pointer transition-colors"
           >
-            Close Tracker
+            Close Telemetry
           </button>
         </div>
       </div>

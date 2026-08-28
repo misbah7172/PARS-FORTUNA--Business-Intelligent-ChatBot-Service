@@ -115,6 +115,7 @@ export interface ClientUsage {
 }
 
 export type PortalTab =
+  | "home"
   | "overview"
   | "knowledge"
   | "chatbot"
