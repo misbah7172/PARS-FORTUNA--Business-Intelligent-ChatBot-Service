@@ -61,3 +61,10 @@ async def check_database_connection() -> bool:
         return True
     except Exception:
         return False
+
+
+async def init_db() -> None:
+    """Create all registered database tables if they do not exist."""
+    import app.domain.models  # noqa: F401
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)

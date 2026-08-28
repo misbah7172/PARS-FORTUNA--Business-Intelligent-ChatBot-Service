@@ -111,6 +111,8 @@ class ChatResponse(BaseModel):
     promptTokens: int = 0
     completionTokens: int = 0
     totalTokens: int = 0
+    estimatedCost: float = 0.0
+    routingPolicy: Optional[str] = None
     citations: list[CitationOut] = []
     chunksUsed: int = 0
     cacheHit: bool = False

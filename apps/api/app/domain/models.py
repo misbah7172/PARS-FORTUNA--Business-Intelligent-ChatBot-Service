@@ -305,3 +305,34 @@ class SupportMessage(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     thread = relationship("SupportThread", back_populates="messages")
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# LLM Gateway Telemetry & Cost Ledger
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+class LLMRequestLog(Base):
+    __tablename__ = "llm_requests"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=gen_uuid)
+    tenant_id = Column(UUID(as_uuid=True), nullable=False)
+    request_id = Column(String(64), nullable=False, index=True)
+    conversation_id = Column(String(64), nullable=True)
+    provider = Column(String(50), nullable=False)
+    model = Column(String(100), nullable=False)
+    routing_policy = Column(String(50), default="balanced", nullable=False)
+    routing_reason = Column(String(255), default="")
+    query_complexity = Column(String(20), default="normal", nullable=False)
+    input_tokens = Column(Integer, default=0)
+    output_tokens = Column(Integer, default=0)
+    total_tokens = Column(Integer, default=0)
+    estimated_cost = Column(Float, default=0.0)
+    latency_ms = Column(Float, default=0.0)
+    ttft_ms = Column(Float, default=0.0)
+    retry_count = Column(Integer, default=0)
+    fallback_used = Column(Boolean, default=False)
+    cache_hit = Column(Boolean, default=False)
+    cache_type = Column(String(20), nullable=True)  # exact | semantic | None
+    status = Column(String(20), default="success", nullable=False)  # success | error | interrupted
+    error_message = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)

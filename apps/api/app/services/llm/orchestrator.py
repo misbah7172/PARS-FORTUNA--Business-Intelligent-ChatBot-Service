@@ -34,6 +34,9 @@ from app.domain.stream_events import (
     ErrorEvent,
 )
 
+from app.services.llm.models import LLMRequest, RoutingPolicy
+from app.services.llm.gateway import LLMGateway, llm_gateway
+
 logger = logging.getLogger("pars_fortuna.orchestrator")
 
 
@@ -48,7 +51,7 @@ class ChatOrchestrator:
       4. Embed user query & perform hybrid dense BGE-M3 + sparse BM25 retrieval
       5. Build context with citations
       6. Construct full prompt (system + context + history + query)
-      7. Generate or stream LLM response (OpenRouter / Provider)
+      7. Route generation through LLMGateway (policy-based routing, retries, quotas, cost tracking)
       8. Record Time to First Token (TTFT) and token latency metrics
       9. Persist user message and final assistant response in single DB operation
       10. Update L1/L2 caches for subsequent inquiries
@@ -61,12 +64,14 @@ class ChatOrchestrator:
         hybrid_retriever: HybridRetriever,
         exact_cache: Optional[ExactCache] = None,
         semantic_cache: Optional[SemanticCache] = None,
+        gateway: Optional[LLMGateway] = None,
     ):
         self.llm = llm
         self.embedding = embedding_service
         self.retriever = hybrid_retriever
         self.exact_cache = exact_cache
         self.semantic_cache = semantic_cache
+        self.gateway = gateway or llm_gateway
 
     async def generate(
         self,
@@ -210,14 +215,24 @@ class ChatOrchestrator:
 
         # 7. Persist User Message
         await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
-
+        
         # 8. Call LLM Gateway
-        response = await self.llm.generate(
-            messages=messages,
-            model=model,
+        req_id = str(uuid.uuid4())[:8]
+        avg_score = sum(c.score for c in context.citations) / len(context.citations) if context and context.citations else 1.0
+        llm_req = LLMRequest(
+            tenant_id=str(tenant_id),
+            request_id=req_id,
+            conversation_id=conversation_id,
+            messages=[{"role": m.role, "content": m.content} for m in messages if m.role != "system"],
+            system_prompt=messages[0].content if messages and messages[0].role == "system" else system_prompt,
             temperature=temperature,
             max_tokens=max_tokens,
+            stream=False,
+            retrieval_confidence=avg_score,
+            retrieved_chunks_count=len(context.citations) if context else 0,
+            context_token_count=context.token_count if context else 0,
         )
+        response = await self.gateway.generate(request=llm_req, db=db)
 
         citations_list = [
             {"id": c.id, "documentName": c.document_name, "chunkIndex": c.chunk_index, "score": c.score}
@@ -230,11 +245,14 @@ class ChatOrchestrator:
             citations=citations_list,
             metadata={
                 "model": response.model,
-                "provider": self.llm.provider_name,
-                "promptTokens": response.prompt_tokens,
-                "completionTokens": response.completion_tokens,
+                "provider": response.provider,
+                "promptTokens": response.input_tokens,
+                "completionTokens": response.output_tokens,
                 "totalTokens": response.total_tokens,
-                "latency_ms": (time.time() - start_time) * 1000,
+                "estimated_cost": response.estimated_cost,
+                "routing_policy": response.routing_policy,
+                "routing_reason": response.routing_reason,
+                "latency_ms": response.latency_ms,
             },
         )
 
@@ -265,13 +283,16 @@ class ChatOrchestrator:
             "messageId": str(assistant_msg_id),
             "content": response.content,
             "model": response.model,
-            "provider": self.llm.provider_name,
-            "promptTokens": response.prompt_tokens,
-            "completionTokens": response.completion_tokens,
+            "provider": response.provider,
+            "promptTokens": response.input_tokens,
+            "completionTokens": response.output_tokens,
             "totalTokens": response.total_tokens,
+            "estimatedCost": response.estimated_cost,
+            "routingPolicy": response.routing_policy,
             "citations": citations_list,
-            "chunksUsed": context.chunks_used if context else 0,
+            "chunksUsed": len(citations_list),
             "cacheHit": False,
+            "cacheLevel": None,
         }
 
     async def stream(
@@ -579,22 +600,35 @@ class ChatOrchestrator:
             # Persist User Message
             await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
 
-            # 7. Start LLM Generation
+            # 7. Start LLM Generation via Gateway
+            avg_score = sum(c.score for c in context.citations) / len(context.citations) if context and context.citations else 1.0
+            llm_req = LLMRequest(
+                tenant_id=str(tenant_id),
+                request_id=req_id,
+                conversation_id=conversation_id,
+                messages=[{"role": m.role, "content": m.content} for m in messages if m.role != "system"],
+                system_prompt=messages[0].content if messages and messages[0].role == "system" else system_prompt,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                stream=True,
+                retrieval_confidence=avg_score,
+                retrieved_chunks_count=len(citations_list),
+                context_token_count=context.token_count if context else 0,
+            )
+
             yield {
                 "event": "generation_start",
-                "data": {"type": "generation_start", "request_id": req_id, "model": model, "provider": self.llm.provider_name},
+                "data": {"type": "generation_start", "request_id": req_id, "model": model, "provider": "gateway"},
             }
 
             full_content = ""
             seq = 0
 
-            async for chunk in self.llm.stream(
-                messages=messages,
-                model=model,
-                temperature=temperature,
-                max_tokens=max_tokens,
+            async for chunk in self.gateway.stream(
+                request=llm_req,
+                is_client_disconnected=is_client_disconnected,
+                db=db,
             ):
-                # Client disconnection check (cancels downstream stream)
                 if is_client_disconnected and is_client_disconnected():
                     logger.info(f"Client disconnected during active LLM stream {req_id}")
                     return
@@ -635,7 +669,7 @@ class ChatOrchestrator:
                 citations=citations_list,
                 metadata={
                     "model": model,
-                    "provider": self.llm.provider_name,
+                    "provider": "gateway",
                     "ttft_ms": round(ttft_ms, 2),
                     "latency_ms": round(total_latency_ms, 2),
                     "token_count": approx_tokens,
