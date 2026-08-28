@@ -159,8 +159,8 @@ export function LandingPage({
       <div className="fixed inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_35%,rgba(219,39,119,0.06),rgba(7,8,11,0))] pointer-events-none z-0" />
       <div className="fixed inset-0 bg-tech-grid opacity-25 pointer-events-none z-0" />
 
-      {/* ── 1. Minimal Top Navigation ── */}
-      <header className="sticky top-0 z-50 w-full px-6 lg:px-16 py-6 flex items-center justify-between backdrop-blur-md bg-[#07080b]/80 border-b border-white/[0.04]">
+      {/* ── 1. Minimal Fixed Top Navigation ── */}
+      <header className="fixed top-0 left-0 right-0 z-50 w-full px-6 lg:px-16 py-5 flex items-center justify-between backdrop-blur-md bg-[#07080b]/85 border-b border-white/[0.04]">
         {/* Left Link */}
         <div className="flex items-center gap-2 text-xs font-mono text-zinc-400 hover:text-white transition-colors">
           <a href="#about" className="flex items-center gap-2 cursor-pointer">
@@ -203,7 +203,7 @@ export function LandingPage({
       </header>
 
       {/* ── 2. Full-Screen Hero Section (Screenshot Match) ── */}
-      <section className="relative z-10 min-h-[calc(100vh-80px)] px-6 lg:px-16 max-w-7xl mx-auto flex flex-col justify-between pt-16 pb-16">
+      <section className="relative z-10 min-h-[calc(100vh-80px)] px-6 lg:px-16 max-w-7xl mx-auto flex flex-col justify-between pt-28 pb-16">
         {/* Huge Full-Screen Headline */}
         <div className="my-auto py-8">
           <h1 className="text-6xl sm:text-7xl md:text-[96px] lg:text-[116px] xl:text-[126px] font-bold tracking-tight leading-[1.02] text-white">
@@ -406,101 +406,269 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* ── 4. Flow & Infrastructure Architecture Tree (Image 3 Style) ── */}
+      {/* ── 4. Flow & Infrastructure Architecture Tree (Screenshot Match with Animated Transaction Dots) ── */}
       <section id="flow" className="py-32 px-6 lg:px-16 max-w-7xl mx-auto relative z-10">
-        <div className="text-center space-y-3 mb-16 max-w-2xl mx-auto">
-          <div className="flex items-center justify-center gap-2 text-xs font-mono text-[#ec4899]">
-            <span>—</span>
-            <span>END-TO-END DATA FLOW</span>
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
-            Distributed System Architecture
-          </h2>
-          <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-            Ingestion, vector transformation, multi-tenant partitioning, and agent delivery mapped in real time.
-          </p>
-        </div>
+        <div className="rounded-3xl border border-white/10 bg-[#0a0b10] p-6 sm:p-12 lg:p-16 relative overflow-hidden shadow-2xl">
+          {/* Subtle Pink Center Glow */}
+          <div className="absolute right-1/4 bottom-10 w-96 h-96 bg-pink-600/10 rounded-full blur-3xl pointer-events-none" />
 
-        {/* Tree Flow Container */}
-        <div className="rounded-3xl border border-white/10 bg-[#0c0d12] p-8 lg:p-16 relative overflow-hidden shadow-2xl">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Left Inputs Column */}
-            <div className="lg:col-span-3 space-y-3 font-mono text-xs">
-              {[
-                { title: "Manuals & PDFs", icon: FileText },
-                { title: "SQL & Postgres", icon: Database },
-                { title: "API Gateway", icon: Server },
-                { title: "Neural Ingestion", icon: Cpu },
-                { title: "Tenant Stream", icon: ShieldCheck },
-              ].map((item, idx) => (
-                <div
-                  key={idx}
-                  className="p-3.5 rounded-2xl bg-[#07080b] border border-white/[0.08] hover:border-pink-500/40 text-zinc-300 hover:text-white transition-all flex items-center justify-between group cursor-default"
-                >
-                  <div className="flex items-center gap-3">
+          {/* SVG Animated Connector Bezier Paths & Traveling Dots */}
+          <div className="relative w-full min-h-[580px] hidden md:block">
+            <svg
+              viewBox="0 0 1100 560"
+              fill="none"
+              className="absolute inset-0 w-full h-full pointer-events-none"
+            >
+              {/* ── Left-to-Center Connecting Bezier Curves ── */}
+              {/* Path L1: Hermes -> Ingest */}
+              <path
+                id="curve-L1"
+                d="M 230 65 C 330 65, 360 280, 440 280"
+                stroke="rgba(255,255,255,0.12)"
+                strokeWidth="1.5"
+                fill="none"
+              />
+              {/* Path L2: Receiver -> Ingest */}
+              <path
+                id="curve-L2"
+                d="M 230 172 C 330 172, 360 280, 440 280"
+                stroke="rgba(255,255,255,0.12)"
+                strokeWidth="1.5"
+                fill="none"
+              />
+              {/* Path L3: API -> Ingest */}
+              <path
+                id="curve-L3"
+                d="M 230 280 L 440 280"
+                stroke="rgba(255,255,255,0.12)"
+                strokeWidth="1.5"
+                fill="none"
+              />
+              {/* Path L4: Neural -> Ingest */}
+              <path
+                id="curve-L4"
+                d="M 230 388 C 330 388, 360 280, 440 280"
+                stroke="rgba(255,255,255,0.12)"
+                strokeWidth="1.5"
+                fill="none"
+              />
+              {/* Path L5: Pro Agent -> Ingest */}
+              <path
+                id="curve-L5"
+                d="M 230 495 C 330 495, 360 280, 440 280"
+                stroke="rgba(255,255,255,0.12)"
+                strokeWidth="1.5"
+                fill="none"
+              />
+
+              {/* ── Center Mesh Horizontal Bridges ── */}
+              <path
+                d="M 505 280 L 535 280"
+                stroke="rgba(255,255,255,0.15)"
+                strokeWidth="1.5"
+                fill="none"
+              />
+              <path
+                d="M 675 280 L 705 280"
+                stroke="rgba(255,255,255,0.15)"
+                strokeWidth="1.5"
+                fill="none"
+              />
+
+              {/* ── Center-to-Right Connecting Bezier Curves ── */}
+              {/* Path R1: Orchestrator -> Agent 1 */}
+              <path
+                id="curve-R1"
+                d="M 770 280 C 845 280, 875 105, 955 105"
+                stroke="rgba(255,255,255,0.12)"
+                strokeWidth="1.5"
+                fill="none"
+              />
+              {/* Path R2: Orchestrator -> Agent 2 */}
+              <path
+                id="curve-R2"
+                d="M 770 280 C 845 280, 880 220, 955 220"
+                stroke="rgba(255,255,255,0.12)"
+                strokeWidth="1.5"
+                fill="none"
+              />
+              {/* Path R3: Orchestrator -> Agent 3 */}
+              <path
+                id="curve-R3"
+                d="M 770 280 C 845 280, 880 340, 955 340"
+                stroke="rgba(255,255,255,0.12)"
+                strokeWidth="1.5"
+                fill="none"
+              />
+              {/* Path R4: Orchestrator -> Agent 4 */}
+              <path
+                id="curve-R4"
+                d="M 770 280 C 845 280, 875 455, 955 455"
+                stroke="rgba(255,255,255,0.12)"
+                strokeWidth="1.5"
+                fill="none"
+              />
+
+              {/* ── Animated Moving Transaction Dots (Left to Center) ── */}
+              <circle r="3.5" fill="#ec4899" className="shadow-lg">
+                <animateMotion dur="2.4s" repeatCount="indefinite" path="M 230 65 C 330 65, 360 280, 440 280" />
+              </circle>
+              <circle r="3.5" fill="#ec4899" className="shadow-lg">
+                <animateMotion dur="2.4s" begin="0.5s" repeatCount="indefinite" path="M 230 172 C 330 172, 360 280, 440 280" />
+              </circle>
+              <circle r="3.5" fill="#ec4899" className="shadow-lg">
+                <animateMotion dur="2.4s" begin="1.0s" repeatCount="indefinite" path="M 230 280 L 440 280" />
+              </circle>
+              <circle r="3.5" fill="#ec4899" className="shadow-lg">
+                <animateMotion dur="2.4s" begin="1.4s" repeatCount="indefinite" path="M 230 388 C 330 388, 360 280, 440 280" />
+              </circle>
+              <circle r="3.5" fill="#ec4899" className="shadow-lg">
+                <animateMotion dur="2.4s" begin="1.8s" repeatCount="indefinite" path="M 230 495 C 330 495, 360 280, 440 280" />
+              </circle>
+
+              {/* Center Bridge Moving Dots */}
+              <circle r="3" fill="#ec4899">
+                <animateMotion dur="1.2s" repeatCount="indefinite" path="M 505 280 L 535 280" />
+              </circle>
+              <circle r="3" fill="#ec4899">
+                <animateMotion dur="1.2s" begin="0.6s" repeatCount="indefinite" path="M 675 280 L 705 280" />
+              </circle>
+
+              {/* ── Animated Moving Transaction Dots (Center to Right Agents) ── */}
+              <circle r="3.5" fill="#ec4899" className="shadow-lg">
+                <animateMotion dur="2.2s" repeatCount="indefinite" path="M 770 280 C 845 280, 875 105, 955 105" />
+              </circle>
+              <circle r="3.5" fill="#ec4899" className="shadow-lg">
+                <animateMotion dur="2.2s" begin="0.55s" repeatCount="indefinite" path="M 770 280 C 845 280, 880 220, 955 220" />
+              </circle>
+              <circle r="3.5" fill="#ec4899" className="shadow-lg">
+                <animateMotion dur="2.2s" begin="1.1s" repeatCount="indefinite" path="M 770 280 C 845 280, 880 340, 955 340" />
+              </circle>
+              <circle r="3.5" fill="#ec4899" className="shadow-lg">
+                <animateMotion dur="2.2s" begin="1.65s" repeatCount="indefinite" path="M 770 280 C 845 280, 875 455, 955 455" />
+              </circle>
+
+              {/* Entry Node Port Indicators on Right Agents */}
+              <circle cx="955" cy="105" r="3.5" fill="#ec4899" />
+              <circle cx="955" cy="220" r="3.5" fill="#ec4899" />
+              <circle cx="955" cy="340" r="3.5" fill="#ec4899" />
+              <circle cx="955" cy="455" r="3.5" fill="#ec4899" />
+            </svg>
+
+            {/* HTML Nodes Overlay Placed over the Diagram */}
+            <div className="absolute inset-0 flex items-center justify-between pointer-events-auto">
+              {/* Left Column Input Cards */}
+              <div className="flex flex-col justify-between h-[510px] w-48 font-mono text-xs z-10">
+                {[
+                  { title: "Hermes", icon: Layers },
+                  { title: "Receiver", icon: FileText },
+                  { title: "API", icon: Server },
+                  { title: "Neural", icon: Cpu },
+                  { title: "Pro Agent", icon: ShieldCheck },
+                ].map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 rounded-2xl bg-[#07080b] border border-white/10 hover:border-pink-500/40 text-zinc-300 hover:text-white transition-all flex items-center gap-3 shadow-md"
+                  >
                     <item.icon size={15} className="text-[#ec4899]" />
                     <span className="text-[11px] font-semibold">{item.title}</span>
                   </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Center Core Engine (Ingestion ➔ Cluster ➔ Orchestrator) */}
-            <div className="lg:col-span-6 flex flex-col sm:flex-row items-center justify-center gap-3 relative py-6">
-              {/* Box 1: Fortuna Ingest */}
-              <div className="p-5 rounded-2xl bg-[#07080b] border border-white/10 text-center space-y-2 w-32 shadow-xl">
-                <div className="w-8 h-8 rounded-xl bg-pink-500/10 border border-pink-500/30 text-[#ec4899] flex items-center justify-center mx-auto font-bold text-xs">
-                  PF
-                </div>
-                <div className="font-mono text-[10px] font-bold text-white uppercase">INGESTION</div>
+                ))}
               </div>
 
-              {/* Box 2: Models & Clusters Hub */}
-              <div className="p-4 rounded-2xl bg-[#07080b] border border-pink-500/30 shadow-[0_0_25px_rgba(236,72,153,0.15)] flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-300" title="BGE-M3 Dense Embedding">
-                  <Cpu size={16} className="text-[#ec4899]" />
-                </div>
-                <div className="p-2.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-300" title="Qdrant Vector DB">
-                  <Database size={16} className="text-[#ec4899]" />
-                </div>
-                <div className="p-2.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-300" title="LLM Router">
-                  <Sparkles size={16} className="text-[#ec4899]" />
-                </div>
-              </div>
-
-              {/* Box 3: Fortuna Orchestrator */}
-              <div className="p-5 rounded-2xl bg-[#07080b] border border-white/10 text-center space-y-2 w-32 shadow-xl">
-                <div className="w-8 h-8 rounded-xl bg-pink-500/10 border border-pink-500/30 text-[#ec4899] flex items-center justify-center mx-auto font-bold text-xs">
-                  PF
-                </div>
-                <div className="font-mono text-[10px] font-bold text-white uppercase">ORCHESTRATOR</div>
-              </div>
-            </div>
-
-            {/* Right Output Agents Column */}
-            <div className="lg:col-span-3 space-y-3 font-mono text-xs">
-              {[
-                { title: "Customer Care Agent", icon: Bot },
-                { title: "Internal Operations AI", icon: Activity },
-                { title: "REST / SSE Stream", icon: Radio },
-                { title: "WebSocket Hotline", icon: Headphones },
-              ].map((item, idx) => (
-                <div
-                  key={idx}
-                  className="p-3.5 rounded-2xl bg-[#07080b] border border-white/[0.08] hover:border-pink-500/40 text-zinc-300 hover:text-white transition-all flex items-center justify-between group cursor-default"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-[11px] font-semibold">{item.title}</span>
-                    <item.icon size={15} className="text-[#ec4899]" />
+              {/* Center Core Engine (Ingest ➔ LLM/Vector Cluster ➔ Orchestrator) */}
+              <div className="flex items-center gap-6 z-10">
+                {/* Box 1: Fortuna Ingest */}
+                <div className="flex flex-col items-center gap-2">
+                  <div className="w-16 h-16 rounded-2xl bg-[#07080b] border border-white/15 flex items-center justify-center text-white shadow-xl">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                      <path
+                        d="M12 3L21 19H3L12 3Z"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
                   </div>
+                  <span className="font-mono text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+                    Ingest
+                  </span>
                 </div>
-              ))}
+
+                {/* Box 2: Models & Clusters Hub */}
+                <div className="flex flex-col items-center gap-2">
+                  <div className="p-3.5 rounded-2xl bg-[#07080b] border border-pink-500/30 shadow-[0_0_25px_rgba(236,72,153,0.15)] flex items-center gap-3">
+                    <div className="p-2 rounded-xl bg-zinc-900 border border-white/10 text-zinc-300" title="BGE-M3 Dense Embedding">
+                      <Cpu size={16} className="text-[#ec4899]" />
+                    </div>
+                    <div className="p-2 rounded-xl bg-zinc-900 border border-white/10 text-zinc-300" title="LLMs & Model Router">
+                      <Sparkles size={16} className="text-[#ec4899]" />
+                    </div>
+                    <div className="p-2 rounded-xl bg-zinc-900 border border-white/10 text-zinc-300" title="Qdrant Vector Cluster">
+                      <Database size={16} className="text-[#ec4899]" />
+                    </div>
+                  </div>
+                  <span className="font-mono text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+                    LLMs &amp; Mesh
+                  </span>
+                </div>
+
+                {/* Box 3: Fortuna Orchestrator */}
+                <div className="flex flex-col items-center gap-2">
+                  <div className="w-16 h-16 rounded-2xl bg-[#07080b] border border-white/15 flex items-center justify-center text-white shadow-xl">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                      <path
+                        d="M12 3L21 19H3L12 3Z"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </div>
+                  <span className="font-mono text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+                    Orchestrator
+                  </span>
+                </div>
+              </div>
+
+              {/* Right Column Agent Cards */}
+              <div className="flex flex-col justify-between h-[480px] w-44 font-mono text-xs z-10">
+                {[
+                  { title: "Agent", sub: "Support" },
+                  { title: "Agent", sub: "Operations" },
+                  { title: "Agent", sub: "Stream API" },
+                  { title: "Agent", sub: "Hotline" },
+                ].map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 rounded-2xl bg-[#07080b] border border-white/10 hover:border-pink-500/40 text-zinc-300 hover:text-white transition-all flex items-center gap-3 shadow-md justify-between"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Bot size={15} className="text-[#ec4899]" />
+                      <span className="text-[11px] font-semibold">{item.title}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 
-          <div className="mt-8 pt-6 border-t border-white/[0.06] flex flex-wrap items-center justify-between text-xs font-mono text-zinc-500">
-            <span>NEON POSTGRESQL + QDRANT CLUSTER</span>
-            <span className="text-[#ec4899]">SUB-15MS ROUNDTRIP LATENCY</span>
+          {/* Mobile Fallback Grid (Visible on small screens) */}
+          <div className="grid grid-cols-1 gap-4 md:hidden font-mono text-xs">
+            <div className="p-4 rounded-2xl bg-[#07080b] border border-white/10 space-y-2">
+              <div className="text-[#ec4899] font-bold text-[10px] uppercase">01. INGESTION</div>
+              <p className="text-zinc-400 text-[11px]">Hermes, SQL, API Gateway, Neural &amp; Tenant Streams</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-[#07080b] border border-pink-500/30 space-y-2">
+              <div className="text-[#ec4899] font-bold text-[10px] uppercase">02. CORE MESH</div>
+              <p className="text-zinc-400 text-[11px]">BGE-M3 (1024-dim) + Qdrant Vector Cluster + LLMs</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-[#07080b] border border-white/10 space-y-2">
+              <div className="text-[#ec4899] font-bold text-[10px] uppercase">03. AGENT DELIVERY</div>
+              <p className="text-zinc-400 text-[11px]">Customer Care, Operations AI, Stream API, WebSocket</p>
+            </div>
           </div>
         </div>
       </section>
