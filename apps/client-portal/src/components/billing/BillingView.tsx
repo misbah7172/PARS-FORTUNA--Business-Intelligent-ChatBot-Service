@@ -11,6 +11,7 @@ import {
   Loader2,
   CheckCircle2,
   Cpu,
+  Gift,
 } from "lucide-react";
 
 export function BillingView({
@@ -40,7 +41,7 @@ export function BillingView({
     loadData();
   }, [activeTenant.id]);
 
-  const handleSelectPlan = async (tier: "starter" | "pro" | "enterprise") => {
+  const handleSelectPlan = async (tier: "free" | "starter" | "pro" | "enterprise") => {
     if (tier === activeTenant.subscriptionTier) return;
     setUpdatingTier(tier);
     try {
@@ -58,6 +59,20 @@ export function BillingView({
   };
 
   const plans = [
+    {
+      id: "free",
+      name: "Free Tier",
+      price: 0,
+      period: "month",
+      desc: "Free exploration tier with default assigned chatbot agent.",
+      features: [
+        "100 queries / month",
+        "50,000 LLM tokens included",
+        "Default assigned business agent",
+        "Answers strictly from your attached data",
+        "Standard vector retrieval",
+      ],
+    },
     {
       id: "starter",
       name: "Starter Tier",
@@ -136,8 +151,8 @@ export function BillingView({
         </div>
       )}
 
-      {/* 3-Tier Subscription Plans */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* 4-Tier Subscription Plans Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {plans.map((plan) => {
           const isCurrent = activeTenant.subscriptionTier === plan.id;
           const isUpdating = updatingTier === plan.id;
@@ -145,36 +160,36 @@ export function BillingView({
             <div
               key={plan.id}
               className={cn(
-                "p-6 rounded-2xl border flex flex-col justify-between space-y-6 transition-all relative overflow-hidden",
+                "p-5 rounded-2xl border flex flex-col justify-between space-y-5 transition-all relative overflow-hidden",
                 plan.recommended
                   ? "border-blue-500 bg-[#121215] shadow-xl shadow-blue-500/10"
                   : "border-[#27272a] bg-[#121215]"
               )}
             >
               {plan.recommended && (
-                <div className="absolute top-4 right-4">
-                  <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white uppercase font-mono">
+                <div className="absolute top-3.5 right-3.5">
+                  <span className="px-2 py-0.5 rounded text-[8px] font-bold bg-blue-600 text-white uppercase font-mono">
                     RECOMMENDED
                   </span>
                 </div>
               )}
 
-              <div className="space-y-4">
+              <div className="space-y-3">
                 <div>
-                  <h3 className="text-lg font-bold text-white">{plan.name}</h3>
-                  <p className="text-xs text-zinc-400 mt-1 min-h-[32px]">{plan.desc}</p>
+                  <h3 className="text-base font-bold text-white">{plan.name}</h3>
+                  <p className="text-[11px] text-zinc-400 mt-0.5 min-h-[30px]">{plan.desc}</p>
                 </div>
 
                 <div className="flex items-baseline gap-1">
-                  <span className="text-3xl font-extrabold text-white">${plan.price}</span>
-                  <span className="text-xs text-zinc-400">/{plan.period}</span>
+                  <span className="text-2xl font-extrabold text-white">${plan.price}</span>
+                  <span className="text-[11px] text-zinc-400">/{plan.period}</span>
                 </div>
 
-                <div className="pt-4 border-t border-[#27272a] space-y-2.5 text-xs text-zinc-300">
+                <div className="pt-3 border-t border-[#27272a] space-y-2 text-[11px] text-zinc-300">
                   {plan.features.map((f, i) => (
-                    <div key={i} className="flex items-start gap-2.5">
-                      <Check size={14} className="text-blue-400 shrink-0 mt-0.5" />
-                      <span>{f}</span>
+                    <div key={i} className="flex items-start gap-2">
+                      <Check size={13} className="text-blue-400 shrink-0 mt-0.5" />
+                      <span className="leading-tight">{f}</span>
                     </div>
                   ))}
                 </div>
@@ -193,7 +208,7 @@ export function BillingView({
                 )}
               >
                 {isUpdating && <Loader2 size={13} className="animate-spin" />}
-                <span>{isCurrent ? "Current Active Plan" : `Switch to ${plan.name}`}</span>
+                <span>{isCurrent ? "Current Plan" : `Switch to ${plan.name}`}</span>
               </button>
             </div>
           );

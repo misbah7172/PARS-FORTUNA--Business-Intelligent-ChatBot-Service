@@ -470,6 +470,7 @@ async def get_tenant_usage(tenant_id: str, db: AsyncSession = Depends(get_db)):
 
     tier = getattr(tenant, "subscription_tier", "pro") or "pro"
     tier_limits = {
+        "free": {"query_limit": 100, "token_limit": 50_000, "base_cost": 0.0},
         "starter": {"query_limit": 5000, "token_limit": 1_000_000, "base_cost": 29.0},
         "pro": {"query_limit": 50_000, "token_limit": 10_000_000, "base_cost": 99.0},
         "enterprise": {"query_limit": 500_000, "token_limit": 100_000_000, "base_cost": 299.0},
@@ -539,7 +540,7 @@ async def get_tenant_usage(tenant_id: str, db: AsyncSession = Depends(get_db)):
 
 
 class SubscriptionUpdate(BaseModel):
-    subscription_tier: str = Field(..., description="starter | pro | enterprise")
+    subscription_tier: str = Field(..., description="free | starter | pro | enterprise")
 
 
 @router.patch("/{tenant_id}/subscription")
@@ -551,7 +552,7 @@ async def update_tenant_subscription(tenant_id: str, payload: SubscriptionUpdate
         raise HTTPException(status_code=404, detail="Tenant not found")
 
     tenant.subscription_tier = payload.subscription_tier
-    tenant.monthly_spend = 29.0 if payload.subscription_tier == "starter" else 99.0 if payload.subscription_tier == "pro" else 299.0
+    tenant.monthly_spend = 0.0 if payload.subscription_tier == "free" else 29.0 if payload.subscription_tier == "starter" else 99.0 if payload.subscription_tier == "pro" else 299.0
     await db.commit()
     await db.refresh(tenant)
 
