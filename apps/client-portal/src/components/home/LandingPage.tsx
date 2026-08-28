@@ -112,7 +112,7 @@ export function LandingPage({
   // FAQ Accordion State
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
-  // Wheel listener: when viewport is on the cards section, scroll wheel steps cards 1-by-1
+  // Wheel listener: when hovering over or focused on caching section, step cards 1-by-1
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
       const section = horizontalSectionRef.current;
@@ -120,8 +120,8 @@ export function LandingPage({
       if (!section || !track) return;
 
       const rect = section.getBoundingClientRect();
-      // Active when section is prominent in the viewport
-      const isSectionInMiddle = rect.top <= 120 && rect.bottom >= window.innerHeight - 120;
+      // Active when section is prominent in center viewport
+      const isSectionInMiddle = rect.top <= 150 && rect.bottom >= window.innerHeight - 150;
 
       if (!isSectionInMiddle) return;
 
@@ -138,7 +138,7 @@ export function LandingPage({
           setActiveCardIndex((prev) => Math.min(prev + 1, totalCards - 1));
           setTimeout(() => {
             isScrollingRef.current = false;
-          }, 400);
+          }, 350);
         }
       } else if (e.deltaY < 0) {
         // Scrolling Up (Previous Card)
@@ -149,7 +149,7 @@ export function LandingPage({
           setActiveCardIndex((prev) => Math.max(prev - 1, 0));
           setTimeout(() => {
             isScrollingRef.current = false;
-          }, 400);
+          }, 350);
         }
       }
     };
@@ -229,6 +229,12 @@ export function LandingPage({
             </a>
             <a href="#caching" className="hidden md:inline hover:text-white transition-colors duration-200 cursor-pointer">
               Caching
+            </a>
+            <a href="#publica" className="hidden lg:inline hover:text-white transition-colors duration-200 cursor-pointer">
+              v1.0 Publica
+            </a>
+            <a href="#changelog" className="hidden lg:inline hover:text-white transition-colors duration-200 cursor-pointer">
+              Changelog
             </a>
             <a href="#architecture" className="hidden md:inline hover:text-white transition-colors duration-200 cursor-pointer">
               Architecture
@@ -350,167 +356,164 @@ export function LandingPage({
       <section
         id="caching"
         ref={horizontalSectionRef}
-        className="relative h-[360vh] z-20 w-full"
+        className="w-full py-20 sm:py-28 relative z-20 overflow-hidden border-t border-white/[0.04]"
       >
-        {/* Pinned Sticky Viewport */}
-        <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-center bg-[#050608]/98 backdrop-blur-2xl border-y border-white/[0.05]">
-          <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full">
-            {/* Header Inside Sticky Section */}
-            <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 w-full">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-3">
-                  <span className="text-xs font-mono text-[#ccff00] uppercase tracking-wider font-bold">THE CACHING LAYER</span>
-                  <div className="h-px w-12 bg-[#ccff00]/40" />
-                </div>
-                <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
-                  Sub-15ms Semantic &amp; Exact Cache
-                </h2>
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full">
+          {/* Header Inside Section */}
+          <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 w-full">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-mono text-[#ccff00] uppercase tracking-wider font-bold">THE CACHING LAYER</span>
+                <div className="h-px w-12 bg-[#ccff00]/40" />
               </div>
-
-              <div className="flex items-center gap-4 text-xs font-mono text-zinc-400">
-                <span className="hidden sm:inline text-zinc-500">STAGE [{activeCardIndex + 1}/4]</span>
-                
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={activeCardIndex === 0}
-                    onClick={() => setActiveCardIndex((prev) => Math.max(prev - 1, 0))}
-                    className="p-1.5 rounded-lg border border-white/10 hover:border-[#ccff00]/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
-                    title="Previous Card"
-                  >
-                    ←
-                  </button>
-                  <button
-                    type="button"
-                    disabled={activeCardIndex === 3}
-                    onClick={() => setActiveCardIndex((prev) => Math.min(prev + 1, 3))}
-                    className="p-1.5 rounded-lg border border-white/10 hover:border-[#ccff00]/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
-                    title="Next Card"
-                  >
-                    →
-                  </button>
-                </div>
-
-                <div className="w-20 h-1 bg-zinc-800 rounded-full overflow-hidden">
-                  <div
-                    className="bg-[#ccff00] h-full transition-all duration-500 ease-out shadow-[0_0_8px_#ccff00]"
-                    style={{ width: `${((activeCardIndex + 1) / 4) * 100}%` }}
-                  />
-                </div>
-              </div>
+              <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
+                Sub-15ms Semantic &amp; Exact Cache
+              </h2>
             </div>
 
-            {/* Horizontal Track Container */}
-            <div className="w-full overflow-visible">
-              <div
-                ref={cardsTrackRef}
-                className="flex gap-6 sm:gap-8 transition-transform duration-700 cubic-bezier(0.16, 1, 0.3, 1) pr-48"
-                style={{
-                  transform: `translateX(-${translateX}px)`,
-                }}
-              >
-                {/* Card 1: L1 Semantic Memory */}
-                <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all duration-300 ease-out hover:-translate-y-1 space-y-6 shadow-2xl relative overflow-hidden group">
-                  <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
-                    <Zap size={22} />
-                  </div>
-                  <div>
-                    <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight">
-                      L1 Semantic Memory
-                    </h3>
-                    <p className="text-xs sm:text-sm text-zinc-400 mt-2.5 leading-relaxed">
-                      Evaluates cosine distance between incoming prompts and previously synthesized answers. Instant &lt;15ms delivery for 0 token cost.
-                    </p>
-                  </div>
+            <div className="flex items-center gap-4 text-xs font-mono text-zinc-400">
+              <span className="hidden sm:inline text-zinc-500">STAGE [{activeCardIndex + 1}/4]</span>
 
-                  {/* Telemetry Metric Box */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-[#050608] border border-white/[0.06] flex items-center justify-between text-xs font-mono">
-                    <div className="space-y-1">
-                      <span className="text-[10px] text-zinc-500 block uppercase">SIMILARITY THRESHOLD</span>
-                      <span className="text-[#ccff00] font-bold text-sm">COSINE ≥ 0.95</span>
-                    </div>
-                    <div className="space-y-1 text-right">
-                      <span className="text-[10px] text-zinc-500 block uppercase">RESPONSE TIME</span>
-                      <span className="text-emerald-400 font-bold text-sm">12.4ms</span>
-                    </div>
-                  </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={activeCardIndex === 0}
+                  onClick={() => setActiveCardIndex((prev) => Math.max(prev - 1, 0))}
+                  className="p-1.5 rounded-lg border border-white/10 hover:border-[#ccff00]/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
+                  title="Previous Card"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  disabled={activeCardIndex === 3}
+                  onClick={() => setActiveCardIndex((prev) => Math.min(prev + 1, 3))}
+                  className="p-1.5 rounded-lg border border-white/10 hover:border-[#ccff00]/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
+                  title="Next Card"
+                >
+                  →
+                </button>
+              </div>
+
+              <div className="w-20 h-1 bg-zinc-800 rounded-full overflow-hidden">
+                <div
+                  className="bg-[#ccff00] h-full transition-all duration-500 ease-out shadow-[0_0_8px_#ccff00]"
+                  style={{ width: `${((activeCardIndex + 1) / 4) * 100}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Horizontal Track Container */}
+          <div className="w-full overflow-visible">
+            <div
+              ref={cardsTrackRef}
+              className="flex gap-6 sm:gap-8 transition-transform duration-700 cubic-bezier(0.16, 1, 0.3, 1) pr-48"
+              style={{
+                transform: `translateX(-${translateX}px)`,
+              }}
+            >
+              {/* Card 1: L1 Semantic Memory */}
+              <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all duration-300 ease-out hover:-translate-y-1 space-y-6 shadow-2xl relative overflow-hidden group">
+                <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
+                  <Zap size={22} />
+                </div>
+                <div>
+                  <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight">
+                    L1 Semantic Memory
+                  </h3>
+                  <p className="text-xs sm:text-sm text-zinc-400 mt-2.5 leading-relaxed">
+                    Evaluates cosine distance between incoming prompts and previously synthesized answers. Instant &lt;15ms delivery for 0 token cost.
+                  </p>
                 </div>
 
-                {/* Card 2: Query Deduplication */}
-                <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all duration-300 ease-out hover:-translate-y-1 space-y-6 shadow-2xl relative overflow-hidden group">
-                  <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
-                    <Layers size={22} />
+                {/* Telemetry Metric Box */}
+                <div className="p-4 sm:p-5 rounded-2xl bg-[#050608] border border-white/[0.06] flex items-center justify-between text-xs font-mono">
+                  <div className="space-y-1">
+                    <span className="text-[10px] text-zinc-500 block uppercase">SIMILARITY THRESHOLD</span>
+                    <span className="text-[#ccff00] font-bold text-sm">COSINE ≥ 0.95</span>
                   </div>
-                  <div>
-                    <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight">
-                      Query Deduplication
-                    </h3>
-                    <p className="text-xs sm:text-sm text-zinc-400 mt-2.5 leading-relaxed">
-                      Identical customer inquiries across your web app bypass redundant vector search passes, cutting model compute costs by over 80%.
-                    </p>
-                  </div>
-
-                  {/* Telemetry Grid */}
-                  <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center text-xs font-mono">
-                    <div className="p-3 sm:p-3.5 rounded-xl bg-[#050608] border border-white/[0.06]">
-                      <span className="text-[9px] text-zinc-500 block uppercase">CPU QUEUE</span>
-                      <span className="text-white font-bold">0ms</span>
-                    </div>
-                    <div className="p-3 sm:p-3.5 rounded-xl bg-[#050608] border border-[#ccff00]/20">
-                      <span className="text-[9px] text-zinc-500 block uppercase">TOKENS SAVED</span>
-                      <span className="text-[#ccff00] font-bold">98.4%</span>
-                    </div>
-                    <div className="p-3 sm:p-3.5 rounded-xl bg-[#050608] border border-white/[0.06]">
-                      <span className="text-[9px] text-zinc-500 block uppercase">HIT RATIO</span>
-                      <span className="text-emerald-400 font-bold">94.2%</span>
-                    </div>
+                  <div className="space-y-1 text-right">
+                    <span className="text-[10px] text-zinc-500 block uppercase">RESPONSE TIME</span>
+                    <span className="text-emerald-400 font-bold text-sm">12.4ms</span>
                   </div>
                 </div>
+              </div>
 
-                {/* Card 3: L2 Redis Multi-Tenant Partition */}
-                <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all duration-300 ease-out hover:-translate-y-1 space-y-6 shadow-2xl relative overflow-hidden group">
-                  <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
-                    <Database size={22} />
-                  </div>
-                  <div>
-                    <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight">
-                      L2 Redis Partition
-                    </h3>
-                    <p className="text-xs sm:text-sm text-zinc-400 mt-2.5 leading-relaxed">
-                      Persistent key-value caching partitioned by tenant UUID. Zero cross-company key collision or cache pollution.
-                    </p>
-                  </div>
-
-                  {/* Key-Value Block */}
-                  <div className="p-4 rounded-2xl bg-[#050608] border border-white/[0.06] space-y-2 text-xs font-mono">
-                    <div className="flex justify-between text-zinc-400">
-                      <span>KEY: <strong className="text-white">zenith:cache:84a2</strong></span>
-                      <span className="text-[#ccff00]">TTL 86400s</span>
-                    </div>
-                    <div className="p-2 rounded bg-zinc-900/60 text-[10px] text-zinc-300 truncate">
-                      PAYLOAD: {"{\"grounded\": true, \"citations\": 2, \"tokens\": 0}"}
-                    </div>
-                  </div>
+              {/* Card 2: Query Deduplication */}
+              <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all duration-300 ease-out hover:-translate-y-1 space-y-6 shadow-2xl relative overflow-hidden group">
+                <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
+                  <Layers size={22} />
+                </div>
+                <div>
+                  <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight">
+                    Query Deduplication
+                  </h3>
+                  <p className="text-xs sm:text-sm text-zinc-400 mt-2.5 leading-relaxed">
+                    Identical customer inquiries across your web app bypass redundant vector search passes, cutting model compute costs by over 80%.
+                  </p>
                 </div>
 
-                {/* Card 4: Novel Query Grounding */}
-                <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all duration-300 ease-out hover:-translate-y-1 space-y-6 shadow-2xl relative overflow-hidden group">
-                  <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
-                    <Bot size={22} />
+                {/* Telemetry Grid */}
+                <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center text-xs font-mono">
+                  <div className="p-3 sm:p-3.5 rounded-xl bg-[#050608] border border-white/[0.06]">
+                    <span className="text-[9px] text-zinc-500 block uppercase">CPU QUEUE</span>
+                    <span className="text-white font-bold">0ms</span>
                   </div>
-                  <div>
-                    <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight">
-                      Deep Vector Grounding
-                    </h3>
-                    <p className="text-xs sm:text-sm text-zinc-400 mt-2.5 leading-relaxed">
-                      When cache misses occur, the pipeline triggers dense BGE-M3 (1024-dim) vector retrieval + BM25 reciprocal reranking.
-                    </p>
+                  <div className="p-3 sm:p-3.5 rounded-xl bg-[#050608] border border-[#ccff00]/20">
+                    <span className="text-[9px] text-zinc-500 block uppercase">TOKENS SAVED</span>
+                    <span className="text-[#ccff00] font-bold">98.4%</span>
                   </div>
+                  <div className="p-3 sm:p-3.5 rounded-xl bg-[#050608] border border-white/[0.06]">
+                    <span className="text-[9px] text-zinc-500 block uppercase">HIT RATIO</span>
+                    <span className="text-emerald-400 font-bold">94.2%</span>
+                  </div>
+                </div>
+              </div>
 
-                  <div className="p-4 sm:p-5 rounded-2xl bg-[#050608] border border-white/[0.06] flex items-center justify-between text-xs font-mono">
-                    <span className="text-zinc-400">Qdrant Vector Cluster</span>
-                    <span className="text-emerald-400 font-bold text-sm">100% Grounded</span>
+              {/* Card 3: L2 Redis Multi-Tenant Partition */}
+              <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all duration-300 ease-out hover:-translate-y-1 space-y-6 shadow-2xl relative overflow-hidden group">
+                <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
+                  <Database size={22} />
+                </div>
+                <div>
+                  <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight">
+                    L2 Redis Partition
+                  </h3>
+                  <p className="text-xs sm:text-sm text-zinc-400 mt-2.5 leading-relaxed">
+                    Persistent key-value caching partitioned by tenant UUID. Zero cross-company key collision or cache pollution.
+                  </p>
+                </div>
+
+                {/* Key-Value Block */}
+                <div className="p-4 rounded-2xl bg-[#050608] border border-white/[0.06] space-y-2 text-xs font-mono">
+                  <div className="flex justify-between text-zinc-400">
+                    <span>KEY: <strong className="text-white">zenith:cache:84a2</strong></span>
+                    <span className="text-[#ccff00]">TTL 86400s</span>
                   </div>
+                  <div className="p-2 rounded bg-zinc-900/60 text-[10px] text-zinc-300 truncate">
+                    PAYLOAD: {"{\"grounded\": true, \"citations\": 2, \"tokens\": 0}"}
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 4: Novel Query Grounding */}
+              <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all duration-300 ease-out hover:-translate-y-1 space-y-6 shadow-2xl relative overflow-hidden group">
+                <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
+                  <Bot size={22} />
+                </div>
+                <div>
+                  <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight">
+                    Deep Vector Grounding
+                  </h3>
+                  <p className="text-xs sm:text-sm text-zinc-400 mt-2.5 leading-relaxed">
+                    When cache misses occur, the pipeline triggers dense BGE-M3 (1024-dim) vector retrieval + BM25 reciprocal reranking.
+                  </p>
+                </div>
+
+                <div className="p-4 sm:p-5 rounded-2xl bg-[#050608] border border-white/[0.06] flex items-center justify-between text-xs font-mono">
+                  <span className="text-zinc-400">Qdrant Vector Cluster</span>
+                  <span className="text-emerald-400 font-bold text-sm">100% Grounded</span>
                 </div>
               </div>
             </div>
@@ -518,7 +521,192 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* ── 6. FORTUNA High-Level Architecture Flow ── */}
+      {/* ── 6. PARS FORTUNA v1.0 PUBLICA Release Announcement ── */}
+      <section id="publica" className="w-full py-16 sm:py-24 relative z-10">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full">
+          <div className="rounded-3xl border border-white/10 bg-[#090a0f] p-8 sm:p-12 lg:p-14 relative overflow-hidden shadow-2xl">
+            {/* Subtle Neon Yellow Ambient Glow */}
+            <div className="absolute -right-16 -top-16 w-80 h-80 bg-[#ccff00]/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -left-16 -bottom-16 w-80 h-80 bg-[#ccff00]/5 rounded-full blur-3xl pointer-events-none" />
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center relative z-10">
+              {/* Left Column: Headline & Story */}
+              <div className="lg:col-span-7 space-y-5">
+                <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#ccff00]/10 border border-[#ccff00]/30 text-[#ccff00] text-xs font-mono font-semibold shadow-[0_0_12px_rgba(204,255,0,0.15)]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#ccff00] animate-pulse" />
+                  <span>PARS FORTUNA v1.0 PUBLICA</span>
+                  <span className="text-zinc-500">·</span>
+                  <span className="text-zinc-300">GENERAL AVAILABILITY</span>
+                </div>
+
+                <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-[1.15]">
+                  The next generation of enterprise grounded AI is now live.
+                </h2>
+
+                <p className="text-xs sm:text-sm lg:text-base text-zinc-400 leading-relaxed max-w-2xl">
+                  <strong className="text-white font-semibold">PARS FORTUNA v1.0 Publica</strong> is officially released for public enterprise deployments. Engineered from the ground up to eliminate hallucinations with dense BGE-M3 + BM25 hybrid fusion, cryptographic multi-tenant partitions, sub-15ms semantic memory caching, and real-time streaming SDKs.
+                </p>
+
+                <div className="pt-2 flex flex-wrap items-center gap-4 font-mono text-xs sm:text-sm">
+                  <button
+                    onClick={onOpenAuth}
+                    className="px-6 py-3 rounded-xl bg-[#ccff00] hover:bg-[#d9ff33] text-[#050608] font-bold transition-all duration-300 shadow-[0_0_20px_rgba(204,255,0,0.25)] hover:shadow-[0_0_28px_rgba(204,255,0,0.45)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                  >
+                    Deploy on v1.0 Publica →
+                  </button>
+                  <a
+                    href="#changelog"
+                    className="px-6 py-3 rounded-xl bg-[#050608] hover:bg-[#12141c] border border-white/10 text-white font-semibold transition-all duration-200 cursor-pointer hover:border-white/20"
+                  >
+                    Explore Changelog
+                  </a>
+                </div>
+              </div>
+
+              {/* Right Column: Spec Highlights Cards */}
+              <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5 font-mono">
+                <div className="p-4 sm:p-5 rounded-2xl bg-[#050608] border border-white/[0.08] space-y-1.5 group hover:border-[#ccff00]/40 transition-colors">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[#ccff00] font-bold">01. CRYPTOGRAPHIC PARTITIONS</span>
+                    <span className="text-zinc-500 text-[10px]">ISOLATED VPC</span>
+                  </div>
+                  <p className="text-xs text-zinc-400 leading-relaxed">
+                    Zero cross-tenant data leakage with cryptographic collection namespaces in PostgreSQL and Qdrant.
+                  </p>
+                </div>
+
+                <div className="p-4 sm:p-5 rounded-2xl bg-[#050608] border border-white/[0.08] space-y-1.5 group hover:border-[#ccff00]/40 transition-colors">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[#ccff00] font-bold">02. SUB-15MS L1 SEMANTIC CACHE</span>
+                    <span className="text-zinc-500 text-[10px]">0 TOKENS</span>
+                  </div>
+                  <p className="text-xs text-zinc-400 leading-relaxed">
+                    High-speed cosine similarity matching serving grounded answers at zero token consumption.
+                  </p>
+                </div>
+
+                <div className="p-4 sm:p-5 rounded-2xl bg-[#050608] border border-white/[0.08] space-y-1.5 group hover:border-[#ccff00]/40 transition-colors">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[#ccff00] font-bold">03. UNIVERSAL CLIENT SDKs</span>
+                    <span className="text-zinc-500 text-[10px]">REACT · PYTHON · SSE</span>
+                  </div>
+                  <p className="text-xs text-zinc-400 leading-relaxed">
+                    Drop-in customer chat widgets, SSE token streaming, and direct engineering telemetry hotlines.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 7. Changelog Timeline Section ── */}
+      <section id="changelog" className="w-full py-16 sm:py-24 relative z-10 border-t border-white/[0.04]">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full space-y-12">
+          {/* Header */}
+          <div className="space-y-3">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
+              Changelog
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-400 font-mono">
+              Continuous improvements, telemetry updates, and platform releases.
+            </p>
+          </div>
+
+          {/* Timeline Grid with Horizontal Connecting Line */}
+          <div className="relative pt-6">
+            {/* Horizontal Timeline Connector Bar */}
+            <div className="absolute top-[31px] left-0 right-0 h-px bg-white/10 hidden lg:block" />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 relative z-10">
+              {/* Item 1: Active Release */}
+              <div className="space-y-4 group cursor-pointer">
+                <div className="flex items-center">
+                  <div className="w-2.5 h-2.5 rounded-full bg-[#ccff00] shadow-[0_0_10px_#ccff00] ring-4 ring-[#ccff00]/20 transition-transform duration-300 group-hover:scale-125" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-sm sm:text-base font-bold text-white group-hover:text-[#ccff00] transition-colors duration-200">
+                    Publica v1.0
+                  </h3>
+                  <p className="text-xs text-zinc-400 leading-relaxed line-clamp-3">
+                    PARS FORTUNA v1.0 Publica is live with multi-tenant partitioning, hybrid vector search, and client portal.
+                  </p>
+                  <div className="text-[10px] font-mono text-zinc-500 uppercase font-semibold tracking-wider pt-1">
+                    AUG 28, 2026
+                  </div>
+                </div>
+              </div>
+
+              {/* Item 2 */}
+              <div className="space-y-4 group cursor-pointer">
+                <div className="flex items-center">
+                  <div className="w-2.5 h-2.5 rounded-full bg-zinc-600 ring-4 ring-white/5 transition-all duration-300 group-hover:bg-[#ccff00] group-hover:shadow-[0_0_10px_#ccff00] group-hover:scale-125" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-sm sm:text-base font-bold text-white group-hover:text-[#ccff00] transition-colors duration-200">
+                    Sub-15ms Semantic Cache
+                  </h3>
+                  <p className="text-xs text-zinc-400 leading-relaxed line-clamp-3">
+                    Integrated high-speed cosine similarity cache for zero-token grounded inference under 15ms.
+                  </p>
+                  <div className="text-[10px] font-mono text-zinc-500 uppercase font-semibold tracking-wider pt-1">
+                    AUG 19, 2026
+                  </div>
+                </div>
+              </div>
+
+              {/* Item 3 */}
+              <div className="space-y-4 group cursor-pointer">
+                <div className="flex items-center">
+                  <div className="w-2.5 h-2.5 rounded-full bg-zinc-600 ring-4 ring-white/5 transition-all duration-300 group-hover:bg-[#ccff00] group-hover:shadow-[0_0_10px_#ccff00] group-hover:scale-125" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-sm sm:text-base font-bold text-white group-hover:text-[#ccff00] transition-colors duration-200">
+                    Hybrid RAG Fusion
+                  </h3>
+                  <p className="text-xs text-zinc-400 leading-relaxed line-clamp-3">
+                    Reciprocal rank fusion combining dense 1024-dim BGE-M3 embeddings with BM25 sparse keyword matching.
+                  </p>
+                  <div className="text-[10px] font-mono text-zinc-500 uppercase font-semibold tracking-wider pt-1">
+                    AUG 13, 2026
+                  </div>
+                </div>
+              </div>
+
+              {/* Item 4 */}
+              <div className="space-y-4 group cursor-pointer">
+                <div className="flex items-center">
+                  <div className="w-2.5 h-2.5 rounded-full bg-zinc-600 ring-4 ring-white/5 transition-all duration-300 group-hover:bg-[#ccff00] group-hover:shadow-[0_0_10px_#ccff00] group-hover:scale-125" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-sm sm:text-base font-bold text-white group-hover:text-[#ccff00] transition-colors duration-200">
+                    Streaming Client SDK
+                  </h3>
+                  <p className="text-xs text-zinc-400 leading-relaxed line-clamp-3">
+                    Low-latency SSE token streaming with real-time citation attribution and direct engineering support hotline.
+                  </p>
+                  <div className="text-[10px] font-mono text-zinc-500 uppercase font-semibold tracking-wider pt-1">
+                    JUL 30, 2026
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* View All Link */}
+          <div className="pt-2">
+            <a
+              href="#architecture"
+              className="inline-flex items-center gap-2 text-xs font-mono text-zinc-400 hover:text-[#ccff00] transition-colors duration-200 group cursor-pointer"
+            >
+              <span>View all updates</span>
+              <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 8. FORTUNA High-Level Architecture Flow ── */}
       <section id="architecture" className="w-full py-24 sm:py-32 relative z-10">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full space-y-12">
           <div className="space-y-4 max-w-3xl">
