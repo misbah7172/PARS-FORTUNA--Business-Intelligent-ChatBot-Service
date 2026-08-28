@@ -277,19 +277,19 @@ export function SupportView({
             <h1 className="text-xl lg:text-2xl font-extrabold text-white">
               Direct Engineering Support Desk
             </h1>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#00e5ff]/15 text-[#00e5ff] border border-[#00e5ff]/30 font-semibold uppercase flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#00e5ff] animate-pulse" />
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#ccff00]/15 text-[#ccff00] border border-[#ccff00]/30 font-semibold uppercase flex items-center gap-1.5 shadow-[0_0_10px_rgba(204,255,0,0.15)]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#ccff00] animate-pulse" />
               <span>REAL-TIME HOTLINE</span>
             </span>
           </div>
-          <p className="text-xs text-[#8a8d9b] mt-1">
+          <p className="text-xs text-zinc-400 mt-1">
             Direct real-time communications channel with the PARS FORTUNA engineering desk. Messages sync automatically without page reload.
           </p>
         </div>
 
         <button
           onClick={() => setShowNewModal(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00e5ff] hover:bg-[#33ebff] text-[#08090c] font-bold text-xs transition-all shadow-[0_0_15px_rgba(0,229,255,0.2)] cursor-pointer font-mono"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#d9ff33] text-[#050608] font-bold text-xs transition-all shadow-[0_0_15px_rgba(204,255,0,0.25)] hover:shadow-[0_0_22px_rgba(204,255,0,0.4)] cursor-pointer font-mono"
         >
           <Plus size={15} />
           <span>New Support Inquiry</span>
@@ -297,22 +297,22 @@ export function SupportView({
       </div>
 
       {/* Main Support Desk Box */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 rounded-2xl border border-[#1e212b] bg-[#0b0d12] overflow-hidden shadow-2xl h-[650px]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 rounded-2xl border border-white/10 bg-[#090a0f] overflow-hidden shadow-2xl h-[650px]">
         {/* Left 4 Cols: Threads List */}
-        <div className="lg:col-span-4 border-r border-[#1e212b] bg-[#08090c] flex flex-col h-full font-mono">
-          <div className="p-4 border-b border-[#1e212b] flex items-center justify-between">
+        <div className="lg:col-span-4 border-r border-white/10 bg-[#050608] flex flex-col h-full font-mono">
+          <div className="p-4 border-b border-white/10 flex items-center justify-between">
             <span className="text-xs font-bold text-white">Inquiry History</span>
-            <span className="text-[10px] text-[#00e5ff]">{threads.length} Tickets</span>
+            <span className="text-[10px] text-[#ccff00]">{threads.length} Tickets</span>
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-[#1e212b]">
+          <div className="flex-1 overflow-y-auto divide-y divide-white/10">
             {loading ? (
-              <div className="flex items-center justify-center py-16 text-[#8a8d9b] text-xs">
-                <Loader2 size={16} className="animate-spin mr-2 text-[#00e5ff]" />
+              <div className="flex items-center justify-center py-16 text-zinc-400 text-xs">
+                <Loader2 size={16} className="animate-spin mr-2 text-[#ccff00]" />
                 Loading inquiries...
               </div>
             ) : threads.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 text-center text-[#8a8d9b] text-xs p-4">
+              <div className="flex flex-col items-center justify-center py-16 text-center text-zinc-500 text-xs p-4">
                 <Headphones size={32} className="opacity-30 mb-2" />
                 <span>No support tickets opened yet. Click "New Support Inquiry" to contact the engineering team.</span>
               </div>
@@ -326,8 +326,8 @@ export function SupportView({
                     className={cn(
                       "p-4 transition-all cursor-pointer space-y-1.5 text-left text-xs",
                       isSelected
-                        ? "bg-[#00e5ff]/10 border-l-2 border-[#00e5ff]"
-                        : "hover:bg-[#12141a]/60"
+                        ? "bg-[#ccff00]/10 border-l-2 border-[#ccff00]"
+                        : "hover:bg-[#12141c]/60"
                     )}
                   >
                     <div className="flex items-center justify-between">
@@ -338,15 +338,15 @@ export function SupportView({
                         className={cn(
                           "text-[9px] font-mono px-1.5 py-0.2 rounded uppercase",
                           t.status === "open"
-                            ? "bg-[#00e5ff]/15 text-[#00e5ff] border border-[#00e5ff]/30"
-                            : "bg-[#161820] text-[#8a8d9b]"
+                            ? "bg-[#ccff00]/15 text-[#ccff00] border border-[#ccff00]/30"
+                            : "bg-[#12141c] text-zinc-400"
                         )}
                       >
                         {t.status}
                       </span>
                     </div>
 
-                    <p className="text-[11px] text-[#8a8d9b] line-clamp-1">
+                    <p className="text-[11px] text-zinc-400 line-clamp-1">
                       {t.lastMessage || "No messages yet"}
                     </p>
 
@@ -362,38 +362,38 @@ export function SupportView({
         </div>
 
         {/* Right 8 Cols: Live Chat Area */}
-        <div className="lg:col-span-8 flex flex-col h-full bg-[#0b0d12]">
+        <div className="lg:col-span-8 flex flex-col h-full bg-[#090a0f]">
           {activeThread ? (
             <>
               {/* Header */}
-              <div className="px-6 py-4 border-b border-[#1e212b] bg-[#08090c] flex items-center justify-between shrink-0 font-mono">
+              <div className="px-6 py-4 border-b border-white/10 bg-[#050608] flex items-center justify-between shrink-0 font-mono">
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-bold text-white">{activeThread.subject}</h3>
-                    <span className="text-[10px] px-2 py-0.2 rounded bg-[#161820] text-zinc-300 border border-[#1e212b] capitalize">
+                    <span className="text-[10px] px-2 py-0.2 rounded bg-[#12141c] text-zinc-300 border border-white/10 capitalize">
                       {activeThread.category}
                     </span>
                   </div>
-                  <span className="text-[10px] text-[#8a8d9b]">
-                    Priority: <strong className="uppercase text-[#00e5ff]">{activeThread.priority}</strong>
+                  <span className="text-[10px] text-zinc-400">
+                    Priority: <strong className="uppercase text-[#ccff00]">{activeThread.priority}</strong>
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5 text-xs text-[#00e5ff] bg-[#00e5ff]/10 px-3 py-1 rounded-full border border-[#00e5ff]/20">
-                  <span className="w-2 h-2 rounded-full bg-[#10b981] animate-pulse" />
+                <div className="flex items-center gap-1.5 text-xs text-[#ccff00] bg-[#ccff00]/10 px-3 py-1 rounded-full border border-[#ccff00]/20">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                   <span>PARS FORTUNA Desk Live</span>
                 </div>
               </div>
 
               {/* Messages Feed */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
+              <div className="flex-1 overflow-y-auto p-6 space-y-4 text-xs font-mono">
                 {msgsLoading && messages.length === 0 ? (
-                  <div className="flex items-center justify-center py-16 text-[#8a8d9b] font-mono">
-                    <Loader2 size={16} className="animate-spin mr-2 text-[#00e5ff]" />
+                  <div className="flex items-center justify-center py-16 text-zinc-400">
+                    <Loader2 size={16} className="animate-spin mr-2 text-[#ccff00]" />
                     Loading messages...
                   </div>
                 ) : messages.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-16 text-center text-[#8a8d9b]">
+                  <div className="flex flex-col items-center justify-center py-16 text-center text-zinc-500">
                     <MessageSquare size={32} className="opacity-30 mb-2" />
                     <span>No messages in this inquiry thread yet.</span>
                   </div>
@@ -408,15 +408,15 @@ export function SupportView({
                           isClient ? "ml-auto items-end" : "mr-auto items-start"
                         )}
                       >
-                        <div className="flex items-center gap-1.5 mb-1 text-[10px] text-[#8a8d9b] font-mono">
+                        <div className="flex items-center gap-1.5 mb-1 text-[10px] text-zinc-500">
                           {isClient ? (
                             <>
-                              <span className="font-semibold text-zinc-200">{m.senderName || "You"}</span>
+                              <span className="font-semibold text-zinc-300">{m.senderName || "You"}</span>
                             </>
                           ) : (
                             <>
-                              <ShieldCheck size={11} className="text-[#00e5ff]" />
-                              <span className="font-bold text-[#00e5ff]">PARS FORTUNA Operations Desk</span>
+                              <ShieldCheck size={11} className="text-[#ccff00]" />
+                              <span className="font-bold text-[#ccff00]">PARS FORTUNA Operations Desk</span>
                             </>
                           )}
                           <span>· {new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
@@ -426,8 +426,8 @@ export function SupportView({
                           className={cn(
                             "p-3.5 rounded-2xl leading-relaxed whitespace-pre-wrap shadow-sm text-xs",
                             isClient
-                              ? "bg-[#00e5ff] text-[#08090c] font-semibold rounded-br-xs"
-                              : "bg-[#0e1015] border border-[#1e212b] text-zinc-200 rounded-bl-xs"
+                              ? "bg-[#ccff00] text-[#050608] font-semibold rounded-br-xs"
+                              : "bg-[#050608] border border-white/10 text-zinc-200 rounded-bl-xs"
                           )}
                         >
                           {m.content}
@@ -440,18 +440,18 @@ export function SupportView({
               </div>
 
               {/* Reply Form */}
-              <form onSubmit={handleSendReply} className="p-4 border-t border-[#1e212b] bg-[#08090c] flex items-center gap-2">
+              <form onSubmit={handleSendReply} className="p-4 border-t border-white/10 bg-[#050608] flex items-center gap-2 font-mono">
                 <input
                   type="text"
                   placeholder="Type message to PARS FORTUNA team..."
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
-                  className="flex-1 px-4 py-2.5 text-xs rounded-lg bg-[#0e1015] border border-[#1e212b] text-white placeholder:text-[#8a8d9b] outline-none focus:border-[#00e5ff]"
+                  className="flex-1 px-4 py-2.5 text-xs rounded-lg bg-[#090a0f] border border-white/10 text-white placeholder:text-zinc-500 outline-none focus:border-[#ccff00] transition-colors"
                 />
                 <button
                   type="submit"
                   disabled={!replyText.trim() || sending}
-                  className="flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold rounded-lg bg-[#00e5ff] hover:bg-[#33ebff] text-[#08090c] transition-all shadow-xs disabled:opacity-50 cursor-pointer font-mono"
+                  className="flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold rounded-lg bg-[#ccff00] hover:bg-[#d9ff33] text-[#050608] transition-all shadow-xs disabled:opacity-50 cursor-pointer"
                 >
                   {sending ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
                   <span>Send</span>
@@ -459,7 +459,7 @@ export function SupportView({
               </form>
             </>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-[#8a8d9b] text-xs">
+            <div className="flex-1 flex flex-col items-center justify-center text-zinc-500 text-xs font-mono">
               <Headphones size={36} className="opacity-30 mb-2" />
               <span>Select an inquiry from the left to view messages</span>
             </div>
@@ -469,21 +469,21 @@ export function SupportView({
 
       {/* New Inquiry Modal */}
       {showNewModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4 animate-fade-in font-sans">
-          <div className="w-full max-w-lg rounded-2xl border border-[#1e212b] bg-[#0b0d12] p-6 shadow-2xl space-y-6 animate-scale-in">
-            <div className="flex items-center justify-between pb-3 border-b border-[#1e212b]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-in font-['Google_Sans',sans-serif]">
+          <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#090a0f] p-6 shadow-2xl space-y-6 animate-scale-in">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-[#00e5ff]/10 border border-[#00e5ff]/20 text-[#00e5ff] flex items-center justify-center font-bold">
+                <div className="w-8 h-8 rounded-lg bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center font-bold shadow-[0_0_10px_rgba(204,255,0,0.15)]">
                   <Headphones size={16} />
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-white font-mono">Create Support Inquiry</h3>
-                  <p className="text-xs text-[#8a8d9b]">Direct transmission to PARS FORTUNA engineering desk</p>
+                  <p className="text-xs text-zinc-400">Direct transmission to PARS FORTUNA engineering desk</p>
                 </div>
               </div>
               <button
                 onClick={() => setShowNewModal(false)}
-                className="p-1 rounded-lg text-[#8a8d9b] hover:text-white hover:bg-[#161820] transition-colors cursor-pointer"
+                className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-[#12141c] transition-colors cursor-pointer"
               >
                 <X size={16} />
               </button>
@@ -498,7 +498,7 @@ export function SupportView({
                   placeholder="e.g. Assistance with RAG retrieval parameters or custom integration"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff]"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#050608] border border-white/10 text-white outline-none focus:border-[#ccff00] transition-colors"
                 />
               </div>
 
@@ -508,7 +508,7 @@ export function SupportView({
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as any)}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff]"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#050608] border border-white/10 text-white outline-none focus:border-[#ccff00] transition-colors"
                   >
                     <option value="technical">Technical Support</option>
                     <option value="integration">SDK &amp; API Integration</option>
@@ -522,7 +522,7 @@ export function SupportView({
                   <select
                     value={priority}
                     onChange={(e) => setPriority(e.target.value as any)}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff]"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#050608] border border-white/10 text-white outline-none focus:border-[#ccff00] transition-colors"
                   >
                     <option value="low">Low Priority</option>
                     <option value="medium">Medium Priority</option>
@@ -540,7 +540,7 @@ export function SupportView({
                   placeholder="Describe what you need assistance with..."
                   value={initialMessage}
                   onChange={(e) => setInitialMessage(e.target.value)}
-                  className="w-full p-3.5 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff] leading-relaxed resize-none"
+                  className="w-full p-3.5 rounded-lg bg-[#050608] border border-white/10 text-white outline-none focus:border-[#ccff00] leading-relaxed resize-none transition-colors"
                 />
               </div>
 
@@ -548,16 +548,16 @@ export function SupportView({
                 <button
                   type="button"
                   onClick={() => setShowNewModal(false)}
-                  className="px-4 py-2 rounded-lg bg-[#0e1015] hover:bg-[#161820] border border-[#1e212b] text-zinc-300 font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#050608] hover:bg-[#12141c] border border-white/10 text-zinc-300 font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating || !subject.trim() || !initialMessage.trim()}
-                  className="flex items-center gap-2 px-5 py-2 rounded-lg bg-[#00e5ff] hover:bg-[#33ebff] text-[#08090c] font-bold transition-all shadow-md cursor-pointer disabled:opacity-50"
+                  className="flex items-center gap-2 px-5 py-2 rounded-lg bg-[#ccff00] hover:bg-[#d9ff33] text-[#050608] font-bold transition-all shadow-md cursor-pointer disabled:opacity-50"
                 >
-                  {creating && <Loader2 size={14} className="animate-spin" />}
+                  {creating && <Loader2 size={14} className="animate-spin text-[#050608]" />}
                   <span>{creating ? "Transmitting..." : "Send Inquiry"}</span>
                 </button>
               </div>

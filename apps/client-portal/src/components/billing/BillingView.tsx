@@ -135,11 +135,11 @@ export function BillingView({
           <h1 className="text-xl lg:text-2xl font-extrabold text-white">
             Cost, Usage &amp; Subscription Plans
           </h1>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#161820] text-[#00e5ff] border border-[#1e212b] font-semibold uppercase">
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#12141c] text-[#ccff00] border border-white/10 font-semibold uppercase">
             SUBSCRIPTION SERVICE
           </span>
         </div>
-        <p className="text-xs text-[#8a8d9b] mt-1">
+        <p className="text-xs text-zinc-400 mt-1">
           Manage your cloud subscription tier, inspect live token volume, and scale your chatbot's compute capacity.
         </p>
       </div>
@@ -162,13 +162,13 @@ export function BillingView({
               className={cn(
                 "p-5 rounded-2xl border flex flex-col justify-between space-y-5 transition-all relative overflow-hidden",
                 plan.recommended
-                  ? "border-[#00e5ff] bg-[#0b0d12] shadow-xl shadow-[#00e5ff]/10"
-                  : "border-[#1e212b] bg-[#0b0d12]"
+                  ? "border-[#ccff00] bg-[#090a0f] shadow-xl shadow-[#ccff00]/10"
+                  : "border-white/10 bg-[#090a0f]"
               )}
             >
               {plan.recommended && (
                 <div className="absolute top-3.5 right-3.5">
-                  <span className="px-2 py-0.5 rounded text-[8px] font-bold bg-[#00e5ff] text-[#08090c] uppercase font-mono">
+                  <span className="px-2 py-0.5 rounded text-[8px] font-bold bg-[#ccff00] text-[#050608] uppercase font-mono">
                     RECOMMENDED
                   </span>
                 </div>
@@ -177,18 +177,18 @@ export function BillingView({
               <div className="space-y-3">
                 <div>
                   <h3 className="text-base font-bold text-white font-mono">{plan.name}</h3>
-                  <p className="text-[11px] text-[#8a8d9b] mt-0.5 min-h-[30px]">{plan.desc}</p>
+                  <p className="text-[11px] text-zinc-400 mt-0.5 min-h-[30px]">{plan.desc}</p>
                 </div>
 
                 <div className="flex items-baseline gap-1 font-mono">
                   <span className="text-2xl font-extrabold text-white">${plan.price}</span>
-                  <span className="text-[11px] text-[#8a8d9b]">/{plan.period}</span>
+                  <span className="text-[11px] text-zinc-500">/{plan.period}</span>
                 </div>
 
-                <div className="pt-3 border-t border-[#1e212b] space-y-2 text-[11px] text-zinc-300">
+                <div className="pt-3 border-t border-white/10 space-y-2 text-[11px] text-zinc-300 font-mono">
                   {plan.features.map((f, i) => (
                     <div key={i} className="flex items-start gap-2">
-                      <Check size={13} className="text-[#00e5ff] shrink-0 mt-0.5" />
+                      <Check size={13} className="text-[#ccff00] shrink-0 mt-0.5" />
                       <span className="leading-tight">{f}</span>
                     </div>
                   ))}
@@ -201,10 +201,10 @@ export function BillingView({
                 className={cn(
                   "w-full py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer shadow-sm flex items-center justify-center gap-2 font-mono",
                   isCurrent
-                    ? "bg-[#0e1015] text-[#00e5ff] border border-[#00e5ff]/30 cursor-default"
+                    ? "bg-[#050608] text-[#ccff00] border border-[#ccff00]/30 cursor-default"
                     : plan.recommended
-                    ? "bg-[#00e5ff] hover:bg-[#33ebff] text-[#08090c] shadow-md"
-                    : "bg-[#0e1015] hover:bg-[#161820] border border-[#1e212b] text-white"
+                    ? "bg-[#ccff00] hover:bg-[#d9ff33] text-[#050608] shadow-[0_0_15px_rgba(204,255,0,0.25)]"
+                    : "bg-[#050608] hover:bg-[#12141c] border border-white/10 text-white"
                 )}
               >
                 {isUpdating && <Loader2 size={13} className="animate-spin" />}
@@ -216,64 +216,64 @@ export function BillingView({
       </div>
 
       {/* Live Resource Usage Tracker */}
-      <div className="p-6 rounded-2xl border border-[#1e212b] bg-[#0b0d12] space-y-6">
+      <div className="p-6 rounded-2xl border border-white/10 bg-[#090a0f] space-y-6">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-bold text-white flex items-center gap-2 font-mono">
-            <TrendingUp size={18} className="text-[#00e5ff]" />
+            <TrendingUp size={18} className="text-[#ccff00]" />
             <span>Real-time Compute &amp; Storage Metering (Live Calculations)</span>
           </h3>
-          <span className="text-xs font-mono text-[#8a8d9b]">
+          <span className="text-xs font-mono text-zinc-400">
             Total Monthly Spend: <strong className="text-white">${totalBill.toFixed(2)}</strong>
           </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs font-mono">
           {/* Queries */}
-          <div className="p-4 rounded-xl bg-[#0e1015] border border-[#1e212b] space-y-2">
-            <span className="font-semibold text-[#8a8d9b] uppercase">Monthly Query Quota</span>
+          <div className="p-4 rounded-xl bg-[#050608] border border-white/10 space-y-2">
+            <span className="font-semibold text-zinc-400 uppercase">Monthly Query Quota</span>
             <div className="flex items-baseline justify-between">
               <span className="text-xl font-extrabold text-white">
                 {queryCount.toLocaleString()}
               </span>
-              <span className="text-[#8a8d9b]">/ {queryLimit.toLocaleString()}</span>
+              <span className="text-zinc-500">/ {queryLimit.toLocaleString()}</span>
             </div>
-            <div className="w-full bg-[#161820] rounded-full h-1.5 overflow-hidden">
+            <div className="w-full bg-[#12141c] rounded-full h-1.5 overflow-hidden">
               <div
-                className="bg-[#00e5ff] h-full rounded-full transition-all"
+                className="bg-[#ccff00] h-full rounded-full transition-all shadow-[0_0_8px_#ccff00]"
                 style={{ width: `${Math.min(100, (queryCount / (queryLimit || 1)) * 100)}%` }}
               />
             </div>
           </div>
 
           {/* Tokens */}
-          <div className="p-4 rounded-xl bg-[#0e1015] border border-[#1e212b] space-y-2">
-            <span className="font-semibold text-[#8a8d9b] uppercase">Tokens Processed</span>
+          <div className="p-4 rounded-xl bg-[#050608] border border-white/10 space-y-2">
+            <span className="font-semibold text-zinc-400 uppercase">Tokens Processed</span>
             <div className="flex items-baseline justify-between">
               <span className="text-xl font-extrabold text-white">
                 {tokenCount > 1000 ? `${(tokenCount / 1000).toFixed(1)}k` : tokenCount}
               </span>
-              <span className="text-[#8a8d9b]">/ {(tokenLimit / 1_000_000).toFixed(0)}M</span>
+              <span className="text-zinc-500">/ {(tokenLimit / 1_000_000).toFixed(0)}M</span>
             </div>
-            <div className="w-full bg-[#161820] rounded-full h-1.5 overflow-hidden">
+            <div className="w-full bg-[#12141c] rounded-full h-1.5 overflow-hidden">
               <div
-                className="bg-[#00e5ff] h-full rounded-full transition-all"
+                className="bg-[#ccff00] h-full rounded-full transition-all shadow-[0_0_8px_#ccff00]"
                 style={{ width: `${Math.min(100, (tokenCount / (tokenLimit || 1)) * 100)}%` }}
               />
             </div>
           </div>
 
           {/* Vector Storage */}
-          <div className="p-4 rounded-xl bg-[#0e1015] border border-[#1e212b] space-y-2">
-            <span className="font-semibold text-[#8a8d9b] uppercase">Vector Storage Used</span>
+          <div className="p-4 rounded-xl bg-[#050608] border border-white/10 space-y-2">
+            <span className="font-semibold text-zinc-400 uppercase">Vector Storage Used</span>
             <div className="flex items-baseline justify-between">
               <span className="text-xl font-extrabold text-white">
                 {storageMb.toFixed(2)} MB
               </span>
-              <span className="text-[#8a8d9b]">/ 1,000 MB</span>
+              <span className="text-zinc-500">/ 1,000 MB</span>
             </div>
-            <div className="w-full bg-[#161820] rounded-full h-1.5 overflow-hidden">
+            <div className="w-full bg-[#12141c] rounded-full h-1.5 overflow-hidden">
               <div
-                className="bg-[#00e5ff] h-full rounded-full transition-all"
+                className="bg-[#ccff00] h-full rounded-full transition-all shadow-[0_0_8px_#ccff00]"
                 style={{ width: `${Math.min(100, (storageMb / 1000) * 100)}%` }}
               />
             </div>
