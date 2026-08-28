@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/appStore";
-import { mockKnowledgeBases, mockDocuments } from "@/mock/data";
+import { useKnowledgeBases } from "@/hooks/useApi";
+import { mockDocuments } from "@/mock/data";
 import type { KnowledgeBase, Document } from "@/types";
 import {
   Database,
@@ -29,7 +30,9 @@ export function KnowledgeBaseList() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  const selectedKB = mockKnowledgeBases.find((kb) => kb.id === activeKnowledgeBaseId);
+  const { knowledgeBases } = useKnowledgeBases();
+
+  const selectedKB = knowledgeBases.find((kb) => kb.id === activeKnowledgeBaseId);
 
   if (selectedKB) {
     return (
@@ -40,7 +43,7 @@ export function KnowledgeBaseList() {
     );
   }
 
-  const filtered = mockKnowledgeBases.filter((kb) => {
+  const filtered = knowledgeBases.filter((kb) => {
     const matchesSearch =
       kb.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       kb.description.toLowerCase().includes(searchQuery.toLowerCase());

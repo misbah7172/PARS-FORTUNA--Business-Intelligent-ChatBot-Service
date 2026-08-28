@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/appStore";
-import { mockConversations, mockMessages, mockChatbots } from "@/mock/data";
+import { useChatbots, useConversations, useMessages } from "@/hooks/useApi";
 import {
   Send,
   Plus,
@@ -27,9 +27,11 @@ export function ChatView() {
   const [showCitations, setShowCitations] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const activeChatbot = mockChatbots.find((c) => c.id === activeChatbotId);
-  const conversations = mockConversations.filter((c) => c.chatbotId === activeChatbotId);
-  const messages = mockMessages.filter((m) => m.conversationId === activeConversationId);
+  const { chatbots } = useChatbots();
+  const { conversations } = useConversations(activeChatbotId);
+  const { messages } = useMessages(activeConversationId);
+
+  const activeChatbot = chatbots.find((c) => c.id === activeChatbotId);
 
   const handleCopy = (id: string, text: string) => {
     navigator.clipboard.writeText(text);

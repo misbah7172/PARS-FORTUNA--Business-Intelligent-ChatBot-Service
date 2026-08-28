@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { mockChatbots, mockKnowledgeBases } from "@/mock/data";
-import type { Chatbot } from "@/types";
+import { useChatbots, useKnowledgeBases } from "@/hooks/useApi";
+import type { Chatbot, KnowledgeBase } from "@/types";
 import {
   Plus,
   Search,
@@ -25,7 +25,10 @@ export function ChatbotList() {
   const [selectedChatbot, setSelectedChatbot] = useState<Chatbot | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const filteredChatbots = mockChatbots.filter(
+  const { chatbots, isLive } = useChatbots();
+  const { knowledgeBases } = useKnowledgeBases();
+
+  const filteredChatbots = chatbots.filter(
     (cb) =>
       cb.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       cb.description.toLowerCase().includes(searchQuery.toLowerCase())
@@ -35,6 +38,7 @@ export function ChatbotList() {
     return (
       <ChatbotBuilder
         chatbot={selectedChatbot}
+        knowledgeBases={knowledgeBases}
         onBack={() => setSelectedChatbot(null)}
       />
     );
@@ -53,7 +57,7 @@ export function ChatbotList() {
           </p>
         </div>
         <button
-          onClick={() => setSelectedChatbot(mockChatbots[0])}
+          onClick={() => setSelectedChatbot(chatbots[0])}
           className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:opacity-90 shadow-xs transition-all self-start sm:self-auto"
         >
           <Plus size={15} />
@@ -129,7 +133,7 @@ export function ChatbotList() {
 
         {/* Create Card */}
         <div
-          onClick={() => setSelectedChatbot(mockChatbots[0])}
+          onClick={() => setSelectedChatbot(chatbots[0])}
           className="flex flex-col items-center justify-center p-6 rounded-2xl border-2 border-dashed border-border hover:border-primary/50 hover:bg-muted/30 cursor-pointer transition-all min-h-[200px] text-center"
         >
           <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center mb-3 text-muted-foreground">
@@ -161,7 +165,7 @@ function ChatbotStatusBadge({ status }: { status: Chatbot["status"] }) {
 }
 
 // ===== Full-screen Chatbot Builder =====
-function ChatbotBuilder({ chatbot, onBack }: { chatbot: Chatbot; onBack: () => void }) {
+function ChatbotBuilder({ chatbot, knowledgeBases, onBack }: { chatbot: Chatbot; knowledgeBases: KnowledgeBase[]; onBack: () => void }) {
   const [activeTab, setActiveTab] = useState("general");
 
   const tabs = [
@@ -277,7 +281,7 @@ function ChatbotBuilder({ chatbot, onBack }: { chatbot: Chatbot; onBack: () => v
                 <h3 className="text-sm font-bold text-foreground">Grounding Knowledge Bases</h3>
                 <p className="text-muted-foreground text-[11px]">Select which document collections this bot can retrieve from</p>
                 <div className="space-y-2">
-                  {mockKnowledgeBases.map((kb) => (
+                  {knowledgeBases.map((kb: KnowledgeBase) => (
                     <label
                       key={kb.id}
                       className={cn(
