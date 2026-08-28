@@ -1,5 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import {
+  listTenants,
+  createTenant,
+  updateTenant,
+  deleteTenant,
+  regenerateTenantApiKey,
+  type ApiTenant,
+  type CreateTenantPayload,
+  type UpdateTenantPayload,
   listChatbots,
   createChatbot,
   updateChatbot,
@@ -30,9 +38,25 @@ import {
   type ApiMessage,
   type HealthStatus,
 } from "@/lib/api";
-import type { Chatbot, KnowledgeBase, Conversation, Message, Document } from "@/types";
+import type { Chatbot, KnowledgeBase, Conversation, Message, Document, BusinessClient } from "@/types";
 
 // ── Helpers: map API shapes → frontend types ──
+
+function mapApiTenant(api: ApiTenant): BusinessClient {
+  return {
+    id: api.id,
+    name: api.name,
+    slug: api.slug,
+    apiKey: api.api_key || "",
+    isActive: api.is_active,
+    industry: api.industry || "",
+    contactEmail: api.contact_email || "",
+    chatbotCount: api.chatbot_count || 0,
+    knowledgeBaseCount: api.knowledge_base_count || 0,
+    createdAt: api.created_at,
+    updatedAt: api.updated_at,
+  };
+}
 
 function mapApiChatbot(api: any): Chatbot {
   const cfg = api.config || {};
@@ -99,6 +123,58 @@ function mapApiMessage(m: any): Message {
     citations: m.citations,
     createdAt: m.createdAt || m.created_at || new Date().toISOString(),
   };
+}
+
+// ── useTenants Hook (Business Clients) ──
+
+export function useTenants() {
+  const [tenants, setTenants] = useState<BusinessClient[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      setLoading(true);
+      const data = await listTenants();
+      setTenants((data || []).map(mapApiTenant));
+      setError(null);
+    } catch (e: any) {
+      console.warn("Failed to fetch tenants from API:", e);
+      setTenants([]);
+      setError(e.message || "Failed to load business clients");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const add = async (payload: CreateTenantPayload) => {
+    const created = await createTenant(payload);
+    await refresh();
+    return mapApiTenant(created);
+  };
+
+  const update = async (id: string, payload: UpdateTenantPayload) => {
+    const updated = await updateTenant(id, payload);
+    await refresh();
+    return mapApiTenant(updated);
+  };
+
+  const remove = async (id: string) => {
+    await deleteTenant(id);
+    await refresh();
+  };
+
+  const regenerateKey = async (id: string) => {
+    const updated = await regenerateTenantApiKey(id);
+    await refresh();
+    return mapApiTenant(updated);
+  };
+
+  return { tenants, loading, error, refresh, add, update, remove, regenerateKey };
 }
 
 // ── useChatbots Hook ──

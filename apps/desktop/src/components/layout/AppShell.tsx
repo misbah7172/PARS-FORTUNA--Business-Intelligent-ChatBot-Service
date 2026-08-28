@@ -4,6 +4,7 @@ import { Sidebar } from "./Sidebar";
 import { DebugPanel } from "./DebugPanel";
 import { ChatView } from "@/components/chat/ChatView";
 import { ChatbotList } from "@/components/chatbots/ChatbotList";
+import { TenantManager } from "@/components/tenants/TenantManager";
 import { KnowledgeBaseList } from "@/components/knowledge/KnowledgeBaseList";
 import { EvaluationView } from "@/components/evaluation/EvaluationView";
 import { AnalyticsDashboard } from "@/components/analytics/AnalyticsDashboard";
@@ -20,6 +21,7 @@ import {
 
 const sectionComponents = {
   chat: ChatView,
+  clients: TenantManager,
   chatbots: ChatbotList,
   knowledge: KnowledgeBaseList,
   evaluation: EvaluationView,
@@ -29,6 +31,7 @@ const sectionComponents = {
 
 const sectionTitles = {
   chat: "Chat & Conversations",
+  clients: "Business Clients & Tenants",
   chatbots: "Chatbot Builder",
   knowledge: "Knowledge Bases & Documents",
   evaluation: "RAG Evaluation & Benchmarks",

@@ -47,6 +47,68 @@ export async function checkHealth(): Promise<HealthStatus> {
   return apiFetch<HealthStatus>("/health");
 }
 
+// ── Tenants (Business Clients) ──
+
+export interface ApiTenant {
+  id: string;
+  name: string;
+  slug: string;
+  api_key: string;
+  is_active: boolean;
+  industry: string;
+  contact_email: string;
+  chatbot_count: number;
+  knowledge_base_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateTenantPayload {
+  name: string;
+  slug: string;
+  industry?: string;
+  contact_email?: string;
+}
+
+export interface UpdateTenantPayload {
+  name?: string;
+  industry?: string;
+  contact_email?: string;
+  is_active?: boolean;
+}
+
+export async function listTenants(): Promise<ApiTenant[]> {
+  return apiFetch<ApiTenant[]>("/tenants");
+}
+
+export async function getTenant(id: string): Promise<ApiTenant> {
+  return apiFetch<ApiTenant>(`/tenants/${id}`);
+}
+
+export async function createTenant(payload: CreateTenantPayload): Promise<ApiTenant> {
+  return apiFetch<ApiTenant>("/tenants", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateTenant(id: string, payload: UpdateTenantPayload): Promise<ApiTenant> {
+  return apiFetch<ApiTenant>(`/tenants/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteTenant(id: string): Promise<void> {
+  return apiFetch<void>(`/tenants/${id}`, { method: "DELETE" });
+}
+
+export async function regenerateTenantApiKey(id: string): Promise<ApiTenant> {
+  return apiFetch<ApiTenant>(`/tenants/${id}/regenerate-key`, {
+    method: "POST",
+  });
+}
+
 // ── Chatbots ──
 
 export interface ApiChatbot {

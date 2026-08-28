@@ -18,6 +18,7 @@ import {
   MoreVertical,
   Layers,
   Sparkles,
+  Building2,
 } from "lucide-react";
 
 interface NavItem {
@@ -28,6 +29,7 @@ interface NavItem {
 
 const platformNavItems: NavItem[] = [
   { id: "chat", label: "Dashboard / Chat", icon: <MessageSquare size={17} /> },
+  { id: "clients", label: "Business Clients", icon: <Building2 size={17} /> },
   { id: "chatbots", label: "Chatbot Builder", icon: <Bot size={17} /> },
   { id: "analytics", label: "Analytics & Stats", icon: <BarChart3 size={17} /> },
 ];

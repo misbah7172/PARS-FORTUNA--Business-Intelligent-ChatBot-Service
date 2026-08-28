@@ -191,6 +191,21 @@ export interface ErrorDistribution {
   percentage: number;
 }
 
+// ===== Business Client / Tenant Types =====
+export interface BusinessClient {
+  id: string;
+  name: string;
+  slug: string;
+  apiKey: string;
+  isActive: boolean;
+  industry: string;
+  contactEmail: string;
+  chatbotCount: number;
+  knowledgeBaseCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 // ===== Settings Types =====
 export interface AppSettings {
   theme: "light" | "dark" | "system";
@@ -213,6 +228,7 @@ export interface ProviderConfig {
 export type NavSection =
   | "chat"
   | "chatbots"
+  | "clients"
   | "knowledge"
   | "evaluation"
   | "analytics"

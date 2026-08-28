@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/appStore";
-import { useChatbots } from "@/hooks/useApi";
+import { useChatbots, useTenants } from "@/hooks/useApi";
 import {
   Settings,
   Globe,
@@ -26,6 +26,7 @@ import {
   Bot,
   Terminal,
   ExternalLink,
+  Building2,
 } from "lucide-react";
 
 export function SettingsView() {
@@ -278,13 +279,18 @@ function CacheSettings() {
 
 function ClientCredentialsSettings() {
   const { chatbots } = useChatbots();
+  const { tenants } = useTenants();
+  const [selectedTenantId, setSelectedTenantId] = useState<string>(tenants[0]?.id || "");
   const [selectedBotId, setSelectedBotId] = useState<string>(chatbots[0]?.id || "");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [codeTab, setCodeTab] = useState<"curl" | "js" | "python">("curl");
 
   const baseUrl = "http://127.0.0.1:8000/api/v1";
-  const tenantId = "00000000-0000-4000-a000-000000000001";
-  const clientApiKey = "pf_live_9a8b7c6d5e4f3a2b1c0d8e7f6a5b4c3d";
+
+  const activeTenant = tenants.find((t) => t.id === selectedTenantId) || tenants[0];
+  const tenantId = activeTenant?.id || "00000000-0000-4000-a000-000000000001";
+  const clientApiKey = activeTenant?.apiKey || "pf_live_default_9a8b7c6d5e4f3a2b1c0d8e7f6a5b4c3d";
+  const tenantName = activeTenant?.name || "Default Business Workspace";
 
   const activeBot = chatbots.find((b) => b.id === selectedBotId) || chatbots[0];
   const activeBotId = activeBot?.id || "847f767d-79ff-43f2-b279-7e79991f4f42";
@@ -295,13 +301,13 @@ function ClientCredentialsSettings() {
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
-  const curlSnippet = `# 1. Create Session
+  const curlSnippet = `# 1. Create User Session
 curl -X POST ${baseUrl}/conversations \\
   -H "Authorization: Bearer ${clientApiKey}" \\
   -H "Content-Type: application/json" \\
-  -d '{"chatbot_id": "${activeBotId}", "title": "Client App"}'
+  -d '{"chatbot_id": "${activeBotId}", "title": "Client App Session"}'
 
-# 2. Send Message (Streaming SSE)
+# 2. Stream AI Response (SSE)
 curl -N -X POST ${baseUrl}/chat \\
   -H "Authorization: Bearer ${clientApiKey}" \\
   -H "Content-Type: application/json" \\
@@ -312,7 +318,7 @@ curl -N -X POST ${baseUrl}/chat \\
 const CHATBOT_ID = "${activeBotId}";
 const API_KEY = "${clientApiKey}";
 
-// Create session
+// 1. Create Session
 const sessionRes = await fetch(\`\${API_BASE}/conversations\`, {
   method: "POST",
   headers: {
@@ -323,7 +329,7 @@ const sessionRes = await fetch(\`\${API_BASE}/conversations\`, {
 });
 const { id: conversationId } = await sessionRes.json();
 
-// Stream Chat Response
+// 2. Stream Chat Response in Real-time
 const chatRes = await fetch(\`\${API_BASE}/chat\`, {
   method: "POST",
   headers: {
@@ -377,17 +383,43 @@ print("AI Response:", response["content"])`;
       <div>
         <h3 className="text-sm font-bold text-foreground">Client Integration & API Credentials</h3>
         <p className="text-muted-foreground text-[11px]">
-          Provide these credentials and code snippets to external platforms, mobile apps, or web developers.
+          Select a business client account to view their isolated credentials and generated integration code.
         </p>
       </div>
 
       {/* Primary Credentials Grid */}
       <div className="grid grid-cols-1 gap-3">
+        {/* Business Client Selector */}
+        {tenants.length > 0 && (
+          <div className="p-4 rounded-xl border-2 border-primary/20 bg-primary/5 shadow-2xs space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 font-bold text-foreground text-xs">
+                <Building2 size={14} className="text-primary" />
+                <span>Target Business Client Account</span>
+              </div>
+              <span className="text-[10px] text-primary font-semibold">
+                {tenants.length} Accounts Registered
+              </span>
+            </div>
+            <select
+              value={selectedTenantId || activeTenant?.id}
+              onChange={(e) => setSelectedTenantId(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-border bg-card font-semibold text-foreground outline-none text-xs"
+            >
+              {tenants.map((t) => (
+                <option key={t.id} value={t.id}>
+                  🏢 {t.name} ({t.slug}) — ID: {t.id}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         {/* Base API URL */}
         <div className="p-4 rounded-xl border border-border bg-card shadow-2xs space-y-1.5">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-foreground text-xs">1. Base API URL</span>
-            <span className="text-[10px] text-muted-foreground">REST & SSE Gateway</span>
+            <span className="text-[10px] text-muted-foreground">REST & SSE Gateway (Shared)</span>
           </div>
           <div className="flex items-center gap-2">
             <input
@@ -409,7 +441,9 @@ print("AI Response:", response["content"])`;
         {/* Client API Key */}
         <div className="p-4 rounded-xl border border-border bg-card shadow-2xs space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-foreground text-xs">2. Client API Key (Bearer Token)</span>
+            <span className="font-semibold text-foreground text-xs">
+              2. Client API Key (Unique to {tenantName})
+            </span>
             <span className="text-[10px] text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full font-medium">
               Active Key
             </span>
@@ -434,8 +468,10 @@ print("AI Response:", response["content"])`;
         {/* Tenant ID */}
         <div className="p-4 rounded-xl border border-border bg-card shadow-2xs space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-foreground text-xs">3. Tenant Identifier</span>
-            <span className="text-[10px] text-muted-foreground">Multi-tenant Data Isolation</span>
+            <span className="font-semibold text-foreground text-xs">
+              3. Tenant Identifier (Unique Database Partition)
+            </span>
+            <span className="text-[10px] text-muted-foreground">Data Isolation UUID</span>
           </div>
           <div className="flex items-center gap-2">
             <input

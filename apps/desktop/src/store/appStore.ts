@@ -28,6 +28,10 @@ interface AppState {
   // Active knowledge base
   activeKnowledgeBaseId: string | null;
   setActiveKnowledgeBaseId: (id: string | null) => void;
+
+  // Active Business Client / Tenant
+  activeTenantId: string | null;
+  setActiveTenantId: (id: string | null) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -66,4 +70,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   activeKnowledgeBaseId: null,
   setActiveKnowledgeBaseId: (id) => set({ activeKnowledgeBaseId: id }),
+
+  activeTenantId: null,
+  setActiveTenantId: (id) => set({ activeTenantId: id }),
 }));

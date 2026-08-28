@@ -41,6 +41,9 @@ class Tenant(Base):
     name = Column(String(255), nullable=False)
     slug = Column(String(100), unique=True, nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
+    api_key = Column(String(255), unique=True, nullable=True)
+    industry = Column(String(255), nullable=True, default="")
+    contact_email = Column(String(320), nullable=True, default="")
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
