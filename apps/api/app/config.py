@@ -51,6 +51,11 @@ class Settings(BaseSettings):
     embedding_model: str = "BAAI/bge-m3"  # model identifier
     embedding_device: str | None = None  # 'cpu', 'cuda', or None (auto)
 
+    # ── LLM (Phase G) ──
+    llm_provider: str = "mock"  # 'openai', 'gemini', 'anthropic', 'ollama', or 'mock'
+    llm_model: str = "gpt-4o-mini"  # default model for the provider
+    ollama_url: str = "http://localhost:11434"
+
 
 # Singleton
 settings = Settings()
