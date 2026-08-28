@@ -202,10 +202,52 @@ export interface BusinessClient {
   isActive: boolean;
   industry: string;
   contactEmail: string;
+  subscriptionTier?: string;
+  subscriptionStatus?: string;
+  monthlySpend?: number;
   chatbotCount: number;
   knowledgeBaseCount: number;
   createdAt: string;
   updatedAt: string;
+}
+
+// ===== Support & Client Communications =====
+export interface SupportThread {
+  id: string;
+  tenantId: string;
+  tenantName?: string;
+  subject: string;
+  category: "technical" | "billing" | "integration" | "general";
+  status: "open" | "in_progress" | "resolved";
+  priority: "low" | "medium" | "high" | "urgent";
+  createdAt: string;
+  updatedAt: string;
+  messageCount: number;
+  lastMessage?: string;
+}
+
+export interface SupportMessage {
+  id: string;
+  threadId: string;
+  senderType: "client" | "admin";
+  senderName: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface ClientUsage {
+  tenant_id: string;
+  tenant_name: string;
+  subscription_tier: string;
+  subscription_status: string;
+  queries_this_month: number;
+  tokens_used: number;
+  vector_storage_mb: number;
+  query_limit: number;
+  token_limit: number;
+  base_cost: number;
+  estimated_total_bill: number;
+  billing_cycle_ends: string;
 }
 
 // ===== Settings Types =====

@@ -44,6 +44,9 @@ class Tenant(Base):
     api_key = Column(String(255), unique=True, nullable=True)
     industry = Column(String(255), nullable=True, default="")
     contact_email = Column(String(320), nullable=True, default="")
+    subscription_tier = Column(String(50), nullable=False, default="pro")  # starter | pro | enterprise
+    subscription_status = Column(String(50), nullable=False, default="active")  # active | past_due | trialing
+    monthly_spend = Column(Float, nullable=False, default=0.0)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
@@ -51,6 +54,7 @@ class Tenant(Base):
     users = relationship("User", back_populates="tenant", cascade="all, delete-orphan")
     chatbots = relationship("Chatbot", back_populates="tenant", cascade="all, delete-orphan")
     knowledge_bases = relationship("KnowledgeBase", back_populates="tenant", cascade="all, delete-orphan")
+    support_threads = relationship("SupportThread", back_populates="tenant", cascade="all, delete-orphan")
 
 
 class User(Base):
@@ -268,3 +272,36 @@ class EvaluationRun(Base):
     metrics = Column(JSON, default=dict)  # All computed metrics
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     completed_at = Column(DateTime)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Support & Communications
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+class SupportThread(Base):
+    __tablename__ = "support_threads"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=gen_uuid)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
+    subject = Column(String(255), nullable=False)
+    category = Column(String(50), default="technical", nullable=False)  # technical | billing | integration | general
+    status = Column(String(20), default="open", nullable=False)  # open | in_progress | resolved
+    priority = Column(String(20), default="medium", nullable=False)  # low | medium | high | urgent
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    tenant = relationship("Tenant", back_populates="support_threads")
+    messages = relationship("SupportMessage", back_populates="thread", cascade="all, delete-orphan", order_by="SupportMessage.created_at")
+
+
+class SupportMessage(Base):
+    __tablename__ = "support_messages"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=gen_uuid)
+    thread_id = Column(UUID(as_uuid=True), ForeignKey("support_threads.id", ondelete="CASCADE"), nullable=False)
+    sender_type = Column(String(20), nullable=False)  # client | admin
+    sender_name = Column(String(255), nullable=False)
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    thread = relationship("SupportThread", back_populates="messages")

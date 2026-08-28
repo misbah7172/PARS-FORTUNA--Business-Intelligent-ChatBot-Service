@@ -57,6 +57,9 @@ export interface ApiTenant {
   is_active: boolean;
   industry: string;
   contact_email: string;
+  subscription_tier?: string;
+  subscription_status?: string;
+  monthly_spend?: number;
   chatbot_count: number;
   knowledge_base_count: number;
   created_at: string;
@@ -68,6 +71,7 @@ export interface CreateTenantPayload {
   slug: string;
   industry?: string;
   contact_email?: string;
+  subscription_tier?: string;
 }
 
 export interface UpdateTenantPayload {
@@ -75,6 +79,7 @@ export interface UpdateTenantPayload {
   industry?: string;
   contact_email?: string;
   is_active?: boolean;
+  subscription_tier?: string;
 }
 
 export async function listTenants(): Promise<ApiTenant[]> {
@@ -92,6 +97,34 @@ export async function createTenant(payload: CreateTenantPayload): Promise<ApiTen
   });
 }
 
+export async function onboardClient(payload: {
+  business_name: string;
+  slug?: string;
+  contact_email?: string;
+  industry?: string;
+  subscription_tier?: string;
+  chatbot_name?: string;
+}): Promise<any> {
+  return apiFetch<any>("/tenants/onboard", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getTenantUsage(tenantId: string): Promise<any> {
+  return apiFetch<any>(`/tenants/${tenantId}/usage`);
+}
+
+export async function updateTenantSubscription(
+  tenantId: string,
+  tier: string
+): Promise<any> {
+  return apiFetch<any>(`/tenants/${tenantId}/subscription`, {
+    method: "PATCH",
+    body: JSON.stringify({ subscription_tier: tier }),
+  });
+}
+
 export async function updateTenant(id: string, payload: UpdateTenantPayload): Promise<ApiTenant> {
   return apiFetch<ApiTenant>(`/tenants/${id}`, {
     method: "PUT",
@@ -106,6 +139,74 @@ export async function deleteTenant(id: string): Promise<void> {
 export async function regenerateTenantApiKey(id: string): Promise<ApiTenant> {
   return apiFetch<ApiTenant>(`/tenants/${id}/regenerate-key`, {
     method: "POST",
+  });
+}
+
+// ── Support & Client Communications ──
+
+export interface ApiSupportThread {
+  id: string;
+  tenantId: string;
+  tenantName?: string;
+  subject: string;
+  category: "technical" | "billing" | "integration" | "general";
+  status: "open" | "in_progress" | "resolved";
+  priority: "low" | "medium" | "high" | "urgent";
+  createdAt: string;
+  updatedAt: string;
+  messageCount: number;
+  lastMessage?: string;
+}
+
+export interface ApiSupportMessage {
+  id: string;
+  threadId: string;
+  senderType: "client" | "admin";
+  senderName: string;
+  content: string;
+  createdAt: string;
+}
+
+export async function listSupportThreads(tenantId?: string): Promise<ApiSupportThread[]> {
+  const url = tenantId ? `/support/threads?tenant_id=${tenantId}` : "/support/threads";
+  return apiFetch<ApiSupportThread[]>(url);
+}
+
+export async function createSupportThread(payload: {
+  tenant_id: string;
+  subject: string;
+  category?: string;
+  priority?: string;
+  initial_message: string;
+  sender_name?: string;
+}): Promise<ApiSupportThread> {
+  return apiFetch<ApiSupportThread>("/support/threads", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getSupportMessages(threadId: string): Promise<ApiSupportMessage[]> {
+  return apiFetch<ApiSupportMessage[]>(`/support/threads/${threadId}/messages`);
+}
+
+export async function sendSupportMessage(
+  threadId: string,
+  payload: { sender_type: string; sender_name: string; content: string }
+): Promise<ApiSupportMessage> {
+  return apiFetch<ApiSupportMessage>(`/support/threads/${threadId}/messages`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateSupportStatus(
+  threadId: string,
+  status: string
+): Promise<ApiSupportThread> {
+  return apiFetch<ApiSupportThread>(`/support/threads/${threadId}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
   });
 }
 

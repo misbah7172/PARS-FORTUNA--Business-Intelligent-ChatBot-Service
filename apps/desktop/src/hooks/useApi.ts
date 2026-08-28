@@ -26,6 +26,13 @@ import {
   deleteDocument,
   uploadAndProcessDocument,
   checkHealth,
+  listSupportThreads,
+  createSupportThread,
+  getSupportMessages,
+  sendSupportMessage,
+  updateSupportStatus,
+  type ApiSupportThread,
+  type ApiSupportMessage,
   type ApiChatbot,
   type ApiKnowledgeBase,
   type ApiDocument,
@@ -38,7 +45,7 @@ import {
   type ApiMessage,
   type HealthStatus,
 } from "@/lib/api";
-import type { Chatbot, KnowledgeBase, Conversation, Message, Document, BusinessClient } from "@/types";
+import type { Chatbot, KnowledgeBase, Conversation, Message, Document, BusinessClient, SupportThread, SupportMessage } from "@/types";
 
 // ── Helpers: map API shapes → frontend types ──
 
@@ -51,6 +58,9 @@ function mapApiTenant(api: ApiTenant): BusinessClient {
     isActive: api.is_active,
     industry: api.industry || "",
     contactEmail: api.contact_email || "",
+    subscriptionTier: api.subscription_tier || "pro",
+    subscriptionStatus: api.subscription_status || "active",
+    monthlySpend: api.monthly_spend || 0.0,
     chatbotCount: api.chatbot_count || 0,
     knowledgeBaseCount: api.knowledge_base_count || 0,
     createdAt: api.created_at,
@@ -655,4 +665,99 @@ export function useEvaluations() {
   }, [refresh]);
 
   return { datasets, runs, loading, refresh };
+}
+
+// ── Support Threads Hook (Admin Desk & Client Communications) ──
+
+export function useSupportThreads(tenantId?: string) {
+  const [threads, setThreads] = useState<SupportThread[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      const apiThreads = await listSupportThreads(tenantId);
+      setThreads(apiThreads as SupportThread[]);
+    } catch (err) {
+      console.error("Failed to load support threads:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [tenantId]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const addThread = useCallback(async (payload: {
+    tenant_id: string;
+    subject: string;
+    category?: string;
+    priority?: string;
+    initial_message: string;
+    sender_name?: string;
+  }) => {
+    const created = await createSupportThread(payload);
+    await refresh();
+    return created;
+  }, [refresh]);
+
+  const resolveThread = useCallback(async (threadId: string, status: string = "resolved") => {
+    await updateSupportStatus(threadId, status);
+    await refresh();
+  }, [refresh]);
+
+  return { threads, loading, refresh, addThread, resolveThread };
+}
+
+// ── Support Messages Hook ──
+
+export function useSupportMessages(threadId: string | null) {
+  const [messages, setMessages] = useState<SupportMessage[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const refresh = useCallback(async () => {
+    if (!threadId) {
+      setMessages([]);
+      return;
+    }
+    setLoading(true);
+    try {
+      const msgs = await getSupportMessages(threadId);
+      setMessages(msgs as SupportMessage[]);
+    } catch (err) {
+      console.error("Failed to load support messages:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [threadId]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const sendMessage = useCallback(async (content: string, senderType: "admin" | "client" = "admin", senderName: string = "PARS FORTUNA Support") => {
+    if (!threadId || !content.trim()) return;
+    const newMsg: SupportMessage = {
+      id: crypto.randomUUID(),
+      threadId,
+      senderType,
+      senderName,
+      content,
+      createdAt: new Date().toISOString(),
+    };
+    setMessages(prev => [...prev, newMsg]);
+    try {
+      await sendSupportMessage(threadId, {
+        sender_type: senderType,
+        sender_name: senderName,
+        content: content.trim(),
+      });
+      await refresh();
+    } catch (err) {
+      console.error("Failed to send support message:", err);
+    }
+  }, [threadId, refresh]);
+
+  return { messages, loading, refresh, sendMessage };
 }
