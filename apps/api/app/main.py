@@ -80,10 +80,20 @@ app.add_middleware(RequestLoggingMiddleware)
 # Rate limiting (100 requests per minute per IP)
 app.add_middleware(RateLimitMiddleware, max_requests=100, window_seconds=60)
 
-# CORS (allow desktop client)
+# CORS (allow desktop client and client portal WebSockets)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Tauri desktop sends requests from custom scheme
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:1420",
+        "http://127.0.0.1:1420",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "tauri://localhost",
+        "https://tauri.localhost",
+    ],
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|172\.\d+\.\d+\.\d+)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

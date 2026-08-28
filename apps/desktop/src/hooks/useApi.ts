@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   listTenants,
   createTenant,
@@ -672,25 +672,79 @@ export function useEvaluations() {
 export function useSupportThreads(tenantId?: string) {
   const [threads, setThreads] = useState<SupportThread[]>([]);
   const [loading, setLoading] = useState(true);
+  const isFirstLoad = useRef(true);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
+  const refresh = useCallback(async (silent = false) => {
+    if (!silent && isFirstLoad.current) setLoading(true);
     try {
       const apiThreads = await listSupportThreads(tenantId);
       setThreads(apiThreads as SupportThread[]);
     } catch (err) {
       console.error("Failed to load support threads:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
+      isFirstLoad.current = false;
     }
   }, [tenantId]);
 
   useEffect(() => {
     refresh();
+
+    // Connect to global WebSocket for instant live thread updates
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const host = window.location.hostname || "127.0.0.1";
+    const wsUrl = `${protocol}//${host}:8000/api/v1/support/ws/global`;
+    let ws: WebSocket | null = null;
+    let reconnectTimeout: any = null;
+
+    const connectWs = () => {
+      try {
+        ws = new WebSocket(wsUrl);
+        ws.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            if (data.type === "thread_created" && data.thread) {
+              setThreads((prev) => [data.thread, ...prev.filter((t) => t.id !== data.thread.id)]);
+            } else if (data.type === "thread_updated") {
+              setThreads((prev) =>
+                prev.map((t) =>
+                  t.id === data.thread_id
+                    ? { ...t, lastMessage: data.last_message, updatedAt: data.updated_at }
+                    : t
+                )
+              );
+            } else if (data.type === "thread_status_changed") {
+              setThreads((prev) =>
+                prev.map((t) =>
+                  t.id === data.thread_id ? { ...t, status: data.status } : t
+                )
+              );
+            }
+          } catch (e) {
+            console.debug("WS parse error:", e);
+          }
+        };
+
+        ws.onclose = () => {
+          reconnectTimeout = setTimeout(connectWs, 3000);
+        };
+      } catch (e) {
+        console.debug("WebSocket connection error:", e);
+      }
+    };
+
+    connectWs();
+
+    // Fallback silent interval poll
     const interval = setInterval(() => {
-      refresh();
-    }, 2500);
-    return () => clearInterval(interval);
+      refresh(true);
+    }, 5000);
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(reconnectTimeout);
+      if (ws) ws.close();
+    };
   }, [refresh]);
 
   const addThread = useCallback(async (payload: {
@@ -702,23 +756,31 @@ export function useSupportThreads(tenantId?: string) {
     sender_name?: string;
   }) => {
     const created = await createSupportThread(payload);
-    await refresh();
+    await refresh(true);
     return created;
   }, [refresh]);
 
-  const resolveThread = useCallback(async (threadId: string, status: string = "resolved") => {
+  const resolveThread = useCallback(async (threadId: string, status: "open" | "in_progress" | "resolved" = "resolved") => {
     await updateSupportStatus(threadId, status);
-    await refresh();
-  }, [refresh]);
+    setThreads((prev) =>
+      prev.map((t) => (t.id === threadId ? { ...t, status } : t))
+    );
+  }, []);
 
   return { threads, loading, refresh, addThread, resolveThread };
 }
 
-// ── Support Messages Hook ──
+// ── Support Messages Hook with WebSocket ──
 
 export function useSupportMessages(threadId: string | null) {
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [loading, setLoading] = useState(false);
+  const activeThreadIdRef = useRef(threadId);
+  const wsRef = useRef<WebSocket | null>(null);
+
+  useEffect(() => {
+    activeThreadIdRef.current = threadId;
+  }, [threadId]);
 
   const refresh = useCallback(async (silent = false) => {
     if (!threadId) {
@@ -737,36 +799,111 @@ export function useSupportMessages(threadId: string | null) {
   }, [threadId]);
 
   useEffect(() => {
-    refresh();
-    if (!threadId) return;
+    if (!threadId) {
+      setMessages([]);
+      return;
+    }
+
+    // Initial load
+    refresh(false);
+
+    // Connect to WebSocket for this specific thread
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const host = window.location.hostname || "127.0.0.1";
+    const wsUrl = `${protocol}//${host}:8000/api/v1/support/ws/threads/${threadId}`;
+    let ws: WebSocket | null = null;
+    let reconnectTimeout: any = null;
+
+    const connectWs = () => {
+      try {
+        ws = new WebSocket(wsUrl);
+        wsRef.current = ws;
+
+        ws.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            if (data.type === "new_message" && data.message) {
+              setMessages((prev) => {
+                // Avoid duplicates
+                if (prev.some((m) => m.id === data.message.id)) return prev;
+                return [...prev, data.message];
+              });
+            }
+          } catch (e) {
+            console.debug("WS message parse error:", e);
+          }
+        };
+
+        ws.onclose = () => {
+          if (activeThreadIdRef.current === threadId) {
+            reconnectTimeout = setTimeout(connectWs, 3000);
+          }
+        };
+      } catch (e) {
+        console.debug("Thread WS connection error:", e);
+      }
+    };
+
+    connectWs();
+
+    // Fallback silent poll
     const interval = setInterval(() => {
       refresh(true);
-    }, 2000);
-    return () => clearInterval(interval);
-  }, [refresh, threadId]);
+    }, 4000);
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(reconnectTimeout);
+      if (ws) ws.close();
+      wsRef.current = null;
+    };
+  }, [threadId, refresh]);
 
   const sendMessage = useCallback(async (content: string, senderType: "admin" | "client" = "admin", senderName: string = "PARS FORTUNA Support") => {
     if (!threadId || !content.trim()) return;
+    const text = content.trim();
+
+    // Optimistic message append
+    const tempId = crypto.randomUUID();
     const newMsg: SupportMessage = {
-      id: crypto.randomUUID(),
+      id: tempId,
       threadId,
       senderType,
       senderName,
-      content,
+      content: text,
       createdAt: new Date().toISOString(),
     };
-    setMessages(prev => [...prev, newMsg]);
+    setMessages((prev) => [...prev, newMsg]);
+
+    // Send via WebSocket if open, else fallback to HTTP API
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      try {
+        wsRef.current.send(
+          JSON.stringify({
+            sender_type: senderType,
+            sender_name: senderName,
+            content: text,
+          })
+        );
+        return;
+      } catch (e) {
+        console.warn("WS send failed, falling back to HTTP:", e);
+      }
+    }
+
     try {
-      await sendSupportMessage(threadId, {
+      const created = await sendSupportMessage(threadId, {
         sender_type: senderType,
         sender_name: senderName,
-        content: content.trim(),
+        content: text,
       });
-      await refresh(true);
+      setMessages((prev) =>
+        prev.map((m) => (m.id === tempId ? (created as SupportMessage) : m))
+      );
     } catch (err) {
-      console.error("Failed to send support message:", err);
+      console.error("Failed to send support message via HTTP:", err);
     }
-  }, [threadId, refresh]);
+  }, [threadId]);
 
   return { messages, loading, refresh, sendMessage };
 }
