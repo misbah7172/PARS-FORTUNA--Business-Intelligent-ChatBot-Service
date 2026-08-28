@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { mockDatasets, mockEvaluationRuns } from "@/mock/data";
+import { useEvaluations } from "@/hooks/useApi";
 import type { EvaluationRun, EvaluationMetrics } from "@/types";
 import {
   FlaskConical,
@@ -18,6 +18,7 @@ import {
   ArrowDownRight,
   ChevronRight,
   ArrowLeft,
+  RefreshCw,
 } from "lucide-react";
 import {
   BarChart,
@@ -35,6 +36,7 @@ import {
 
 export function EvaluationView() {
   const [activeTab, setActiveTab] = useState<"runs" | "datasets" | "compare">("runs");
+  const { datasets, runs, loading, refresh } = useEvaluations();
 
   return (
     <div className="flex flex-col h-full overflow-y-auto bg-background p-6 lg:p-8 space-y-6">
@@ -48,17 +50,25 @@ export function EvaluationView() {
             Measure retrieval recall, MRR, faithfulness, answer relevance, and system latency
           </p>
         </div>
-        <button className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:opacity-90 shadow-xs transition-all self-start sm:self-auto">
-          <Play size={14} />
-          <span>New Evaluation Run</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={refresh}
+            className="p-2 text-xs font-medium rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+          </button>
+          <button className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:opacity-90 shadow-xs transition-all self-start sm:self-auto">
+            <Play size={14} />
+            <span>New Evaluation Run</span>
+          </button>
+        </div>
       </div>
 
       {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-border">
         {[
-          { id: "runs", label: "Evaluation Runs" },
-          { id: "datasets", label: "Ground-Truth Datasets" },
+          { id: "runs", label: `Evaluation Runs (${runs.length})` },
+          { id: "datasets", label: `Ground-Truth Datasets (${datasets.length})` },
           { id: "compare", label: "Config Comparison (Radar)" },
         ].map((tab) => (
           <button
@@ -78,19 +88,31 @@ export function EvaluationView() {
 
       {/* Content */}
       <div className="space-y-6">
-        {activeTab === "runs" && <RunsTab />}
-        {activeTab === "datasets" && <DatasetsTab />}
-        {activeTab === "compare" && <CompareTab />}
+        {activeTab === "runs" && <RunsTab runs={runs} loading={loading} />}
+        {activeTab === "datasets" && <DatasetsTab datasets={datasets} loading={loading} />}
+        {activeTab === "compare" && <CompareTab runs={runs} />}
       </div>
     </div>
   );
 }
 
-function RunsTab() {
-  const [selectedRun, setSelectedRun] = useState<EvaluationRun | null>(null);
+function RunsTab({ runs, loading }: { runs: any[]; loading: boolean }) {
+  const [selectedRun, setSelectedRun] = useState<any | null>(null);
 
   if (selectedRun && selectedRun.metrics) {
     return <RunDetail run={selectedRun} onBack={() => setSelectedRun(null)} />;
+  }
+
+  if (runs.length === 0 && !loading) {
+    return (
+      <div className="p-12 text-center rounded-2xl border border-dashed border-border bg-card/50">
+        <FlaskConical className="w-10 h-10 text-muted-foreground mx-auto mb-3 opacity-50" />
+        <h3 className="text-sm font-semibold text-foreground">No evaluation runs yet</h3>
+        <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
+          Create a ground-truth dataset and trigger an evaluation run to benchmark your chatbot configuration.
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -108,10 +130,10 @@ function RunsTab() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {mockEvaluationRuns.map((run) => (
+            {runs.map((run) => (
               <tr key={run.id} className="hover:bg-muted/30 transition-colors">
-                <td className="px-4 py-3.5 font-semibold text-foreground">{run.datasetName}</td>
-                <td className="px-4 py-3.5 text-muted-foreground">{run.chatbotName}</td>
+                <td className="px-4 py-3.5 font-semibold text-foreground">{run.datasetName || run.datasetId?.slice(0, 8)}</td>
+                <td className="px-4 py-3.5 text-muted-foreground">{run.chatbotName || run.chatbotId?.slice(0, 8)}</td>
                 <td className="px-4 py-3.5 font-mono text-muted-foreground">v{run.configVersion}</td>
                 <td className="px-4 py-3.5">
                   <RunStatusBadge status={run.status} />
@@ -240,7 +262,19 @@ function RunDetail({ run, onBack }: { run: EvaluationRun; onBack: () => void }) 
   );
 }
 
-function DatasetsTab() {
+function DatasetsTab({ datasets, loading }: { datasets: any[]; loading: boolean }) {
+  if (datasets.length === 0 && !loading) {
+    return (
+      <div className="p-12 text-center rounded-2xl border border-dashed border-border bg-card/50">
+        <FlaskConical className="w-10 h-10 text-muted-foreground mx-auto mb-3 opacity-50" />
+        <h3 className="text-sm font-semibold text-foreground">No datasets available</h3>
+        <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
+          Create ground-truth Q&A datasets with expected document chunk IDs to evaluate retrieval quality.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4 animate-fade-in">
       <div className="rounded-xl border border-border bg-card overflow-hidden shadow-2xs">
@@ -254,7 +288,7 @@ function DatasetsTab() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {mockDatasets.map((ds) => (
+            {datasets.map((ds) => (
               <tr key={ds.id} className="hover:bg-muted/30">
                 <td className="px-4 py-3 font-semibold text-foreground">{ds.name}</td>
                 <td className="px-4 py-3 font-mono text-muted-foreground">{ds.questionCount} Q&As</td>
@@ -273,16 +307,28 @@ function DatasetsTab() {
   );
 }
 
-function CompareTab() {
-  const completedRuns = mockEvaluationRuns.filter((r) => r.status === "completed" && r.metrics);
+function CompareTab({ runs }: { runs: any[] }) {
+  const completedRuns = runs.filter((r) => r.status === "completed" && r.metrics);
+
+  if (completedRuns.length === 0) {
+    return (
+      <div className="p-12 text-center rounded-2xl border border-dashed border-border bg-card/50">
+        <Target className="w-10 h-10 text-muted-foreground mx-auto mb-3 opacity-50" />
+        <h3 className="text-sm font-semibold text-foreground">No completed runs to compare</h3>
+        <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
+          Run evaluations across multiple chatbot versions to see side-by-side radar comparison benchmarks.
+        </p>
+      </div>
+    );
+  }
 
   const radarData = [
-    { metric: "Recall@5", ...Object.fromEntries(completedRuns.map((r) => [`v${r.configVersion}`, r.metrics!.recall5])) },
-    { metric: "MRR", ...Object.fromEntries(completedRuns.map((r) => [`v${r.configVersion}`, r.metrics!.mrr])) },
-    { metric: "NDCG", ...Object.fromEntries(completedRuns.map((r) => [`v${r.configVersion}`, r.metrics!.ndcg])) },
-    { metric: "Faithfulness", ...Object.fromEntries(completedRuns.map((r) => [`v${r.configVersion}`, r.metrics!.faithfulness])) },
-    { metric: "Ans. Relevance", ...Object.fromEntries(completedRuns.map((r) => [`v${r.configVersion}`, r.metrics!.answerRelevance])) },
-    { metric: "Citation Corr.", ...Object.fromEntries(completedRuns.map((r) => [`v${r.configVersion}`, r.metrics!.citationCorrectness])) },
+    { metric: "Recall@5", ...Object.fromEntries(completedRuns.map((r) => [`v${r.configVersion}`, r.metrics?.retrieval?.["recall@5"] ?? 0])) },
+    { metric: "MRR", ...Object.fromEntries(completedRuns.map((r) => [`v${r.configVersion}`, r.metrics?.retrieval?.mrr ?? 0])) },
+    { metric: "NDCG", ...Object.fromEntries(completedRuns.map((r) => [`v${r.configVersion}`, r.metrics?.retrieval?.["ndcg@5"] ?? 0])) },
+    { metric: "Faithfulness", ...Object.fromEntries(completedRuns.map((r) => [`v${r.configVersion}`, r.metrics?.generation?.faithfulness ?? 0])) },
+    { metric: "Ans. Relevance", ...Object.fromEntries(completedRuns.map((r) => [`v${r.configVersion}`, r.metrics?.generation?.answerRelevance ?? 0])) },
+    { metric: "Citation Corr.", ...Object.fromEntries(completedRuns.map((r) => [`v${r.configVersion}`, r.metrics?.generation?.citationAccuracy ?? 0])) },
   ];
 
   return (
@@ -301,8 +347,8 @@ function CompareTab() {
                 key={run.id}
                 name={`Config v${run.configVersion}`}
                 dataKey={`v${run.configVersion}`}
-                stroke={["#3b82f6", "#10b981", "#f59e0b"][i]}
-                fill={["#3b82f6", "#10b981", "#f59e0b"][i]}
+                stroke={["#3b82f6", "#10b981", "#f59e0b"][i % 3]}
+                fill={["#3b82f6", "#10b981", "#f59e0b"][i % 3]}
                 fillOpacity={0.2}
               />
             ))}

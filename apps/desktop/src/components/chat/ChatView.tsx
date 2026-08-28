@@ -222,12 +222,14 @@ export function ChatView() {
                                 <div className="flex items-center justify-between text-[11px] font-semibold text-foreground">
                                   <span className="truncate">{c.documentName}</span>
                                   <span className="text-primary font-mono text-[10px]">
-                                    {(c.relevanceScore * 100).toFixed(0)}% Match
+                                    {Math.round(((c.relevanceScore ?? c.score ?? 0) * 100))}% Match
                                   </span>
                                 </div>
-                                <p className="text-[10px] text-muted-foreground line-clamp-3 leading-relaxed">
-                                  "{c.chunkText}"
-                                </p>
+                                {c.chunkText && (
+                                  <p className="text-[10px] text-muted-foreground line-clamp-3 leading-relaxed">
+                                    "{c.chunkText}"
+                                  </p>
+                                )}
                               </div>
                             ))}
                           </div>

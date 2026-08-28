@@ -14,9 +14,13 @@ import {
   deleteConversation,
   listMessages,
   createMessage,
+  listDocuments,
+  deleteDocument,
+  uploadAndProcessDocument,
   checkHealth,
   type ApiChatbot,
   type ApiKnowledgeBase,
+  type ApiDocument,
   type CreateChatbotPayload,
   type UpdateChatbotPayload,
   type SaveChatbotConfigPayload,
@@ -26,8 +30,7 @@ import {
   type ApiMessage,
   type HealthStatus,
 } from "@/lib/api";
-import type { Chatbot, KnowledgeBase, Conversation, Message } from "@/types";
-import { mockChatbots, mockKnowledgeBases, mockConversations, mockMessages } from "@/mock/data";
+import type { Chatbot, KnowledgeBase, Conversation, Message, Document } from "@/types";
 
 // ── Helpers: map API shapes → frontend types ──
 
@@ -38,44 +41,44 @@ function mapApiChatbot(api: any): Chatbot {
     name: api.name,
     description: api.description || "",
     avatar: api.avatar || "🤖",
-    status: (api.status as Chatbot["status"]) || "draft",
-    createdAt: api.created_at || new Date().toISOString(),
-    updatedAt: api.updated_at || new Date().toISOString(),
+    status: api.status as Chatbot["status"],
+    createdAt: api.created_at,
+    updatedAt: api.updated_at,
     configVersion: api.active_config_version || 1,
     knowledgeBaseIds: api.knowledge_base_ids || [],
     config: {
-      systemPrompt: cfg.systemPrompt || "You are a helpful assistant.",
-      llmProvider: cfg.llmProvider || "openai",
-      llmModel: cfg.llmModel || "gpt-4o-mini",
+      systemPrompt: cfg.system_prompt || "",
+      llmProvider: cfg.llm_provider || "mock",
+      llmModel: cfg.llm_model || "gpt-4o-mini",
       temperature: cfg.temperature ?? 0.7,
-      maxTokens: cfg.maxTokens ?? 1024,
-      topP: cfg.topP ?? 1.0,
-      embeddingProvider: cfg.embeddingProvider || "local",
-      embeddingModel: cfg.embeddingModel || "bge-m3",
-      retrievalStrategy: cfg.retrievalStrategy || "hybrid",
-      topK: cfg.topK ?? 10,
-      rrfWeight: cfg.rrfWeight ?? 0.5,
-      rerankingEnabled: cfg.rerankingEnabled ?? false,
-      rerankingProvider: cfg.rerankingProvider || "local",
-      rerankingTopN: cfg.rerankingTopN ?? 5,
-      exactCacheEnabled: cfg.exactCacheEnabled ?? true,
-      exactCacheTTL: cfg.exactCacheTTL ?? 3600,
-      semanticCacheEnabled: cfg.semanticCacheEnabled ?? true,
-      semanticCacheTTL: cfg.semanticCacheTTL ?? 3600,
-      semanticCacheThreshold: cfg.semanticCacheThreshold ?? 0.92,
-      embeddingCacheEnabled: cfg.embeddingCacheEnabled ?? true,
-      embeddingCacheTTL: cfg.embeddingCacheTTL ?? 86400,
-      memoryStrategy: cfg.memoryStrategy || "short-term",
-      memoryWindowSize: cfg.memoryWindowSize ?? 10,
+      maxTokens: cfg.max_tokens ?? 1024,
+      topP: cfg.top_p ?? 1.0,
+      embeddingProvider: cfg.embedding_provider || "stub",
+      embeddingModel: cfg.embedding_model || "BAAI/bge-m3",
+      retrievalStrategy: cfg.retrieval_strategy || "hybrid",
+      topK: cfg.top_k ?? 5,
+      rrfWeight: cfg.rrf_weight ?? 0.5,
+      rerankingEnabled: cfg.reranking_enabled ?? false,
+      rerankingProvider: cfg.reranking_provider || "local",
+      rerankingTopN: cfg.reranking_top_n ?? 5,
+      exactCacheEnabled: cfg.exact_cache_enabled ?? true,
+      exactCacheTTL: cfg.exact_cache_ttl ?? 3600,
+      semanticCacheEnabled: cfg.semantic_cache_enabled ?? true,
+      semanticCacheTTL: cfg.semantic_cache_ttl ?? 86400,
+      semanticCacheThreshold: cfg.semantic_cache_threshold ?? 0.92,
+      embeddingCacheEnabled: cfg.embedding_cache_enabled ?? true,
+      embeddingCacheTTL: cfg.embedding_cache_ttl ?? 86400,
+      memoryStrategy: cfg.memory_strategy || "short-term",
+      memoryWindowSize: cfg.memory_window_size ?? 10,
     },
   };
 }
 
-function mapApiKB(api: ApiKnowledgeBase): KnowledgeBase {
+function mapApiKB(api: any): KnowledgeBase {
   return {
     id: api.id,
     name: api.name,
-    description: api.description,
+    description: api.description || "",
     documentCount: api.document_count,
     totalChunks: api.total_chunks,
     status: api.status as KnowledgeBase["status"],
@@ -87,10 +90,21 @@ function mapApiKB(api: ApiKnowledgeBase): KnowledgeBase {
   };
 }
 
+function mapApiMessage(m: any): Message {
+  return {
+    id: m.id,
+    conversationId: m.conversationId || m.conversation_id,
+    role: m.role as "user" | "assistant",
+    content: m.content,
+    citations: m.citations,
+    createdAt: m.createdAt || m.created_at || new Date().toISOString(),
+  };
+}
+
 // ── useChatbots Hook ──
 
 export function useChatbots() {
-  const [chatbots, setChatbots] = useState<Chatbot[]>(mockChatbots);
+  const [chatbots, setChatbots] = useState<Chatbot[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isLive, setIsLive] = useState(false);
@@ -99,19 +113,14 @@ export function useChatbots() {
     try {
       setLoading(true);
       const data = await listChatbots();
-      if (data && data.length > 0) {
-        setChatbots(data.map(mapApiChatbot));
-        setIsLive(true);
-      } else {
-        setChatbots(mockChatbots);
-        setIsLive(true);
-      }
+      setChatbots((data || []).map(mapApiChatbot));
+      setIsLive(true);
       setError(null);
-    } catch (e) {
-      console.warn("API unreachable, using mock data:", e);
-      setChatbots(mockChatbots);
+    } catch (e: any) {
+      console.warn("Failed to fetch chatbots from API:", e);
+      setChatbots([]);
       setIsLive(false);
-      setError(null);
+      setError(e.message || "Failed to load chatbots");
     } finally {
       setLoading(false);
     }
@@ -128,11 +137,16 @@ export function useChatbots() {
   };
 
   const update = async (id: string, payload: UpdateChatbotPayload) => {
-    await updateChatbot(id, payload);
+    const updated = await updateChatbot(id, payload);
     await refresh();
+    return mapApiChatbot(updated);
   };
 
-  const saveConfig = async (id: string, config: any, kbIds: string[] = []) => {
+  const saveConfig = async (
+    id: string,
+    config: Chatbot["config"],
+    kbIds: string[]
+  ) => {
     const payload: SaveChatbotConfigPayload = {
       system_prompt: config.systemPrompt,
       llm_provider: config.llmProvider,
@@ -166,8 +180,7 @@ export function useChatbots() {
 // ── useKnowledgeBases Hook ──
 
 export function useKnowledgeBases() {
-  const [knowledgeBases, setKnowledgeBases] =
-    useState<KnowledgeBase[]>(mockKnowledgeBases);
+  const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isLive, setIsLive] = useState(false);
@@ -176,19 +189,14 @@ export function useKnowledgeBases() {
     try {
       setLoading(true);
       const data = await listKnowledgeBases();
-      if (data && data.length > 0) {
-        setKnowledgeBases(data.map(mapApiKB));
-        setIsLive(true);
-      } else {
-        setKnowledgeBases(mockKnowledgeBases);
-        setIsLive(true);
-      }
+      setKnowledgeBases((data || []).map(mapApiKB));
+      setIsLive(true);
       setError(null);
-    } catch (e) {
-      console.warn("API unreachable, using mock data:", e);
-      setKnowledgeBases(mockKnowledgeBases);
+    } catch (e: any) {
+      console.warn("Failed to fetch knowledge bases from API:", e);
+      setKnowledgeBases([]);
       setIsLive(false);
-      setError(null);
+      setError(e.message || "Failed to load knowledge bases");
     } finally {
       setLoading(false);
     }
@@ -226,10 +234,68 @@ export function useKnowledgeBases() {
   };
 }
 
+// ── useDocuments Hook ──
+
+export function useDocuments(knowledgeBaseId: string | null) {
+  const [documents, setDocuments] = useState<Document[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    if (!knowledgeBaseId) {
+      setDocuments([]);
+      return;
+    }
+    try {
+      setLoading(true);
+      const data = await listDocuments(knowledgeBaseId);
+      setDocuments(
+        (data || []).map((d: ApiDocument) => ({
+          id: d.id,
+          knowledgeBaseId: d.knowledgeBaseId,
+          name: d.name,
+          type: d.type as any,
+          size: d.size,
+          status: d.status as any,
+          chunks: d.chunkCount,
+          error: d.errorMessage,
+          uploadedAt: d.uploadedAt,
+          processedAt: d.processedAt,
+        }))
+      );
+      setError(null);
+    } catch (e: any) {
+      console.warn("Failed to fetch documents:", e);
+      setDocuments([]);
+      setError(e.message || "Failed to load documents");
+    } finally {
+      setLoading(false);
+    }
+  }, [knowledgeBaseId]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const upload = async (file: File, strategy?: string, chunkSize?: number, chunkOverlap?: number) => {
+    if (!knowledgeBaseId) return;
+    const res = await uploadAndProcessDocument(knowledgeBaseId, file, strategy, chunkSize, chunkOverlap);
+    await refresh();
+    return res;
+  };
+
+  const remove = async (id: string) => {
+    await deleteDocument(id);
+    await refresh();
+  };
+
+  return { documents, loading, error, refresh, upload, remove };
+}
+
 // ── useConversations Hook ──
 
 export function useConversations(chatbotId?: string | null) {
-  const [conversations, setConversations] = useState<Conversation[]>(mockConversations);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [isLive, setIsLive] = useState(false);
 
@@ -237,24 +303,20 @@ export function useConversations(chatbotId?: string | null) {
     try {
       setLoading(true);
       const data = await listConversations(chatbotId || undefined);
-      if (data && data.length > 0) {
-        setConversations(
-          data.map((c) => ({
-            id: c.id,
-            chatbotId: c.chatbotId,
-            title: c.title,
-            lastMessage: c.lastMessage,
-            messageCount: c.messageCount,
-            createdAt: c.createdAt,
-            updatedAt: c.updatedAt,
-          }))
-        );
-        setIsLive(true);
-      } else {
-        setConversations(mockConversations);
-      }
+      setConversations(
+        (data || []).map((c) => ({
+          id: c.id,
+          chatbotId: c.chatbotId,
+          title: c.title,
+          lastMessage: c.lastMessage,
+          messageCount: c.messageCount,
+          createdAt: c.createdAt,
+          updatedAt: c.updatedAt,
+        }))
+      );
+      setIsLive(true);
     } catch (e) {
-      setConversations(mockConversations);
+      setConversations([]);
       setIsLive(false);
     } finally {
       setLoading(false);
@@ -282,33 +344,31 @@ export function useConversations(chatbotId?: string | null) {
 // ── useMessages Hook ──
 
 export function useMessages(conversationId?: string | null) {
-  const [messages, setMessages] = useState<Message[]>(mockMessages);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const [isLive, setIsLive] = useState(false);
 
   const refresh = useCallback(async () => {
-    if (!conversationId) return;
+    if (!conversationId) {
+      setMessages([]);
+      return;
+    }
     try {
       setLoading(true);
       const data = await listMessages(conversationId);
-      if (data && data.length > 0) {
-        setMessages(
-          data.map((m) => ({
-            id: m.id,
-            conversationId: m.conversationId,
-            role: m.role as "user" | "assistant",
-            content: m.content,
-            citations: m.citations,
-            metadata: m.metadata,
-            createdAt: m.createdAt,
-          }))
-        );
-        setIsLive(true);
-      } else {
-        setMessages([]);
-      }
+      setMessages(
+        (data || []).map((m) => ({
+          id: m.id,
+          conversationId: m.conversationId,
+          role: m.role as "user" | "assistant",
+          content: m.content,
+          citations: m.citations,
+          createdAt: m.createdAt,
+        }))
+      );
+      setIsLive(true);
     } catch (e) {
-      setMessages(mockMessages);
+      setMessages([]);
       setIsLive(false);
     } finally {
       setLoading(false);
@@ -385,7 +445,7 @@ export function useChat(conversationId: string | null) {
       conversationId,
       role: "user",
       content: text,
-      timestamp: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
     };
     setMessages(prev => [...prev, userMsg]);
 
@@ -396,7 +456,7 @@ export function useChat(conversationId: string | null) {
         conversationId,
         role: "assistant",
         content: "",
-        timestamp: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
       };
       setMessages(prev => [...prev, assistantMsg]);
       setStreaming(true);
@@ -443,7 +503,7 @@ export function useChat(conversationId: string | null) {
           role: "assistant",
           content: response.content,
           citations: response.citations,
-          timestamp: new Date().toISOString(),
+          createdAt: new Date().toISOString(),
         };
         setMessages(prev => [...prev, assistantMsg]);
       } catch (err: any) {

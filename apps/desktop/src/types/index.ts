@@ -62,10 +62,12 @@ export interface Message {
 export interface Citation {
   id: string;
   documentName: string;
-  chunkText: string;
+  chunkIndex?: number;
+  score?: number;
+  chunkText?: string;
   page?: number;
-  relevanceScore: number;
-  source: string;
+  relevanceScore?: number;
+  source?: string;
 }
 
 export interface MessageMetadata {

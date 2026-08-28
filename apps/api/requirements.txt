@@ -1,4 +1,4 @@
-# FastAPI Backend — RAG Chatbot Platform
+# FastAPI Backend — PARS FORTUNA 
 fastapi[standard]==0.115.12
 uvicorn[standard]==0.34.3
 

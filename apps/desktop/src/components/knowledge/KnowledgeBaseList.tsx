@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/appStore";
-import { useKnowledgeBases } from "@/hooks/useApi";
-import { mockDocuments } from "@/mock/data";
+import { useKnowledgeBases, useDocuments } from "@/hooks/useApi";
 import type { KnowledgeBase, Document } from "@/types";
 import {
   Database,
@@ -192,7 +191,7 @@ function KBStatusBadge({ status }: { status: KnowledgeBase["status"] }) {
 
 function KnowledgeBaseDetail({ knowledgeBase, onBack }: { knowledgeBase: KnowledgeBase; onBack: () => void }) {
   const [activeTab, setActiveTab] = useState<"documents" | "search" | "settings">("documents");
-  const documents = mockDocuments.filter((d) => d.knowledgeBaseId === knowledgeBase.id);
+  const { documents, loading: docsLoading, refresh: refreshDocs } = useDocuments(knowledgeBase.id);
 
   return (
     <div className="flex flex-col h-full overflow-y-auto bg-background p-6 lg:p-8 space-y-6">

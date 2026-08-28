@@ -55,11 +55,10 @@ export function DebugPanel() {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
-              activeTab === tab.id
+            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors ${activeTab === tab.id
                 ? "border-primary text-foreground bg-card"
                 : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
+              }`}
           >
             <span>{tab.label}</span>
             {"count" in tab && (
@@ -101,7 +100,7 @@ export function DebugPanel() {
               </div>
               <div className="rounded-lg border border-border bg-sidebar overflow-hidden divide-y divide-border">
                 <Row label="Label" value="main" />
-                <Row label="Title" value="RAG Chatbot Platform" />
+                <Row label="Title" value="PARS FORTUNA " />
                 <Row label="Viewport" value="1400 x 900" />
                 <Row label="Focused" value="true" />
                 <Row label="Visible" value="true" />
