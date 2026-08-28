@@ -40,15 +40,15 @@ export function LoadingScreen({
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 h-screen w-screen flex flex-col items-center justify-center bg-[#07080b] text-[#f4f4f6] selection:bg-[#ec4899]/30 relative overflow-hidden font-['Google_Sans',sans-serif]">
+    <div className="fixed inset-0 z-50 h-screen w-screen flex flex-col items-center justify-center bg-[#050608] text-[#ffffff] selection:bg-[#ccff00]/30 relative overflow-hidden font-['Google_Sans',sans-serif]">
       {/* ── Background Subtle Center Radial Glow ── */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,rgba(219,39,119,0.09),rgba(7,8,11,0))] pointer-events-none" />
-      <div className="absolute inset-0 bg-tech-grid opacity-30 pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,rgba(204,255,0,0.05),rgba(5,6,8,0))] pointer-events-none" />
+      <div className="absolute inset-0 bg-tech-grid opacity-25 pointer-events-none" />
 
       {/* Center Box */}
       <div className="relative z-10 flex flex-col items-center max-w-sm w-full px-6 text-center space-y-7">
         {/* Center Logo Box */}
-        <div className="w-12 h-12 rounded-2xl bg-[#0c0d12] border border-white/10 flex items-center justify-center text-white shadow-[0_0_25px_rgba(236,72,153,0.15)]">
+        <div className="w-12 h-12 rounded-2xl bg-[#090a0f] border border-white/10 flex items-center justify-center text-white shadow-[0_0_25px_rgba(204,255,0,0.15)]">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
             <path
               d="M12 3L21 19H3L12 3Z"
@@ -66,7 +66,7 @@ export function LoadingScreen({
             <span className="font-extrabold text-sm tracking-widest text-white uppercase font-mono">
               PARS FORTUNA
             </span>
-            <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-zinc-900 text-[#ec4899] border border-pink-500/30 font-semibold">
+            <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-zinc-900 text-[#ccff00] border border-[#ccff00]/30 font-semibold">
               v1.0
             </span>
           </div>
@@ -80,17 +80,17 @@ export function LoadingScreen({
           {/* Bar track */}
           <div className="w-full h-1.5 rounded-full bg-zinc-900 border border-white/[0.08] p-[1px] overflow-hidden relative shadow-inner">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-pink-600 via-pink-500 to-[#f472b6] transition-all duration-200 ease-out shadow-[0_0_12px_rgba(236,72,153,0.7)] relative"
+              className="h-full rounded-full bg-gradient-to-r from-[#a6cf00] via-[#ccff00] to-[#eaff66] transition-all duration-200 ease-out shadow-[0_0_12px_rgba(204,255,0,0.7)] relative"
               style={{ width: `${progress}%` }}
             >
               {/* Animated scanline beam */}
-              <div className="absolute inset-0 bg-white/20 animate-data-flow" />
+              <div className="absolute inset-0 bg-white/30 animate-data-flow" />
             </div>
           </div>
 
           {/* Stage label & Percentage */}
           <div className="flex items-center justify-between text-[10px] text-zinc-400 font-mono">
-            <span className="text-[#ec4899] font-semibold truncate max-w-[240px] text-left">
+            <span className="text-[#ccff00] font-semibold truncate max-w-[240px] text-left">
               {stages[stageIndex]}
             </span>
             <span className="text-zinc-300 font-bold">
@@ -99,10 +99,10 @@ export function LoadingScreen({
           </div>
         </div>
 
-        {/* Bottom Subtext / Security Badge */}
-        <div className="pt-2 flex items-center justify-center gap-2 text-[10px] font-mono text-zinc-400">
-          <ShieldCheck size={12} className="text-[#ec4899]" />
-          <span>STRICT ENCLAVE · 100% ISOLATED VPC</span>
+        {/* Subtext Footer */}
+        <div className="flex items-center justify-center gap-2 text-[10px] text-zinc-500 font-mono">
+          <ShieldCheck size={12} className="text-[#ccff00]" />
+          <span>CRYPTOGRAPHIC TENANT ISOLATION ACTIVE</span>
         </div>
       </div>
     </div>

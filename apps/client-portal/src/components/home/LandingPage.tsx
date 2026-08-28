@@ -100,9 +100,6 @@ export function LandingPage({
   // FAQ Accordion State
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
-  // Mobile Menu State
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
   // Wheel listener: when viewport is on the cards section, scroll wheel steps cards 1-by-1
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
@@ -111,6 +108,7 @@ export function LandingPage({
       if (!section || !track) return;
 
       const rect = section.getBoundingClientRect();
+      // Active when section is prominent in the viewport
       const isSectionInMiddle = rect.top <= 120 && rect.bottom >= window.innerHeight - 120;
 
       if (!isSectionInMiddle) return;
@@ -193,17 +191,17 @@ export function LandingPage({
   ];
 
   return (
-    <div className="min-h-screen bg-[#07080b] text-[#f4f4f6] selection:bg-[#ec4899]/30 selection:text-white relative overflow-x-hidden font-['Google_Sans',sans-serif]">
-      {/* ── Background Subtle Center Radial Glow ── */}
-      <div className="fixed inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_35%,rgba(219,39,119,0.06),rgba(7,8,11,0))] pointer-events-none z-0" />
+    <div className="min-h-screen bg-[#050608] text-[#ffffff] selection:bg-[#ccff00]/25 selection:text-white relative overflow-x-hidden font-['Google_Sans',sans-serif]">
+      {/* ── Background Subtle Center Radial Neon Yellow Glow ── */}
+      <div className="fixed inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_35%,rgba(204,255,0,0.04),rgba(5,6,8,0))] pointer-events-none z-0" />
       <div className="fixed inset-0 bg-tech-grid opacity-25 pointer-events-none z-0" />
 
       {/* ── 1. Minimal Fixed Top Navigation ── */}
-      <header className="fixed top-0 left-0 right-0 z-50 w-full px-6 lg:px-16 py-5 flex items-center justify-between backdrop-blur-md bg-[#07080b]/85 border-b border-white/[0.04]">
-        {/* Left Link */}
+      <header className="fixed top-0 left-0 right-0 z-50 w-full px-6 lg:px-16 py-5 flex items-center justify-between backdrop-blur-md bg-[#050608]/85 border-b border-white/[0.04]">
+        {/* Left Links */}
         <div className="flex items-center gap-6 text-xs font-mono text-zinc-400">
           <a href="#about" className="flex items-center gap-2 hover:text-white transition-colors cursor-pointer">
-            <span className="text-[#ec4899]">→</span>
+            <span className="text-[#ccff00]">→</span>
             <span>About</span>
           </a>
           <a href="#mission" className="hidden md:inline hover:text-white transition-colors cursor-pointer">
@@ -246,7 +244,7 @@ export function LandingPage({
           </button>
           <button
             onClick={onLaunchConsole}
-            className="px-5 py-2 rounded-xl bg-white text-[#07080b] hover:bg-zinc-200 font-semibold text-xs transition-all shadow-[0_0_20px_rgba(255,255,255,0.15)] cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-[#ccff00] text-[#050608] hover:bg-[#d9ff33] font-bold text-xs transition-all shadow-[0_0_20px_rgba(204,255,0,0.25)] cursor-pointer font-mono"
           >
             {activeTenant ? "Launch Console" : "Book a Demo"}
           </button>
@@ -261,7 +259,7 @@ export function LandingPage({
             <span className="block text-white">
               {headlineLine1}
             </span>
-            <span className="block text-transparent bg-clip-text bg-gradient-to-b from-[#fce7f3] via-[#fbcfe8] to-[#f472b6]">
+            <span className="block text-transparent bg-clip-text bg-gradient-to-b from-[#ffffff] via-[#f7ff9e] to-[#ccff00]">
               {headlineLine2}
             </span>
           </h1>
@@ -271,7 +269,7 @@ export function LandingPage({
         <div id="about" className="grid grid-cols-1 md:grid-cols-12 gap-8 items-end border-t border-white/[0.06] pt-10 text-xs font-mono">
           {/* Left Metadata Description */}
           <div className="md:col-span-7 space-y-2">
-            <div className="flex items-center gap-2 text-[#ec4899] font-bold text-[11px]">
+            <div className="flex items-center gap-2 text-[#ccff00] font-bold text-[11px]">
               <span>—</span>
               <span>ABOUT FORTUNA</span>
             </div>
@@ -283,7 +281,7 @@ export function LandingPage({
           {/* Right Uptime / VPC Badge */}
           <div className="md:col-span-5 flex md:justify-end items-center gap-2 text-zinc-400 font-mono text-xs">
             <span>99.99% GROUNDED UPTIME</span>
-            <span className="text-[#ec4899] font-bold">←</span>
+            <span className="text-[#ccff00] font-bold">←</span>
           </div>
         </div>
       </section>
@@ -308,8 +306,8 @@ export function LandingPage({
       <section id="mission" className="py-28 px-6 lg:px-16 max-w-7xl mx-auto border-t border-white/[0.05] relative z-10">
         <div className="space-y-6 max-w-3xl">
           <div className="flex items-center gap-3">
-            <span className="text-xs font-mono text-[#ec4899] uppercase tracking-wider font-bold">THE MISSION</span>
-            <div className="h-px w-16 bg-[#ec4899]/40" />
+            <span className="text-xs font-mono text-[#ccff00] uppercase tracking-wider font-bold">THE MISSION</span>
+            <div className="h-px w-16 bg-[#ccff00]/40" />
           </div>
           <h2 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight">
             You can't trust what isn't grounded.
@@ -327,13 +325,13 @@ export function LandingPage({
         className="relative h-[400vh] z-20"
       >
         {/* Pinned Sticky Viewport */}
-        <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-center px-6 lg:px-16 bg-[#07080b]/98 backdrop-blur-2xl border-y border-white/[0.05]">
+        <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-center px-6 lg:px-16 bg-[#050608]/98 backdrop-blur-2xl border-y border-white/[0.05]">
           {/* Header Inside Sticky Section */}
           <div className="max-w-7xl mx-auto w-full mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-3">
-                <span className="text-xs font-mono text-[#ec4899] uppercase tracking-wider font-bold">THE CACHING LAYER</span>
-                <div className="h-px w-12 bg-[#ec4899]/40" />
+                <span className="text-xs font-mono text-[#ccff00] uppercase tracking-wider font-bold">THE CACHING LAYER</span>
+                <div className="h-px w-12 bg-[#ccff00]/40" />
               </div>
               <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
                 Sub-15ms Semantic &amp; Exact Cache
@@ -348,7 +346,7 @@ export function LandingPage({
                   type="button"
                   disabled={activeCardIndex === 0}
                   onClick={() => setActiveCardIndex((prev) => Math.max(prev - 1, 0))}
-                  className="p-1.5 rounded-lg border border-white/10 hover:border-pink-500/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                  className="p-1.5 rounded-lg border border-white/10 hover:border-[#ccff00]/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
                   title="Previous Card"
                 >
                   ←
@@ -357,7 +355,7 @@ export function LandingPage({
                   type="button"
                   disabled={activeCardIndex === 3}
                   onClick={() => setActiveCardIndex((prev) => Math.min(prev + 1, 3))}
-                  className="p-1.5 rounded-lg border border-white/10 hover:border-pink-500/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                  className="p-1.5 rounded-lg border border-white/10 hover:border-[#ccff00]/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
                   title="Next Card"
                 >
                   →
@@ -366,7 +364,7 @@ export function LandingPage({
 
               <div className="w-20 h-1 bg-zinc-800 rounded-full overflow-hidden">
                 <div
-                  className="bg-[#ec4899] h-full transition-all duration-300 ease-out"
+                  className="bg-[#ccff00] h-full transition-all duration-300 ease-out shadow-[0_0_8px_#ccff00]"
                   style={{ width: `${((activeCardIndex + 1) / 4) * 100}%` }}
                 />
               </div>
@@ -383,8 +381,8 @@ export function LandingPage({
               }}
             >
               {/* Card 1: L1 Semantic Memory */}
-              <div className="w-[85vw] sm:w-[500px] shrink-0 p-9 rounded-3xl bg-[#0c0d12] border border-white/10 hover:border-pink-500/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
-                <div className="w-11 h-11 rounded-2xl bg-pink-500/10 border border-pink-500/20 text-[#ec4899] flex items-center justify-center">
+              <div className="w-[85vw] sm:w-[500px] shrink-0 p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
+                <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center">
                   <Zap size={22} />
                 </div>
                 <div>
@@ -397,10 +395,10 @@ export function LandingPage({
                 </div>
 
                 {/* Telemetry Metric Box */}
-                <div className="p-5 rounded-2xl bg-[#07080b] border border-white/[0.06] flex items-center justify-between text-xs font-mono">
+                <div className="p-5 rounded-2xl bg-[#050608] border border-white/[0.06] flex items-center justify-between text-xs font-mono">
                   <div className="space-y-1">
                     <span className="text-[10px] text-zinc-500 block uppercase">SIMILARITY THRESHOLD</span>
-                    <span className="text-[#ec4899] font-bold text-sm">COSINE ≥ 0.95</span>
+                    <span className="text-[#ccff00] font-bold text-sm">COSINE ≥ 0.95</span>
                   </div>
                   <div className="space-y-1 text-right">
                     <span className="text-[10px] text-zinc-500 block uppercase">RESPONSE TIME</span>
@@ -410,8 +408,8 @@ export function LandingPage({
               </div>
 
               {/* Card 2: Query Deduplication */}
-              <div className="w-[85vw] sm:w-[500px] shrink-0 p-9 rounded-3xl bg-[#0c0d12] border border-white/10 hover:border-pink-500/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
-                <div className="w-11 h-11 rounded-2xl bg-pink-500/10 border border-pink-500/20 text-[#ec4899] flex items-center justify-center">
+              <div className="w-[85vw] sm:w-[500px] shrink-0 p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
+                <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center">
                   <Layers size={22} />
                 </div>
                 <div>
@@ -425,15 +423,15 @@ export function LandingPage({
 
                 {/* Telemetry Grid */}
                 <div className="grid grid-cols-3 gap-3 text-center text-xs font-mono">
-                  <div className="p-3.5 rounded-xl bg-[#07080b] border border-white/[0.06]">
+                  <div className="p-3.5 rounded-xl bg-[#050608] border border-white/[0.06]">
                     <span className="text-[9px] text-zinc-500 block uppercase">CPU QUEUE</span>
                     <span className="text-white font-bold">0ms</span>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-[#07080b] border border-pink-500/20">
+                  <div className="p-3.5 rounded-xl bg-[#050608] border border-[#ccff00]/20">
                     <span className="text-[9px] text-zinc-500 block uppercase">TOKENS SAVED</span>
-                    <span className="text-[#ec4899] font-bold">98.4%</span>
+                    <span className="text-[#ccff00] font-bold">98.4%</span>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-[#07080b] border border-white/[0.06]">
+                  <div className="p-3.5 rounded-xl bg-[#050608] border border-white/[0.06]">
                     <span className="text-[9px] text-zinc-500 block uppercase">HIT RATIO</span>
                     <span className="text-emerald-400 font-bold">94.2%</span>
                   </div>
@@ -441,8 +439,8 @@ export function LandingPage({
               </div>
 
               {/* Card 3: L2 Redis Multi-Tenant Partition */}
-              <div className="w-[85vw] sm:w-[500px] shrink-0 p-9 rounded-3xl bg-[#0c0d12] border border-white/10 hover:border-pink-500/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
-                <div className="w-11 h-11 rounded-2xl bg-pink-500/10 border border-pink-500/20 text-[#ec4899] flex items-center justify-center">
+              <div className="w-[85vw] sm:w-[500px] shrink-0 p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
+                <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center">
                   <Database size={22} />
                 </div>
                 <div>
@@ -455,10 +453,10 @@ export function LandingPage({
                 </div>
 
                 {/* Key-Value Block */}
-                <div className="p-4 rounded-2xl bg-[#07080b] border border-white/[0.06] space-y-2 text-xs font-mono">
+                <div className="p-4 rounded-2xl bg-[#050608] border border-white/[0.06] space-y-2 text-xs font-mono">
                   <div className="flex justify-between text-zinc-400">
                     <span>KEY: <strong className="text-white">zenith:cache:84a2</strong></span>
-                    <span className="text-[#ec4899]">TTL 86400s</span>
+                    <span className="text-[#ccff00]">TTL 86400s</span>
                   </div>
                   <div className="p-2 rounded bg-zinc-900/60 text-[10px] text-zinc-300 truncate">
                     PAYLOAD: {"{\"grounded\": true, \"citations\": 2, \"tokens\": 0}"}
@@ -467,8 +465,8 @@ export function LandingPage({
               </div>
 
               {/* Card 4: Novel Query Grounding */}
-              <div className="w-[85vw] sm:w-[500px] shrink-0 p-9 rounded-3xl bg-[#0c0d12] border border-white/10 hover:border-pink-500/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
-                <div className="w-11 h-11 rounded-2xl bg-pink-500/10 border border-pink-500/20 text-[#ec4899] flex items-center justify-center">
+              <div className="w-[85vw] sm:w-[500px] shrink-0 p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
+                <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center">
                   <Bot size={22} />
                 </div>
                 <div>
@@ -480,7 +478,7 @@ export function LandingPage({
                   </p>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-[#07080b] border border-white/[0.06] flex items-center justify-between text-xs font-mono">
+                <div className="p-5 rounded-2xl bg-[#050608] border border-white/[0.06] flex items-center justify-between text-xs font-mono">
                   <span className="text-zinc-400">Qdrant Vector Cluster</span>
                   <span className="text-emerald-400 font-bold text-sm">100% Grounded</span>
                 </div>
@@ -494,8 +492,8 @@ export function LandingPage({
       <section id="flow" className="py-32 px-6 lg:px-16 max-w-7xl mx-auto relative z-10">
         <div className="space-y-4 max-w-3xl mb-16">
           <div className="flex items-center gap-3">
-            <span className="text-xs font-mono text-[#ec4899] uppercase tracking-wider font-bold">THE ARCHITECTURE</span>
-            <div className="h-px w-16 bg-[#ec4899]/40" />
+            <span className="text-xs font-mono text-[#ccff00] uppercase tracking-wider font-bold">THE ARCHITECTURE</span>
+            <div className="h-px w-16 bg-[#ccff00]/40" />
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
             The unified control plane for enterprise business AI.
@@ -505,9 +503,9 @@ export function LandingPage({
           </p>
         </div>
 
-        <div className="rounded-3xl border border-white/10 bg-[#0a0b10] p-6 sm:p-10 lg:p-14 relative overflow-hidden shadow-2xl">
-          {/* Subtle Pink Center Glow */}
-          <div className="absolute right-1/4 bottom-10 w-96 h-96 bg-pink-600/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="rounded-3xl border border-white/10 bg-[#07080d] p-6 sm:p-10 lg:p-14 relative overflow-hidden shadow-2xl">
+          {/* Subtle Neon Yellow Center Glow */}
+          <div className="absolute right-1/4 bottom-10 w-96 h-96 bg-[#ccff00]/5 rounded-full blur-3xl pointer-events-none" />
 
           {/* Unified High-Precision Scalable SVG Flow Diagram */}
           <div className="w-full relative hidden md:block">
@@ -530,16 +528,16 @@ export function LandingPage({
                     width="200"
                     height="58"
                     rx="18"
-                    fill="#08090d"
+                    fill="#090a0f"
                     stroke="rgba(255,255,255,0.12)"
                     strokeWidth="1.2"
                   />
-                  <rect x="16" y="16" width="26" height="26" rx="8" fill="#ec4899" fillOpacity="0.12" />
-                  <circle cx="29" cy="29" r="4" fill="#ec4899" />
-                  <text x="52" y="29" fill="#f4f4f6" fontSize="11" fontWeight="600" fontFamily="sans-serif">
+                  <rect x="16" y="16" width="26" height="26" rx="8" fill="#ccff00" fillOpacity="0.12" />
+                  <circle cx="29" cy="29" r="4" fill="#ccff00" />
+                  <text x="52" y="29" fill="#ffffff" fontSize="11" fontWeight="600" fontFamily="sans-serif">
                     {item.title}
                   </text>
-                  <text x="52" y="44" fill="#71717a" fontSize="9" fontFamily="monospace">
+                  <text x="52" y="44" fill="#8a8d9b" fontSize="9" fontFamily="monospace">
                     {item.desc}
                   </text>
                 </g>
@@ -553,15 +551,15 @@ export function LandingPage({
               <path id="path-L5" d="M 240 539 C 340 539, 370 309, 450 309" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
 
               {/* ── Moving Transaction Dots (Left to Ingest) ── */}
-              <circle r="3.5" fill="#ec4899"><animateMotion dur="2.4s" repeatCount="indefinite" path="M 240 79 C 340 79, 370 309, 450 309" /></circle>
-              <circle r="3.5" fill="#ec4899"><animateMotion dur="2.4s" begin="0.5s" repeatCount="indefinite" path="M 240 194 C 340 194, 370 309, 450 309" /></circle>
-              <circle r="3.5" fill="#ec4899"><animateMotion dur="2.4s" begin="1.0s" repeatCount="indefinite" path="M 240 309 L 450 309" /></circle>
-              <circle r="3.5" fill="#ec4899"><animateMotion dur="2.4s" begin="1.5s" repeatCount="indefinite" path="M 240 424 C 340 424, 370 309, 450 309" /></circle>
-              <circle r="3.5" fill="#ec4899"><animateMotion dur="2.4s" begin="2.0s" repeatCount="indefinite" path="M 240 539 C 340 539, 370 309, 450 309" /></circle>
+              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.4s" repeatCount="indefinite" path="M 240 79 C 340 79, 370 309, 450 309" /></circle>
+              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.4s" begin="0.5s" repeatCount="indefinite" path="M 240 194 C 340 194, 370 309, 450 309" /></circle>
+              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.4s" begin="1.0s" repeatCount="indefinite" path="M 240 309 L 450 309" /></circle>
+              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.4s" begin="1.5s" repeatCount="indefinite" path="M 240 424 C 340 424, 370 309, 450 309" /></circle>
+              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.4s" begin="2.0s" repeatCount="indefinite" path="M 240 539 C 340 539, 370 309, 450 309" /></circle>
 
               {/* ── Center Node 1: FORTUNA Ingest (at x=450, y=269) ── */}
               <g transform="translate(450, 269)">
-                <rect width="80" height="80" rx="22" fill="#08090d" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" />
+                <rect width="80" height="80" rx="22" fill="#090a0f" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" />
                 <path d="M 40 24 L 54 48 H 26 Z" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
                 <text x="40" y="98" fill="#a1a1aa" fontSize="10" fontWeight="bold" fontFamily="monospace" textAnchor="middle" letterSpacing="0.05em">
                   INGEST
@@ -570,39 +568,39 @@ export function LandingPage({
 
               {/* Horizontal Bridge 1 */}
               <path d="M 530 309 L 570 309" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" fill="none" />
-              <circle r="3" fill="#ec4899"><animateMotion dur="1.0s" repeatCount="indefinite" path="M 530 309 L 570 309" /></circle>
+              <circle r="3" fill="#ccff00"><animateMotion dur="1.0s" repeatCount="indefinite" path="M 530 309 L 570 309" /></circle>
 
               {/* ── Center Node 2: Neural & Vector Cluster Hub (at x=570, y=264) ── */}
               <g transform="translate(570, 264)">
-                <rect width="140" height="90" rx="22" fill="#08090d" stroke="rgba(236,72,153,0.35)" strokeWidth="1.5" />
+                <rect width="140" height="90" rx="22" fill="#090a0f" stroke="rgba(204,255,0,0.35)" strokeWidth="1.5" />
                 {/* 3 Cluster Inner Badges */}
                 <g transform="translate(14, 20)">
-                  <rect width="32" height="34" rx="10" fill="#14151d" stroke="rgba(255,255,255,0.1)" />
-                  <text x="16" y="21" fill="#ec4899" fontSize="9" fontWeight="bold" fontFamily="monospace" textAnchor="middle">BGE</text>
+                  <rect width="32" height="34" rx="10" fill="#12141c" stroke="rgba(255,255,255,0.1)" />
+                  <text x="16" y="21" fill="#ccff00" fontSize="9" fontWeight="bold" fontFamily="monospace" textAnchor="middle">BGE</text>
                 </g>
                 <g transform="translate(54, 20)">
-                  <rect width="32" height="34" rx="10" fill="#14151d" stroke="rgba(255,255,255,0.1)" />
-                  <text x="16" y="21" fill="#ec4899" fontSize="9" fontWeight="bold" fontFamily="monospace" textAnchor="middle">LLM</text>
+                  <rect width="32" height="34" rx="10" fill="#12141c" stroke="rgba(255,255,255,0.1)" />
+                  <text x="16" y="21" fill="#ccff00" fontSize="9" fontWeight="bold" fontFamily="monospace" textAnchor="middle">LLM</text>
                 </g>
                 <g transform="translate(94, 20)">
-                  <rect width="32" height="34" rx="10" fill="#14151d" stroke="rgba(255,255,255,0.1)" />
-                  <text x="16" y="21" fill="#ec4899" fontSize="9" fontWeight="bold" fontFamily="monospace" textAnchor="middle">VEC</text>
+                  <rect width="32" height="34" rx="10" fill="#12141c" stroke="rgba(255,255,255,0.1)" />
+                  <text x="16" y="21" fill="#ccff00" fontSize="9" fontWeight="bold" fontFamily="monospace" textAnchor="middle">VEC</text>
                 </g>
-                <text x="70" y="73" fill="#f4f4f6" fontSize="9.5" fontWeight="600" fontFamily="sans-serif" textAnchor="middle">
+                <text x="70" y="73" fill="#ffffff" fontSize="9.5" fontWeight="600" fontFamily="sans-serif" textAnchor="middle">
                   Vector &amp; Mesh
                 </text>
-                <text x="70" y="103" fill="#a1a1aa" fontSize="10" fontWeight="bold" fontFamily="monospace" textAnchor="middle" letterSpacing="0.05em">
+                <text x="70" y="103" fill="#8a8d9b" fontSize="10" fontWeight="bold" fontFamily="monospace" textAnchor="middle" letterSpacing="0.05em">
                   CLUSTER
                 </text>
               </g>
 
               {/* Horizontal Bridge 2 */}
               <path d="M 710 309 L 750 309" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" fill="none" />
-              <circle r="3" fill="#ec4899"><animateMotion dur="1.0s" begin="0.5s" repeatCount="indefinite" path="M 710 309 L 750 309" /></circle>
+              <circle r="3" fill="#ccff00"><animateMotion dur="1.0s" begin="0.5s" repeatCount="indefinite" path="M 710 309 L 750 309" /></circle>
 
               {/* ── Center Node 3: FORTUNA Orchestrator (at x=750, y=269) ── */}
               <g transform="translate(750, 269)">
-                <rect width="80" height="80" rx="22" fill="#08090d" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" />
+                <rect width="80" height="80" rx="22" fill="#090a0f" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" />
                 <path d="M 40 24 L 54 48 H 26 Z" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
                 <text x="40" y="98" fill="#a1a1aa" fontSize="10" fontWeight="bold" fontFamily="monospace" textAnchor="middle" letterSpacing="0.05em">
                   ENGINE
@@ -616,10 +614,10 @@ export function LandingPage({
               <path id="path-R4" d="M 830 309 C 900 309, 915 513, 960 513" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
 
               {/* ── Moving Transaction Dots (Orchestrator to Right Agents) ── */}
-              <circle r="3.5" fill="#ec4899"><animateMotion dur="2.2s" repeatCount="indefinite" path="M 830 309 C 900 309, 915 105, 960 105" /></circle>
-              <circle r="3.5" fill="#ec4899"><animateMotion dur="2.2s" begin="0.55s" repeatCount="indefinite" path="M 830 309 C 900 309, 915 241, 960 241" /></circle>
-              <circle r="3.5" fill="#ec4899"><animateMotion dur="2.2s" begin="1.1s" repeatCount="indefinite" path="M 830 309 C 900 309, 915 377, 960 377" /></circle>
-              <circle r="3.5" fill="#ec4899"><animateMotion dur="2.2s" begin="1.65s" repeatCount="indefinite" path="M 830 309 C 900 309, 915 513, 960 513" /></circle>
+              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.2s" repeatCount="indefinite" path="M 830 309 C 900 309, 915 105, 960 105" /></circle>
+              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.2s" begin="0.55s" repeatCount="indefinite" path="M 830 309 C 900 309, 915 241, 960 241" /></circle>
+              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.2s" begin="1.1s" repeatCount="indefinite" path="M 830 309 C 900 309, 915 377, 960 377" /></circle>
+              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.2s" begin="1.65s" repeatCount="indefinite" path="M 830 309 C 900 309, 915 513, 960 513" /></circle>
 
               {/* ── Right Output Agent Cards (x = 960 to 1160) ── */}
               {[
@@ -633,16 +631,16 @@ export function LandingPage({
                     width="200"
                     height="58"
                     rx="18"
-                    fill="#08090d"
+                    fill="#090a0f"
                     stroke="rgba(255,255,255,0.12)"
                     strokeWidth="1.2"
                   />
-                  <rect x="16" y="16" width="26" height="26" rx="8" fill="#ec4899" fillOpacity="0.12" />
-                  <circle cx="29" cy="29" r="4" fill="#ec4899" />
-                  <text x="52" y="29" fill="#f4f4f6" fontSize="11" fontWeight="600" fontFamily="sans-serif">
+                  <rect x="16" y="16" width="26" height="26" rx="8" fill="#ccff00" fillOpacity="0.12" />
+                  <circle cx="29" cy="29" r="4" fill="#ccff00" />
+                  <text x="52" y="29" fill="#ffffff" fontSize="11" fontWeight="600" fontFamily="sans-serif">
                     {item.title}
                   </text>
-                  <text x="52" y="44" fill="#71717a" fontSize="9" fontFamily="monospace">
+                  <text x="52" y="44" fill="#8a8d9b" fontSize="9" fontFamily="monospace">
                     {item.desc}
                   </text>
                 </g>
@@ -652,16 +650,16 @@ export function LandingPage({
 
           {/* Mobile Stacking Fallback View (Phones) */}
           <div className="grid grid-cols-1 gap-4 md:hidden font-mono text-xs">
-            <div className="p-4 rounded-2xl bg-[#08090d] border border-white/10 space-y-2">
-              <div className="text-[#ec4899] font-bold text-[10px] uppercase">01. INGESTION SOURCES</div>
+            <div className="p-4 rounded-2xl bg-[#090a0f] border border-white/10 space-y-2">
+              <div className="text-[#ccff00] font-bold text-[10px] uppercase">01. INGESTION SOURCES</div>
               <p className="text-zinc-300 text-[11px]">PDFs, Markdown, SQL Databases, REST Webhooks &amp; CRM Logs</p>
             </div>
-            <div className="p-4 rounded-2xl bg-[#08090d] border border-pink-500/30 space-y-2">
-              <div className="text-[#ec4899] font-bold text-[10px] uppercase">02. NEURAL &amp; VECTOR CLUSTER</div>
+            <div className="p-4 rounded-2xl bg-[#090a0f] border border-[#ccff00]/30 space-y-2">
+              <div className="text-[#ccff00] font-bold text-[10px] uppercase">02. NEURAL &amp; VECTOR CLUSTER</div>
               <p className="text-zinc-300 text-[11px]">BGE-M3 (1024-dim) + BM25 Sparse + Qdrant Vector HNSW</p>
             </div>
-            <div className="p-4 rounded-2xl bg-[#08090d] border border-white/10 space-y-2">
-              <div className="text-[#ec4899] font-bold text-[10px] uppercase">03. AGENT DELIVERY</div>
+            <div className="p-4 rounded-2xl bg-[#090a0f] border border-white/10 space-y-2">
+              <div className="text-[#ccff00] font-bold text-[10px] uppercase">03. AGENT DELIVERY</div>
               <p className="text-zinc-300 text-[11px]">Customer Care Bots, Operations Copilot, WebSocket &amp; SDK</p>
             </div>
           </div>
@@ -671,7 +669,7 @@ export function LandingPage({
       {/* ── 7. Pricing Preview Section (Concise & Minimal) ── */}
       <section id="pricing" className="py-24 px-6 lg:px-16 max-w-7xl mx-auto relative z-10 border-t border-white/[0.05]">
         <div className="text-center space-y-3 mb-14">
-          <div className="flex items-center justify-center gap-2 text-xs font-mono text-[#ec4899]">
+          <div className="flex items-center justify-center gap-2 text-xs font-mono text-[#ccff00]">
             <span>—</span>
             <span>SUBSCRIPTION TIERS</span>
           </div>
@@ -721,13 +719,13 @@ export function LandingPage({
               className={cn(
                 "p-7 rounded-3xl border flex flex-col justify-between space-y-6 transition-all relative overflow-hidden",
                 tier.recommended
-                  ? "bg-[#0f1017] border-pink-500/50 shadow-[0_0_30px_rgba(236,72,153,0.12)]"
-                  : "bg-[#0c0d12] border-white/10"
+                  ? "bg-[#0b0d14] border-[#ccff00]/50 shadow-[0_0_30px_rgba(204,255,0,0.12)]"
+                  : "bg-[#090a0f] border-white/10"
               )}
             >
               {tier.recommended && (
                 <div className="absolute top-4 right-4">
-                  <span className="px-2 py-0.5 rounded text-[8px] font-bold bg-[#ec4899] text-white uppercase font-mono">
+                  <span className="px-2 py-0.5 rounded text-[8px] font-bold bg-[#ccff00] text-[#050608] uppercase font-mono">
                     RECOMMENDED
                   </span>
                 </div>
@@ -740,7 +738,7 @@ export function LandingPage({
                   <span className="text-xs text-zinc-500">{tier.period}</span>
                 </div>
                 <div className="space-y-1.5 pt-3 border-t border-white/[0.06] text-xs text-zinc-300 font-mono">
-                  <div className="text-[#ec4899] font-semibold">{tier.queries}</div>
+                  <div className="text-[#ccff00] font-semibold">{tier.queries}</div>
                   <div className="text-zinc-400">{tier.tokens}</div>
                   <div className="text-zinc-500 text-[11px] leading-tight pt-1">{tier.features}</div>
                 </div>
@@ -751,7 +749,7 @@ export function LandingPage({
                 className={cn(
                   "w-full py-2.5 rounded-xl font-semibold text-xs transition-all cursor-pointer font-mono",
                   tier.recommended
-                    ? "bg-white hover:bg-zinc-200 text-[#07080b]"
+                    ? "bg-[#ccff00] hover:bg-[#d9ff33] text-[#050608] font-bold shadow-md"
                     : "bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white"
                 )}
               >
@@ -762,14 +760,14 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* ── 8. FAQ Section (Screenshot Match) ── */}
+      {/* ── 8. FAQ Section ── */}
       <section id="faq" className="py-28 px-6 lg:px-16 max-w-4xl mx-auto relative z-10 border-t border-white/[0.05]">
         {/* Top Centered FAQ Pill Badge with Connector Line */}
         <div className="flex flex-col items-center mb-8">
-          <div className="px-3.5 py-1 rounded-full border border-pink-500/30 bg-[#0c0d12] text-[10px] font-mono font-bold text-[#ec4899] uppercase tracking-widest shadow-[0_0_15px_rgba(236,72,153,0.15)]">
+          <div className="px-3.5 py-1 rounded-full border border-[#ccff00]/30 bg-[#090a0f] text-[10px] font-mono font-bold text-[#ccff00] uppercase tracking-widest shadow-[0_0_15px_rgba(204,255,0,0.15)]">
             FAQ
           </div>
-          <div className="w-px h-6 bg-gradient-to-b from-pink-500/40 to-transparent mt-1" />
+          <div className="w-px h-6 bg-gradient-to-b from-[#ccff00]/40 to-transparent mt-1" />
         </div>
 
         {/* Large Centered Headline */}
@@ -787,8 +785,8 @@ export function LandingPage({
               <div
                 key={idx}
                 className={cn(
-                  "rounded-2xl border transition-all overflow-hidden bg-[#0c0d12]",
-                  isOpen ? "border-pink-500/40 shadow-[0_0_20px_rgba(236,72,153,0.08)]" : "border-white/10 hover:border-white/20"
+                  "rounded-2xl border transition-all overflow-hidden bg-[#090a0f]",
+                  isOpen ? "border-[#ccff00]/40 shadow-[0_0_20px_rgba(204,255,0,0.08)]" : "border-white/10 hover:border-white/20"
                 )}
               >
                 <button
@@ -799,7 +797,7 @@ export function LandingPage({
                   <span className="font-bold text-white text-sm sm:text-base tracking-tight">
                     {faq.q}
                   </span>
-                  <div className="w-6 h-6 rounded-full border border-pink-500/20 text-[#ec4899] flex items-center justify-center shrink-0">
+                  <div className="w-6 h-6 rounded-full border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center shrink-0">
                     {isOpen ? <Minus size={14} /> : <Plus size={14} />}
                   </div>
                 </button>
@@ -816,7 +814,7 @@ export function LandingPage({
       </section>
 
       {/* ── 9. Final Dramatic CTA & Giant Typographic Footer ── */}
-      <footer className="relative z-10 pt-28 pb-0 overflow-hidden border-t border-white/[0.06] bg-[#07080b]">
+      <footer className="relative z-10 pt-28 pb-0 overflow-hidden border-t border-white/[0.06] bg-[#050608]">
         {/* Center CTA Block */}
         <div className="max-w-2xl mx-auto text-center space-y-6 px-6">
           <p className="text-sm sm:text-base text-zinc-300 leading-relaxed font-mono">
@@ -826,7 +824,7 @@ export function LandingPage({
           <div>
             <button
               onClick={onLaunchConsole}
-              className="px-8 py-3.5 rounded-xl bg-white hover:bg-zinc-200 text-[#07080b] font-bold text-xs transition-all shadow-[0_0_25px_rgba(255,255,255,0.25)] cursor-pointer font-mono"
+              className="px-8 py-3.5 rounded-xl bg-[#ccff00] hover:bg-[#d9ff33] text-[#050608] font-bold text-xs transition-all shadow-[0_0_25px_rgba(204,255,0,0.3)] cursor-pointer font-mono"
             >
               Deploy Console →
             </button>
@@ -837,22 +835,22 @@ export function LandingPage({
         <div className="max-w-7xl mx-auto px-6 lg:px-16 pt-24 pb-8 flex flex-col sm:flex-row items-center justify-between gap-6 text-xs font-mono text-zinc-400">
           <div className="flex flex-wrap items-center gap-6">
             <a href="#about" className="hover:text-white transition-colors">
-              <span className="text-[#ec4899] mr-1">—</span>About
+              <span className="text-[#ccff00] mr-1">—</span>About
             </a>
             <a href="#mission" className="hover:text-white transition-colors">
-              <span className="text-[#ec4899] mr-1">—</span>Mission
+              <span className="text-[#ccff00] mr-1">—</span>Mission
             </a>
             <a href="#flow" className="hover:text-white transition-colors">
-              <span className="text-[#ec4899] mr-1">—</span>Architecture
+              <span className="text-[#ccff00] mr-1">—</span>Architecture
             </a>
             <a href="#pricing" className="hover:text-white transition-colors">
-              <span className="text-[#ec4899] mr-1">—</span>Pricing
+              <span className="text-[#ccff00] mr-1">—</span>Pricing
             </a>
             <a href="#faq" className="hover:text-white transition-colors">
-              <span className="text-[#ec4899] mr-1">—</span>FAQ
+              <span className="text-[#ccff00] mr-1">—</span>FAQ
             </a>
             <button onClick={onLaunchConsole} className="hover:text-white transition-colors cursor-pointer">
-              <span className="text-[#ec4899] mr-1">—</span>Console
+              <span className="text-[#ccff00] mr-1">—</span>Console
             </button>
           </div>
 
@@ -861,7 +859,7 @@ export function LandingPage({
           </div>
         </div>
 
-        {/* GIANT EDGE-TO-EDGE "FORTUNA" TYPOGRAPHY (Image 4 style) */}
+        {/* GIANT EDGE-TO-EDGE "FORTUNA" TYPOGRAPHY */}
         <div className="w-full flex justify-center items-end select-none pointer-events-none overflow-hidden pt-4">
           <span className="text-[17vw] sm:text-[18vw] lg:text-[19vw] font-black tracking-tight leading-[0.82] text-transparent bg-clip-text bg-gradient-to-b from-white via-zinc-200 to-zinc-800/20 uppercase">
             FORTUNA
