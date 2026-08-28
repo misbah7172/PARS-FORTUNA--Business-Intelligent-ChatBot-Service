@@ -196,103 +196,110 @@ export function LandingPage({
       <div className="fixed inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_35%,rgba(204,255,0,0.04),rgba(5,6,8,0))] pointer-events-none z-0" />
       <div className="fixed inset-0 bg-tech-grid opacity-25 pointer-events-none z-0" />
 
-      {/* ── 1. Minimal Fixed Top Navigation ── */}
-      <header className="fixed top-0 left-0 right-0 z-50 w-full px-6 lg:px-16 py-5 flex items-center justify-between backdrop-blur-md bg-[#050608]/85 border-b border-white/[0.04]">
-        {/* Left Links */}
-        <div className="flex items-center gap-6 text-xs font-mono text-zinc-400">
-          <a href="#about" className="flex items-center gap-2 hover:text-white transition-colors cursor-pointer">
-            <span className="text-[#ccff00]">→</span>
-            <span>About</span>
-          </a>
-          <a href="#mission" className="hidden md:inline hover:text-white transition-colors cursor-pointer">
-            Mission
-          </a>
-          <a href="#problem" className="hidden md:inline hover:text-white transition-colors cursor-pointer">
-            Caching
-          </a>
-          <a href="#flow" className="hidden md:inline hover:text-white transition-colors cursor-pointer">
-            Architecture
-          </a>
-          <a href="#faq" className="hidden md:inline hover:text-white transition-colors cursor-pointer">
-            FAQ
-          </a>
-        </div>
+      {/* ── 1. Minimal Fixed Top Navigation (Aligned with max-w-7xl) ── */}
+      <header className="fixed top-0 left-0 right-0 z-50 w-full backdrop-blur-md bg-[#050608]/85 border-b border-white/[0.04]">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-5 flex items-center justify-between w-full">
+          {/* Left Navigation Links */}
+          <div className="flex items-center gap-6 text-xs font-mono text-zinc-400">
+            <a href="#about" className="flex items-center gap-2 hover:text-white transition-colors cursor-pointer">
+              <span className="text-[#ccff00]">→</span>
+              <span>About</span>
+            </a>
+            <a href="#mission" className="hidden sm:inline hover:text-white transition-colors cursor-pointer">
+              Mission
+            </a>
+            <a href="#caching" className="hidden md:inline hover:text-white transition-colors cursor-pointer">
+              Caching
+            </a>
+            <a href="#architecture" className="hidden md:inline hover:text-white transition-colors cursor-pointer">
+              Architecture
+            </a>
+            <a href="#pricing" className="hidden lg:inline hover:text-white transition-colors cursor-pointer">
+              Pricing
+            </a>
+            <a href="#faq" className="hidden lg:inline hover:text-white transition-colors cursor-pointer">
+              FAQ
+            </a>
+          </div>
 
-        {/* Center Minimal Geometric Brand Mark */}
-        <div className="flex items-center gap-3">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" className="text-white">
-            <path
-              d="M12 3L21 19H3L12 3Z"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <span className="font-extrabold text-sm tracking-widest text-white uppercase font-mono">
-            FORTUNA
-          </span>
-        </div>
+          {/* Center Minimal Geometric Brand Mark */}
+          <div className="flex items-center gap-3">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" className="text-white">
+              <path
+                d="M12 3L21 19H3L12 3Z"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span className="font-extrabold text-sm tracking-widest text-white uppercase font-mono">
+              FORTUNA
+            </span>
+          </div>
 
-        {/* Right CTA Button */}
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => onOpenAuth("signin")}
-            className="text-xs font-mono text-zinc-400 hover:text-white transition-colors cursor-pointer hidden sm:block"
-          >
-            Sign In
-          </button>
-          <button
-            onClick={onLaunchConsole}
-            className="px-5 py-2 rounded-xl bg-[#ccff00] text-[#050608] hover:bg-[#d9ff33] font-bold text-xs transition-all shadow-[0_0_20px_rgba(204,255,0,0.25)] cursor-pointer font-mono"
-          >
-            {activeTenant ? "Launch Console" : "Book a Demo"}
-          </button>
+          {/* Right CTA Button */}
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => onOpenAuth("signin")}
+              className="text-xs font-mono text-zinc-400 hover:text-white transition-colors cursor-pointer hidden sm:block"
+            >
+              Sign In
+            </button>
+            <button
+              onClick={onLaunchConsole}
+              className="px-5 py-2 rounded-xl bg-[#ccff00] text-[#050608] hover:bg-[#d9ff33] font-bold text-xs transition-all shadow-[0_0_20px_rgba(204,255,0,0.25)] cursor-pointer font-mono"
+            >
+              {activeTenant ? "Launch Console" : "Book a Demo"}
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* ── 2. Full-Screen Hero Section ── */}
-      <section className="relative z-10 min-h-[calc(100vh-80px)] px-6 lg:px-16 max-w-7xl mx-auto flex flex-col justify-between pt-28 pb-16">
-        {/* Huge Full-Screen Headline */}
-        <div className="my-auto py-8">
-          <h1 className="text-6xl sm:text-7xl md:text-[96px] lg:text-[116px] xl:text-[126px] font-bold tracking-tight leading-[1.02] text-white">
-            <span className="block text-white">
-              {headlineLine1}
-            </span>
-            <span className="block text-transparent bg-clip-text bg-gradient-to-b from-[#ffffff] via-[#f7ff9e] to-[#ccff00]">
-              {headlineLine2}
-            </span>
-          </h1>
-        </div>
-
-        {/* Bottom Hero Information Row */}
-        <div id="about" className="grid grid-cols-1 md:grid-cols-12 gap-8 items-end border-t border-white/[0.06] pt-10 text-xs font-mono">
-          {/* Left Metadata Description */}
-          <div className="md:col-span-7 space-y-2">
-            <div className="flex items-center gap-2 text-[#ccff00] font-bold text-[11px]">
-              <span>—</span>
-              <span>ABOUT FORTUNA</span>
-            </div>
-            <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed max-w-lg font-mono">
-              Pars Fortuna isolates enterprise business data in dedicated vector VPC partitions. High-throughput hybrid retrieval with sub-15ms semantic caching.
-            </p>
+      {/* ── 2. Full-Screen Hero Section (Aligned with max-w-7xl) ── */}
+      <section className="relative z-10 min-h-[calc(100vh-80px)] w-full flex flex-col justify-between pt-28 pb-16">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full flex flex-col justify-between flex-1">
+          {/* Huge Full-Screen Headline */}
+          <div className="my-auto py-8">
+            <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-[100px] xl:text-[118px] font-bold tracking-tight leading-[1.04] text-white">
+              <span className="block text-white">
+                {headlineLine1}
+              </span>
+              <span className="block text-transparent bg-clip-text bg-gradient-to-b from-[#ffffff] via-[#f7ff9e] to-[#ccff00]">
+                {headlineLine2}
+              </span>
+            </h1>
           </div>
 
-          {/* Right Uptime / VPC Badge */}
-          <div className="md:col-span-5 flex md:justify-end items-center gap-2 text-zinc-400 font-mono text-xs">
-            <span>99.99% GROUNDED UPTIME</span>
-            <span className="text-[#ccff00] font-bold">←</span>
+          {/* Bottom Hero Information Row */}
+          <div id="about" className="grid grid-cols-1 md:grid-cols-12 gap-8 items-end border-t border-white/[0.06] pt-10 text-xs font-mono">
+            {/* Left Metadata Description */}
+            <div className="md:col-span-7 space-y-2">
+              <div className="flex items-center gap-2 text-[#ccff00] font-bold text-[11px]">
+                <span>—</span>
+                <span>ABOUT FORTUNA</span>
+              </div>
+              <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed max-w-lg font-mono">
+                Pars Fortuna isolates enterprise business data in dedicated vector VPC partitions. High-throughput hybrid retrieval with sub-15ms semantic caching.
+              </p>
+            </div>
+
+            {/* Right Uptime / VPC Badge */}
+            <div className="md:col-span-5 flex md:justify-end items-center gap-2 text-zinc-400 font-mono text-xs">
+              <span>99.99% GROUNDED UPTIME</span>
+              <span className="text-[#ccff00] font-bold">←</span>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ── 3. Trusted By / Client Ecosystem Ribbon ── */}
-      <section className="py-16 px-6 lg:px-16 max-w-7xl mx-auto border-t border-white/[0.04] text-xs font-mono relative z-10">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="text-zinc-500 uppercase tracking-widest text-[11px]">
+      {/* ── 3. Trusted By / Client Ecosystem Ribbon (Aligned with max-w-7xl) ── */}
+      <section className="w-full border-t border-white/[0.04] py-14 text-xs font-mono relative z-10">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="text-zinc-500 uppercase tracking-widest text-[11px] shrink-0">
             ENTERPRISE DEPLOYMENTS &amp; TENANT PARTITIONS
           </div>
-          <div className="flex flex-wrap items-center gap-8 text-zinc-400 font-bold text-sm">
+          <div className="flex flex-wrap items-center gap-6 sm:gap-8 text-zinc-400 font-bold text-xs sm:text-sm">
             <span className="hover:text-white transition-colors">NEXORA CLOUD</span>
             <span className="hover:text-white transition-colors">APEX LOGISTICS</span>
             <span className="hover:text-white transition-colors">SCREENFACTS AI</span>
@@ -302,521 +309,533 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* ── 4. The Mission Section ── */}
-      <section id="mission" className="py-28 px-6 lg:px-16 max-w-7xl mx-auto border-t border-white/[0.05] relative z-10">
-        <div className="space-y-6 max-w-3xl">
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-mono text-[#ccff00] uppercase tracking-wider font-bold">THE MISSION</span>
-            <div className="h-px w-16 bg-[#ccff00]/40" />
+      {/* ── 4. The Mission Section (Aligned with max-w-7xl) ── */}
+      <section id="mission" className="w-full border-t border-white/[0.05] py-24 sm:py-28 relative z-10">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full space-y-6">
+          <div className="space-y-6 max-w-3xl">
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-mono text-[#ccff00] uppercase tracking-wider font-bold">THE MISSION</span>
+              <div className="h-px w-16 bg-[#ccff00]/40" />
+            </div>
+            <h2 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight">
+              You can't trust what isn't grounded.
+            </h2>
+            <p className="text-base sm:text-lg text-zinc-400 leading-relaxed font-sans">
+              Pars Fortuna anchors every inference in your verified company documents, databases, and customer records. When your models are grounded in private vector partitions, your customer care and operations agents never guess or hallucinate.
+            </p>
           </div>
-          <h2 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight">
-            You can't trust what isn't grounded.
-          </h2>
-          <p className="text-base sm:text-lg text-zinc-400 leading-relaxed font-sans">
-            Pars Fortuna anchors every inference in your verified company documents, databases, and customer records. When your models are grounded in private vector partitions, your customer care and operations agents never guess or hallucinate.
-          </p>
         </div>
       </section>
 
-      {/* ── 5. The Problem & Horizontal Scrolling Cache Cards Section ── */}
+      {/* ── 5. The Caching Layer (Strictly Aligned with max-w-7xl) ── */}
       <section
-        id="problem"
+        id="caching"
         ref={horizontalSectionRef}
-        className="relative h-[400vh] z-20"
+        className="relative h-[360vh] z-20 w-full"
       >
         {/* Pinned Sticky Viewport */}
-        <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-center px-6 lg:px-16 bg-[#050608]/98 backdrop-blur-2xl border-y border-white/[0.05]">
-          {/* Header Inside Sticky Section */}
-          <div className="max-w-7xl mx-auto w-full mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-3">
-                <span className="text-xs font-mono text-[#ccff00] uppercase tracking-wider font-bold">THE CACHING LAYER</span>
-                <div className="h-px w-12 bg-[#ccff00]/40" />
-              </div>
-              <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
-                Sub-15ms Semantic &amp; Exact Cache
-              </h2>
-            </div>
-
-            <div className="flex items-center gap-4 text-xs font-mono text-zinc-400">
-              <span className="hidden sm:inline text-zinc-500">STAGE [{activeCardIndex + 1}/4]</span>
-              
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={activeCardIndex === 0}
-                  onClick={() => setActiveCardIndex((prev) => Math.max(prev - 1, 0))}
-                  className="p-1.5 rounded-lg border border-white/10 hover:border-[#ccff00]/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
-                  title="Previous Card"
-                >
-                  ←
-                </button>
-                <button
-                  type="button"
-                  disabled={activeCardIndex === 3}
-                  onClick={() => setActiveCardIndex((prev) => Math.min(prev + 1, 3))}
-                  className="p-1.5 rounded-lg border border-white/10 hover:border-[#ccff00]/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
-                  title="Next Card"
-                >
-                  →
-                </button>
+        <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-center bg-[#050608]/98 backdrop-blur-2xl border-y border-white/[0.05]">
+          <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full">
+            {/* Header Inside Sticky Section */}
+            <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 w-full">
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-mono text-[#ccff00] uppercase tracking-wider font-bold">THE CACHING LAYER</span>
+                  <div className="h-px w-12 bg-[#ccff00]/40" />
+                </div>
+                <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
+                  Sub-15ms Semantic &amp; Exact Cache
+                </h2>
               </div>
 
-              <div className="w-20 h-1 bg-zinc-800 rounded-full overflow-hidden">
-                <div
-                  className="bg-[#ccff00] h-full transition-all duration-300 ease-out shadow-[0_0_8px_#ccff00]"
-                  style={{ width: `${((activeCardIndex + 1) / 4) * 100}%` }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Horizontal Track Container */}
-          <div className="max-w-7xl mx-auto w-full overflow-visible">
-            <div
-              ref={cardsTrackRef}
-              className="flex gap-8 transition-transform duration-500 ease-out pr-48"
-              style={{
-                transform: `translateX(-${translateX}px)`,
-              }}
-            >
-              {/* Card 1: L1 Semantic Memory */}
-              <div className="w-[85vw] sm:w-[500px] shrink-0 p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
-                <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center">
-                  <Zap size={22} />
-                </div>
-                <div>
-                  <h3 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                    L1 Semantic Memory
-                  </h3>
-                  <p className="text-xs sm:text-sm text-zinc-400 mt-2.5 leading-relaxed">
-                    Evaluates cosine distance between incoming prompts and previously synthesized answers. Instant &lt;15ms delivery for 0 token cost.
-                  </p>
+              <div className="flex items-center gap-4 text-xs font-mono text-zinc-400">
+                <span className="hidden sm:inline text-zinc-500">STAGE [{activeCardIndex + 1}/4]</span>
+                
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={activeCardIndex === 0}
+                    onClick={() => setActiveCardIndex((prev) => Math.max(prev - 1, 0))}
+                    className="p-1.5 rounded-lg border border-white/10 hover:border-[#ccff00]/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    title="Previous Card"
+                  >
+                    ←
+                  </button>
+                  <button
+                    type="button"
+                    disabled={activeCardIndex === 3}
+                    onClick={() => setActiveCardIndex((prev) => Math.min(prev + 1, 3))}
+                    className="p-1.5 rounded-lg border border-white/10 hover:border-[#ccff00]/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    title="Next Card"
+                  >
+                    →
+                  </button>
                 </div>
 
-                {/* Telemetry Metric Box */}
-                <div className="p-5 rounded-2xl bg-[#050608] border border-white/[0.06] flex items-center justify-between text-xs font-mono">
-                  <div className="space-y-1">
-                    <span className="text-[10px] text-zinc-500 block uppercase">SIMILARITY THRESHOLD</span>
-                    <span className="text-[#ccff00] font-bold text-sm">COSINE ≥ 0.95</span>
-                  </div>
-                  <div className="space-y-1 text-right">
-                    <span className="text-[10px] text-zinc-500 block uppercase">RESPONSE TIME</span>
-                    <span className="text-emerald-400 font-bold text-sm">12.4ms</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 2: Query Deduplication */}
-              <div className="w-[85vw] sm:w-[500px] shrink-0 p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
-                <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center">
-                  <Layers size={22} />
-                </div>
-                <div>
-                  <h3 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                    Query Deduplication
-                  </h3>
-                  <p className="text-xs sm:text-sm text-zinc-400 mt-2.5 leading-relaxed">
-                    Identical customer inquiries across your web app bypass redundant vector search passes, cutting model compute costs by over 80%.
-                  </p>
-                </div>
-
-                {/* Telemetry Grid */}
-                <div className="grid grid-cols-3 gap-3 text-center text-xs font-mono">
-                  <div className="p-3.5 rounded-xl bg-[#050608] border border-white/[0.06]">
-                    <span className="text-[9px] text-zinc-500 block uppercase">CPU QUEUE</span>
-                    <span className="text-white font-bold">0ms</span>
-                  </div>
-                  <div className="p-3.5 rounded-xl bg-[#050608] border border-[#ccff00]/20">
-                    <span className="text-[9px] text-zinc-500 block uppercase">TOKENS SAVED</span>
-                    <span className="text-[#ccff00] font-bold">98.4%</span>
-                  </div>
-                  <div className="p-3.5 rounded-xl bg-[#050608] border border-white/[0.06]">
-                    <span className="text-[9px] text-zinc-500 block uppercase">HIT RATIO</span>
-                    <span className="text-emerald-400 font-bold">94.2%</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 3: L2 Redis Multi-Tenant Partition */}
-              <div className="w-[85vw] sm:w-[500px] shrink-0 p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
-                <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center">
-                  <Database size={22} />
-                </div>
-                <div>
-                  <h3 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                    L2 Redis Partition
-                  </h3>
-                  <p className="text-xs sm:text-sm text-zinc-400 mt-2.5 leading-relaxed">
-                    Persistent key-value caching partitioned by tenant UUID. Zero cross-company key collision or cache pollution.
-                  </p>
-                </div>
-
-                {/* Key-Value Block */}
-                <div className="p-4 rounded-2xl bg-[#050608] border border-white/[0.06] space-y-2 text-xs font-mono">
-                  <div className="flex justify-between text-zinc-400">
-                    <span>KEY: <strong className="text-white">zenith:cache:84a2</strong></span>
-                    <span className="text-[#ccff00]">TTL 86400s</span>
-                  </div>
-                  <div className="p-2 rounded bg-zinc-900/60 text-[10px] text-zinc-300 truncate">
-                    PAYLOAD: {"{\"grounded\": true, \"citations\": 2, \"tokens\": 0}"}
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 4: Novel Query Grounding */}
-              <div className="w-[85vw] sm:w-[500px] shrink-0 p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
-                <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center">
-                  <Bot size={22} />
-                </div>
-                <div>
-                  <h3 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                    Deep Vector Grounding
-                  </h3>
-                  <p className="text-xs sm:text-sm text-zinc-400 mt-2.5 leading-relaxed">
-                    When cache misses occur, the pipeline triggers dense BGE-M3 (1024-dim) vector retrieval + BM25 reciprocal reranking.
-                  </p>
-                </div>
-
-                <div className="p-5 rounded-2xl bg-[#050608] border border-white/[0.06] flex items-center justify-between text-xs font-mono">
-                  <span className="text-zinc-400">Qdrant Vector Cluster</span>
-                  <span className="text-emerald-400 font-bold text-sm">100% Grounded</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 6. FORTUNA High-Level Architecture Flow (Native Responsive SVG with Animated Dots) ── */}
-      <section id="flow" className="py-32 px-6 lg:px-16 max-w-7xl mx-auto relative z-10">
-        <div className="space-y-4 max-w-3xl mb-16">
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-mono text-[#ccff00] uppercase tracking-wider font-bold">THE ARCHITECTURE</span>
-            <div className="h-px w-16 bg-[#ccff00]/40" />
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
-            The unified control plane for enterprise business AI.
-          </h2>
-          <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed font-mono">
-            Ingests multi-source data, indexes private vector collections, and orchestrates live agent conversations with sub-15ms caching.
-          </p>
-        </div>
-
-        <div className="rounded-3xl border border-white/10 bg-[#07080d] p-6 sm:p-10 lg:p-14 relative overflow-hidden shadow-2xl">
-          {/* Subtle Neon Yellow Center Glow */}
-          <div className="absolute right-1/4 bottom-10 w-96 h-96 bg-[#ccff00]/5 rounded-full blur-3xl pointer-events-none" />
-
-          {/* Unified High-Precision Scalable SVG Flow Diagram */}
-          <div className="w-full relative hidden md:block">
-            <svg
-              viewBox="0 0 1200 620"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="w-full h-auto overflow-visible select-none"
-            >
-              {/* ── Left Ingestion Nodes (x = 40 to 240) ── */}
-              {[
-                { y: 50, title: "PDFs & Documents", desc: "Markdown · DOCX · TXT" },
-                { y: 165, title: "PostgreSQL & SQL", desc: "Relational DB Sync" },
-                { y: 280, title: "Live Knowledge APIs", desc: "REST & Webhooks" },
-                { y: 395, title: "Support & CRM Logs", desc: "Zendesk · Intercom" },
-                { y: 510, title: "Tenant VPC Streams", desc: "Private Partition" },
-              ].map((item, idx) => (
-                <g key={idx} transform={`translate(40, ${item.y})`}>
-                  <rect
-                    width="200"
-                    height="58"
-                    rx="18"
-                    fill="#090a0f"
-                    stroke="rgba(255,255,255,0.12)"
-                    strokeWidth="1.2"
+                <div className="w-20 h-1 bg-zinc-800 rounded-full overflow-hidden">
+                  <div
+                    className="bg-[#ccff00] h-full transition-all duration-300 ease-out shadow-[0_0_8px_#ccff00]"
+                    style={{ width: `${((activeCardIndex + 1) / 4) * 100}%` }}
                   />
-                  <rect x="16" y="16" width="26" height="26" rx="8" fill="#ccff00" fillOpacity="0.12" />
-                  <circle cx="29" cy="29" r="4" fill="#ccff00" />
-                  <text x="52" y="29" fill="#ffffff" fontSize="11" fontWeight="600" fontFamily="sans-serif">
-                    {item.title}
-                  </text>
-                  <text x="52" y="44" fill="#8a8d9b" fontSize="9" fontFamily="monospace">
-                    {item.desc}
-                  </text>
-                </g>
-              ))}
-
-              {/* ── Connecting Bezier Paths: Left Sources -> FORTUNA Ingest (at x=450, y=309) ── */}
-              <path id="path-L1" d="M 240 79 C 340 79, 370 309, 450 309" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
-              <path id="path-L2" d="M 240 194 C 340 194, 370 309, 450 309" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
-              <path id="path-L3" d="M 240 309 L 450 309" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
-              <path id="path-L4" d="M 240 424 C 340 424, 370 309, 450 309" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
-              <path id="path-L5" d="M 240 539 C 340 539, 370 309, 450 309" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
-
-              {/* ── Moving Transaction Dots (Left to Ingest) ── */}
-              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.4s" repeatCount="indefinite" path="M 240 79 C 340 79, 370 309, 450 309" /></circle>
-              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.4s" begin="0.5s" repeatCount="indefinite" path="M 240 194 C 340 194, 370 309, 450 309" /></circle>
-              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.4s" begin="1.0s" repeatCount="indefinite" path="M 240 309 L 450 309" /></circle>
-              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.4s" begin="1.5s" repeatCount="indefinite" path="M 240 424 C 340 424, 370 309, 450 309" /></circle>
-              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.4s" begin="2.0s" repeatCount="indefinite" path="M 240 539 C 340 539, 370 309, 450 309" /></circle>
-
-              {/* ── Center Node 1: FORTUNA Ingest (at x=450, y=269) ── */}
-              <g transform="translate(450, 269)">
-                <rect width="80" height="80" rx="22" fill="#090a0f" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" />
-                <path d="M 40 24 L 54 48 H 26 Z" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                <text x="40" y="98" fill="#a1a1aa" fontSize="10" fontWeight="bold" fontFamily="monospace" textAnchor="middle" letterSpacing="0.05em">
-                  INGEST
-                </text>
-              </g>
-
-              {/* Horizontal Bridge 1 */}
-              <path d="M 530 309 L 570 309" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" fill="none" />
-              <circle r="3" fill="#ccff00"><animateMotion dur="1.0s" repeatCount="indefinite" path="M 530 309 L 570 309" /></circle>
-
-              {/* ── Center Node 2: Neural & Vector Cluster Hub (at x=570, y=264) ── */}
-              <g transform="translate(570, 264)">
-                <rect width="140" height="90" rx="22" fill="#090a0f" stroke="rgba(204,255,0,0.35)" strokeWidth="1.5" />
-                {/* 3 Cluster Inner Badges */}
-                <g transform="translate(14, 20)">
-                  <rect width="32" height="34" rx="10" fill="#12141c" stroke="rgba(255,255,255,0.1)" />
-                  <text x="16" y="21" fill="#ccff00" fontSize="9" fontWeight="bold" fontFamily="monospace" textAnchor="middle">BGE</text>
-                </g>
-                <g transform="translate(54, 20)">
-                  <rect width="32" height="34" rx="10" fill="#12141c" stroke="rgba(255,255,255,0.1)" />
-                  <text x="16" y="21" fill="#ccff00" fontSize="9" fontWeight="bold" fontFamily="monospace" textAnchor="middle">LLM</text>
-                </g>
-                <g transform="translate(94, 20)">
-                  <rect width="32" height="34" rx="10" fill="#12141c" stroke="rgba(255,255,255,0.1)" />
-                  <text x="16" y="21" fill="#ccff00" fontSize="9" fontWeight="bold" fontFamily="monospace" textAnchor="middle">VEC</text>
-                </g>
-                <text x="70" y="73" fill="#ffffff" fontSize="9.5" fontWeight="600" fontFamily="sans-serif" textAnchor="middle">
-                  Vector &amp; Mesh
-                </text>
-                <text x="70" y="103" fill="#8a8d9b" fontSize="10" fontWeight="bold" fontFamily="monospace" textAnchor="middle" letterSpacing="0.05em">
-                  CLUSTER
-                </text>
-              </g>
-
-              {/* Horizontal Bridge 2 */}
-              <path d="M 710 309 L 750 309" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" fill="none" />
-              <circle r="3" fill="#ccff00"><animateMotion dur="1.0s" begin="0.5s" repeatCount="indefinite" path="M 710 309 L 750 309" /></circle>
-
-              {/* ── Center Node 3: FORTUNA Orchestrator (at x=750, y=269) ── */}
-              <g transform="translate(750, 269)">
-                <rect width="80" height="80" rx="22" fill="#090a0f" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" />
-                <path d="M 40 24 L 54 48 H 26 Z" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                <text x="40" y="98" fill="#a1a1aa" fontSize="10" fontWeight="bold" fontFamily="monospace" textAnchor="middle" letterSpacing="0.05em">
-                  ENGINE
-                </text>
-              </g>
-
-              {/* ── Connecting Bezier Paths: Orchestrator -> Right Agent Endpoints (at x=960) ── */}
-              <path id="path-R1" d="M 830 309 C 900 309, 915 105, 960 105" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
-              <path id="path-R2" d="M 830 309 C 900 309, 915 241, 960 241" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
-              <path id="path-R3" d="M 830 309 C 900 309, 915 377, 960 377" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
-              <path id="path-R4" d="M 830 309 C 900 309, 915 513, 960 513" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
-
-              {/* ── Moving Transaction Dots (Orchestrator to Right Agents) ── */}
-              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.2s" repeatCount="indefinite" path="M 830 309 C 900 309, 915 105, 960 105" /></circle>
-              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.2s" begin="0.55s" repeatCount="indefinite" path="M 830 309 C 900 309, 915 241, 960 241" /></circle>
-              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.2s" begin="1.1s" repeatCount="indefinite" path="M 830 309 C 900 309, 915 377, 960 377" /></circle>
-              <circle r="3.5" fill="#ccff00"><animateMotion dur="2.2s" begin="1.65s" repeatCount="indefinite" path="M 830 309 C 900 309, 915 513, 960 513" /></circle>
-
-              {/* ── Right Output Agent Cards (x = 960 to 1160) ── */}
-              {[
-                { y: 76, title: "Customer Care Bot", desc: "Live Grounded Chat" },
-                { y: 212, title: "Internal Ops AI", desc: "Employee Copilot" },
-                { y: 348, title: "WebSocket Hotline", desc: "Real-time SSE Stream" },
-                { y: 484, title: "Client SDK & API", desc: "Python / TS / REST" },
-              ].map((item, idx) => (
-                <g key={idx} transform={`translate(960, ${item.y})`}>
-                  <rect
-                    width="200"
-                    height="58"
-                    rx="18"
-                    fill="#090a0f"
-                    stroke="rgba(255,255,255,0.12)"
-                    strokeWidth="1.2"
-                  />
-                  <rect x="16" y="16" width="26" height="26" rx="8" fill="#ccff00" fillOpacity="0.12" />
-                  <circle cx="29" cy="29" r="4" fill="#ccff00" />
-                  <text x="52" y="29" fill="#ffffff" fontSize="11" fontWeight="600" fontFamily="sans-serif">
-                    {item.title}
-                  </text>
-                  <text x="52" y="44" fill="#8a8d9b" fontSize="9" fontFamily="monospace">
-                    {item.desc}
-                  </text>
-                </g>
-              ))}
-            </svg>
-          </div>
-
-          {/* Mobile Stacking Fallback View (Phones) */}
-          <div className="grid grid-cols-1 gap-4 md:hidden font-mono text-xs">
-            <div className="p-4 rounded-2xl bg-[#090a0f] border border-white/10 space-y-2">
-              <div className="text-[#ccff00] font-bold text-[10px] uppercase">01. INGESTION SOURCES</div>
-              <p className="text-zinc-300 text-[11px]">PDFs, Markdown, SQL Databases, REST Webhooks &amp; CRM Logs</p>
-            </div>
-            <div className="p-4 rounded-2xl bg-[#090a0f] border border-[#ccff00]/30 space-y-2">
-              <div className="text-[#ccff00] font-bold text-[10px] uppercase">02. NEURAL &amp; VECTOR CLUSTER</div>
-              <p className="text-zinc-300 text-[11px]">BGE-M3 (1024-dim) + BM25 Sparse + Qdrant Vector HNSW</p>
-            </div>
-            <div className="p-4 rounded-2xl bg-[#090a0f] border border-white/10 space-y-2">
-              <div className="text-[#ccff00] font-bold text-[10px] uppercase">03. AGENT DELIVERY</div>
-              <p className="text-zinc-300 text-[11px]">Customer Care Bots, Operations Copilot, WebSocket &amp; SDK</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 7. Pricing Preview Section (Concise & Minimal) ── */}
-      <section id="pricing" className="py-24 px-6 lg:px-16 max-w-7xl mx-auto relative z-10 border-t border-white/[0.05]">
-        <div className="text-center space-y-3 mb-14">
-          <div className="flex items-center justify-center gap-2 text-xs font-mono text-[#ccff00]">
-            <span>—</span>
-            <span>SUBSCRIPTION TIERS</span>
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Transparent, Predictable Compute
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[
-            {
-              name: "Free Exploration",
-              price: "$0",
-              period: "/mo",
-              queries: "100 queries/mo",
-              tokens: "50k tokens",
-              features: "Default Assigned Agent · Strict Data Grounding",
-            },
-            {
-              name: "Starter Tier",
-              price: "$29",
-              period: "/mo",
-              queries: "5,000 queries/mo",
-              tokens: "1M tokens",
-              features: "1 Dedicated Knowledge Base · Dense Search",
-            },
-            {
-              name: "Pro Intelligence",
-              price: "$99",
-              period: "/mo",
-              recommended: true,
-              queries: "50,000 queries/mo",
-              tokens: "10M tokens",
-              features: "Hybrid RAG · Sub-15ms L1/L2 Caching · Priority WS",
-            },
-            {
-              name: "Enterprise Dedicated",
-              price: "$299",
-              period: "/mo",
-              queries: "500,000 queries/mo",
-              tokens: "100M tokens",
-              features: "Cross-Encoder Reranking · 24/7 Engineer Hotline",
-            },
-          ].map((tier, idx) => (
-            <div
-              key={idx}
-              className={cn(
-                "p-7 rounded-3xl border flex flex-col justify-between space-y-6 transition-all relative overflow-hidden",
-                tier.recommended
-                  ? "bg-[#0b0d14] border-[#ccff00]/50 shadow-[0_0_30px_rgba(204,255,0,0.12)]"
-                  : "bg-[#090a0f] border-white/10"
-              )}
-            >
-              {tier.recommended && (
-                <div className="absolute top-4 right-4">
-                  <span className="px-2 py-0.5 rounded text-[8px] font-bold bg-[#ccff00] text-[#050608] uppercase font-mono">
-                    RECOMMENDED
-                  </span>
-                </div>
-              )}
-
-              <div className="space-y-3">
-                <h3 className="text-base font-bold text-white font-mono">{tier.name}</h3>
-                <div className="flex items-baseline gap-1 font-mono">
-                  <span className="text-3xl font-extrabold text-white">{tier.price}</span>
-                  <span className="text-xs text-zinc-500">{tier.period}</span>
-                </div>
-                <div className="space-y-1.5 pt-3 border-t border-white/[0.06] text-xs text-zinc-300 font-mono">
-                  <div className="text-[#ccff00] font-semibold">{tier.queries}</div>
-                  <div className="text-zinc-400">{tier.tokens}</div>
-                  <div className="text-zinc-500 text-[11px] leading-tight pt-1">{tier.features}</div>
                 </div>
               </div>
+            </div>
 
-              <button
-                onClick={() => onOpenAuth("signup")}
-                className={cn(
-                  "w-full py-2.5 rounded-xl font-semibold text-xs transition-all cursor-pointer font-mono",
-                  tier.recommended
-                    ? "bg-[#ccff00] hover:bg-[#d9ff33] text-[#050608] font-bold shadow-md"
-                    : "bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white"
-                )}
+            {/* Horizontal Track Container */}
+            <div className="w-full overflow-visible">
+              <div
+                ref={cardsTrackRef}
+                className="flex gap-6 sm:gap-8 transition-transform duration-500 ease-out pr-48"
+                style={{
+                  transform: `translateX(-${translateX}px)`,
+                }}
               >
-                Select Tier
-              </button>
+                {/* Card 1: L1 Semantic Memory */}
+                <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
+                  <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center">
+                    <Zap size={22} />
+                  </div>
+                  <div>
+                    <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight">
+                      L1 Semantic Memory
+                    </h3>
+                    <p className="text-xs sm:text-sm text-zinc-400 mt-2.5 leading-relaxed">
+                      Evaluates cosine distance between incoming prompts and previously synthesized answers. Instant &lt;15ms delivery for 0 token cost.
+                    </p>
+                  </div>
+
+                  {/* Telemetry Metric Box */}
+                  <div className="p-4 sm:p-5 rounded-2xl bg-[#050608] border border-white/[0.06] flex items-center justify-between text-xs font-mono">
+                    <div className="space-y-1">
+                      <span className="text-[10px] text-zinc-500 block uppercase">SIMILARITY THRESHOLD</span>
+                      <span className="text-[#ccff00] font-bold text-sm">COSINE ≥ 0.95</span>
+                    </div>
+                    <div className="space-y-1 text-right">
+                      <span className="text-[10px] text-zinc-500 block uppercase">RESPONSE TIME</span>
+                      <span className="text-emerald-400 font-bold text-sm">12.4ms</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card 2: Query Deduplication */}
+                <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
+                  <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center">
+                    <Layers size={22} />
+                  </div>
+                  <div>
+                    <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight">
+                      Query Deduplication
+                    </h3>
+                    <p className="text-xs sm:text-sm text-zinc-400 mt-2.5 leading-relaxed">
+                      Identical customer inquiries across your web app bypass redundant vector search passes, cutting model compute costs by over 80%.
+                    </p>
+                  </div>
+
+                  {/* Telemetry Grid */}
+                  <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center text-xs font-mono">
+                    <div className="p-3 sm:p-3.5 rounded-xl bg-[#050608] border border-white/[0.06]">
+                      <span className="text-[9px] text-zinc-500 block uppercase">CPU QUEUE</span>
+                      <span className="text-white font-bold">0ms</span>
+                    </div>
+                    <div className="p-3 sm:p-3.5 rounded-xl bg-[#050608] border border-[#ccff00]/20">
+                      <span className="text-[9px] text-zinc-500 block uppercase">TOKENS SAVED</span>
+                      <span className="text-[#ccff00] font-bold">98.4%</span>
+                    </div>
+                    <div className="p-3 sm:p-3.5 rounded-xl bg-[#050608] border border-white/[0.06]">
+                      <span className="text-[9px] text-zinc-500 block uppercase">HIT RATIO</span>
+                      <span className="text-emerald-400 font-bold">94.2%</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card 3: L2 Redis Multi-Tenant Partition */}
+                <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
+                  <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center">
+                    <Database size={22} />
+                  </div>
+                  <div>
+                    <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight">
+                      L2 Redis Partition
+                    </h3>
+                    <p className="text-xs sm:text-sm text-zinc-400 mt-2.5 leading-relaxed">
+                      Persistent key-value caching partitioned by tenant UUID. Zero cross-company key collision or cache pollution.
+                    </p>
+                  </div>
+
+                  {/* Key-Value Block */}
+                  <div className="p-4 rounded-2xl bg-[#050608] border border-white/[0.06] space-y-2 text-xs font-mono">
+                    <div className="flex justify-between text-zinc-400">
+                      <span>KEY: <strong className="text-white">zenith:cache:84a2</strong></span>
+                      <span className="text-[#ccff00]">TTL 86400s</span>
+                    </div>
+                    <div className="p-2 rounded bg-zinc-900/60 text-[10px] text-zinc-300 truncate">
+                      PAYLOAD: {"{\"grounded\": true, \"citations\": 2, \"tokens\": 0}"}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card 4: Novel Query Grounding */}
+                <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
+                  <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center">
+                    <Bot size={22} />
+                  </div>
+                  <div>
+                    <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight">
+                      Deep Vector Grounding
+                    </h3>
+                    <p className="text-xs sm:text-sm text-zinc-400 mt-2.5 leading-relaxed">
+                      When cache misses occur, the pipeline triggers dense BGE-M3 (1024-dim) vector retrieval + BM25 reciprocal reranking.
+                    </p>
+                  </div>
+
+                  <div className="p-4 sm:p-5 rounded-2xl bg-[#050608] border border-white/[0.06] flex items-center justify-between text-xs font-mono">
+                    <span className="text-zinc-400">Qdrant Vector Cluster</span>
+                    <span className="text-emerald-400 font-bold text-sm">100% Grounded</span>
+                  </div>
+                </div>
+              </div>
             </div>
-          ))}
+          </div>
         </div>
       </section>
 
-      {/* ── 8. FAQ Section ── */}
-      <section id="faq" className="py-28 px-6 lg:px-16 max-w-4xl mx-auto relative z-10 border-t border-white/[0.05]">
-        {/* Top Centered FAQ Pill Badge with Connector Line */}
-        <div className="flex flex-col items-center mb-8">
-          <div className="px-3.5 py-1 rounded-full border border-[#ccff00]/30 bg-[#090a0f] text-[10px] font-mono font-bold text-[#ccff00] uppercase tracking-widest shadow-[0_0_15px_rgba(204,255,0,0.15)]">
-            FAQ
+      {/* ── 6. FORTUNA High-Level Architecture Flow (Strictly Aligned with max-w-7xl) ── */}
+      <section id="architecture" className="w-full py-24 sm:py-32 relative z-10">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full space-y-12">
+          <div className="space-y-4 max-w-3xl">
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-mono text-[#ccff00] uppercase tracking-wider font-bold">THE ARCHITECTURE</span>
+              <div className="h-px w-16 bg-[#ccff00]/40" />
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+              The unified control plane for enterprise business AI.
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed font-mono">
+              Ingests multi-source data, indexes private vector collections, and orchestrates live agent conversations with sub-15ms caching.
+            </p>
           </div>
-          <div className="w-px h-6 bg-gradient-to-b from-[#ccff00]/40 to-transparent mt-1" />
-        </div>
 
-        {/* Large Centered Headline */}
-        <div className="text-center mb-14">
-          <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
-            Your questions, answered.
-          </h2>
-        </div>
+          <div className="rounded-3xl border border-white/10 bg-[#07080d] p-6 sm:p-8 lg:p-12 relative overflow-hidden shadow-2xl w-full">
+            {/* Subtle Neon Yellow Center Glow */}
+            <div className="absolute right-1/4 bottom-10 w-96 h-96 bg-[#ccff00]/5 rounded-full blur-3xl pointer-events-none" />
 
-        {/* FAQ Accordion List */}
-        <div className="space-y-4">
-          {faqs.map((faq, idx) => {
-            const isOpen = openFaqIndex === idx;
-            return (
+            {/* Unified High-Precision Scalable SVG Flow Diagram */}
+            <div className="w-full relative hidden md:block">
+              <svg
+                viewBox="0 0 1200 620"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-full h-auto overflow-visible select-none"
+              >
+                {/* ── Left Ingestion Nodes (x = 40 to 240) ── */}
+                {[
+                  { y: 50, title: "PDFs & Documents", desc: "Markdown · DOCX · TXT" },
+                  { y: 165, title: "PostgreSQL & SQL", desc: "Relational DB Sync" },
+                  { y: 280, title: "Live Knowledge APIs", desc: "REST & Webhooks" },
+                  { y: 395, title: "Support & CRM Logs", desc: "Zendesk · Intercom" },
+                  { y: 510, title: "Tenant VPC Streams", desc: "Private Partition" },
+                ].map((item, idx) => (
+                  <g key={idx} transform={`translate(40, ${item.y})`}>
+                    <rect
+                      width="200"
+                      height="58"
+                      rx="18"
+                      fill="#090a0f"
+                      stroke="rgba(255,255,255,0.12)"
+                      strokeWidth="1.2"
+                    />
+                    <rect x="16" y="16" width="26" height="26" rx="8" fill="#ccff00" fillOpacity="0.12" />
+                    <circle cx="29" cy="29" r="4" fill="#ccff00" />
+                    <text x="52" y="29" fill="#ffffff" fontSize="11" fontWeight="600" fontFamily="sans-serif">
+                      {item.title}
+                    </text>
+                    <text x="52" y="44" fill="#8a8d9b" fontSize="9" fontFamily="monospace">
+                      {item.desc}
+                    </text>
+                  </g>
+                ))}
+
+                {/* ── Connecting Bezier Paths: Left Sources -> FORTUNA Ingest (at x=450, y=309) ── */}
+                <path id="path-L1" d="M 240 79 C 340 79, 370 309, 450 309" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
+                <path id="path-L2" d="M 240 194 C 340 194, 370 309, 450 309" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
+                <path id="path-L3" d="M 240 309 L 450 309" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
+                <path id="path-L4" d="M 240 424 C 340 424, 370 309, 450 309" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
+                <path id="path-L5" d="M 240 539 C 340 539, 370 309, 450 309" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
+
+                {/* ── Moving Transaction Dots (Left to Ingest) ── */}
+                <circle r="3.5" fill="#ccff00"><animateMotion dur="2.4s" repeatCount="indefinite" path="M 240 79 C 340 79, 370 309, 450 309" /></circle>
+                <circle r="3.5" fill="#ccff00"><animateMotion dur="2.4s" begin="0.5s" repeatCount="indefinite" path="M 240 194 C 340 194, 370 309, 450 309" /></circle>
+                <circle r="3.5" fill="#ccff00"><animateMotion dur="2.4s" begin="1.0s" repeatCount="indefinite" path="M 240 309 L 450 309" /></circle>
+                <circle r="3.5" fill="#ccff00"><animateMotion dur="2.4s" begin="1.5s" repeatCount="indefinite" path="M 240 424 C 340 424, 370 309, 450 309" /></circle>
+                <circle r="3.5" fill="#ccff00"><animateMotion dur="2.4s" begin="2.0s" repeatCount="indefinite" path="M 240 539 C 340 539, 370 309, 450 309" /></circle>
+
+                {/* ── Center Node 1: FORTUNA Ingest (at x=450, y=269) ── */}
+                <g transform="translate(450, 269)">
+                  <rect width="80" height="80" rx="22" fill="#090a0f" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" />
+                  <path d="M 40 24 L 54 48 H 26 Z" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                  <text x="40" y="98" fill="#a1a1aa" fontSize="10" fontWeight="bold" fontFamily="monospace" textAnchor="middle" letterSpacing="0.05em">
+                    INGEST
+                  </text>
+                </g>
+
+                {/* Horizontal Bridge 1 */}
+                <path d="M 530 309 L 570 309" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" fill="none" />
+                <circle r="3" fill="#ccff00"><animateMotion dur="1.0s" repeatCount="indefinite" path="M 530 309 L 570 309" /></circle>
+
+                {/* ── Center Node 2: Neural & Vector Cluster Hub (at x=570, y=264) ── */}
+                <g transform="translate(570, 264)">
+                  <rect width="140" height="90" rx="22" fill="#090a0f" stroke="rgba(204,255,0,0.35)" strokeWidth="1.5" />
+                  {/* 3 Cluster Inner Badges */}
+                  <g transform="translate(14, 20)">
+                    <rect width="32" height="34" rx="10" fill="#12141c" stroke="rgba(255,255,255,0.1)" />
+                    <text x="16" y="21" fill="#ccff00" fontSize="9" fontWeight="bold" fontFamily="monospace" textAnchor="middle">BGE</text>
+                  </g>
+                  <g transform="translate(54, 20)">
+                    <rect width="32" height="34" rx="10" fill="#12141c" stroke="rgba(255,255,255,0.1)" />
+                    <text x="16" y="21" fill="#ccff00" fontSize="9" fontWeight="bold" fontFamily="monospace" textAnchor="middle">LLM</text>
+                  </g>
+                  <g transform="translate(94, 20)">
+                    <rect width="32" height="34" rx="10" fill="#12141c" stroke="rgba(255,255,255,0.1)" />
+                    <text x="16" y="21" fill="#ccff00" fontSize="9" fontWeight="bold" fontFamily="monospace" textAnchor="middle">VEC</text>
+                  </g>
+                  <text x="70" y="73" fill="#ffffff" fontSize="9.5" fontWeight="600" fontFamily="sans-serif" textAnchor="middle">
+                    Vector &amp; Mesh
+                  </text>
+                  <text x="70" y="103" fill="#8a8d9b" fontSize="10" fontWeight="bold" fontFamily="monospace" textAnchor="middle" letterSpacing="0.05em">
+                    CLUSTER
+                  </text>
+                </g>
+
+                {/* Horizontal Bridge 2 */}
+                <path d="M 710 309 L 750 309" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" fill="none" />
+                <circle r="3" fill="#ccff00"><animateMotion dur="1.0s" begin="0.5s" repeatCount="indefinite" path="M 710 309 L 750 309" /></circle>
+
+                {/* ── Center Node 3: FORTUNA Orchestrator (at x=750, y=269) ── */}
+                <g transform="translate(750, 269)">
+                  <rect width="80" height="80" rx="22" fill="#090a0f" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" />
+                  <path d="M 40 24 L 54 48 H 26 Z" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                  <text x="40" y="98" fill="#a1a1aa" fontSize="10" fontWeight="bold" fontFamily="monospace" textAnchor="middle" letterSpacing="0.05em">
+                    ENGINE
+                  </text>
+                </g>
+
+                {/* ── Connecting Bezier Paths: Orchestrator -> Right Agent Endpoints (at x=960) ── */}
+                <path id="path-R1" d="M 830 309 C 900 309, 915 105, 960 105" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
+                <path id="path-R2" d="M 830 309 C 900 309, 915 241, 960 241" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
+                <path id="path-R3" d="M 830 309 C 900 309, 915 377, 960 377" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
+                <path id="path-R4" d="M 830 309 C 900 309, 915 513, 960 513" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" fill="none" />
+
+                {/* ── Moving Transaction Dots (Orchestrator to Right Agents) ── */}
+                <circle r="3.5" fill="#ccff00"><animateMotion dur="2.2s" repeatCount="indefinite" path="M 830 309 C 900 309, 915 105, 960 105" /></circle>
+                <circle r="3.5" fill="#ccff00"><animateMotion dur="2.2s" begin="0.55s" repeatCount="indefinite" path="M 830 309 C 900 309, 915 241, 960 241" /></circle>
+                <circle r="3.5" fill="#ccff00"><animateMotion dur="2.2s" begin="1.1s" repeatCount="indefinite" path="M 830 309 C 900 309, 915 377, 960 377" /></circle>
+                <circle r="3.5" fill="#ccff00"><animateMotion dur="2.2s" begin="1.65s" repeatCount="indefinite" path="M 830 309 C 900 309, 915 513, 960 513" /></circle>
+
+                {/* ── Right Output Agent Cards (x = 960 to 1160) ── */}
+                {[
+                  { y: 76, title: "Customer Care Bot", desc: "Live Grounded Chat" },
+                  { y: 212, title: "Internal Ops AI", desc: "Employee Copilot" },
+                  { y: 348, title: "WebSocket Hotline", desc: "Real-time SSE Stream" },
+                  { y: 484, title: "Client SDK & API", desc: "Python / TS / REST" },
+                ].map((item, idx) => (
+                  <g key={idx} transform={`translate(960, ${item.y})`}>
+                    <rect
+                      width="200"
+                      height="58"
+                      rx="18"
+                      fill="#090a0f"
+                      stroke="rgba(255,255,255,0.12)"
+                      strokeWidth="1.2"
+                    />
+                    <rect x="16" y="16" width="26" height="26" rx="8" fill="#ccff00" fillOpacity="0.12" />
+                    <circle cx="29" cy="29" r="4" fill="#ccff00" />
+                    <text x="52" y="29" fill="#ffffff" fontSize="11" fontWeight="600" fontFamily="sans-serif">
+                      {item.title}
+                    </text>
+                    <text x="52" y="44" fill="#8a8d9b" fontSize="9" fontFamily="monospace">
+                      {item.desc}
+                    </text>
+                  </g>
+                ))}
+              </svg>
+            </div>
+
+            {/* Mobile Stacking Fallback View (Phones) */}
+            <div className="grid grid-cols-1 gap-4 md:hidden font-mono text-xs">
+              <div className="p-4 rounded-2xl bg-[#090a0f] border border-white/10 space-y-2">
+                <div className="text-[#ccff00] font-bold text-[10px] uppercase">01. INGESTION SOURCES</div>
+                <p className="text-zinc-300 text-[11px]">PDFs, Markdown, SQL Databases, REST Webhooks &amp; CRM Logs</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-[#090a0f] border border-[#ccff00]/30 space-y-2">
+                <div className="text-[#ccff00] font-bold text-[10px] uppercase">02. NEURAL &amp; VECTOR CLUSTER</div>
+                <p className="text-zinc-300 text-[11px]">BGE-M3 (1024-dim) + BM25 Sparse + Qdrant Vector HNSW</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-[#090a0f] border border-white/10 space-y-2">
+                <div className="text-[#ccff00] font-bold text-[10px] uppercase">03. AGENT DELIVERY</div>
+                <p className="text-zinc-300 text-[11px]">Customer Care Bots, Operations Copilot, WebSocket &amp; SDK</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 7. Pricing Preview Section (Strictly Aligned with max-w-7xl) ── */}
+      <section id="pricing" className="w-full py-24 border-t border-white/[0.05] relative z-10">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full space-y-14">
+          <div className="text-center space-y-3">
+            <div className="flex items-center justify-center gap-2 text-xs font-mono text-[#ccff00]">
+              <span>—</span>
+              <span>SUBSCRIPTION TIERS</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              Transparent, Predictable Compute
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
+            {[
+              {
+                name: "Free Exploration",
+                price: "$0",
+                period: "/mo",
+                queries: "100 queries/mo",
+                tokens: "50k tokens",
+                features: "Default Assigned Agent · Strict Data Grounding",
+              },
+              {
+                name: "Starter Tier",
+                price: "$29",
+                period: "/mo",
+                queries: "5,000 queries/mo",
+                tokens: "1M tokens",
+                features: "1 Dedicated Knowledge Base · Dense Search",
+              },
+              {
+                name: "Pro Intelligence",
+                price: "$99",
+                period: "/mo",
+                recommended: true,
+                queries: "50,000 queries/mo",
+                tokens: "10M tokens",
+                features: "Hybrid RAG · Sub-15ms L1/L2 Caching · Priority WS",
+              },
+              {
+                name: "Enterprise Dedicated",
+                price: "$299",
+                period: "/mo",
+                queries: "500,000 queries/mo",
+                tokens: "100M tokens",
+                features: "Cross-Encoder Reranking · 24/7 Engineer Hotline",
+              },
+            ].map((tier, idx) => (
               <div
                 key={idx}
                 className={cn(
-                  "rounded-2xl border transition-all overflow-hidden bg-[#090a0f]",
-                  isOpen ? "border-[#ccff00]/40 shadow-[0_0_20px_rgba(204,255,0,0.08)]" : "border-white/10 hover:border-white/20"
+                  "p-6 sm:p-7 rounded-3xl border flex flex-col justify-between space-y-6 transition-all relative overflow-hidden",
+                  tier.recommended
+                    ? "bg-[#0b0d14] border-[#ccff00]/50 shadow-[0_0_30px_rgba(204,255,0,0.12)]"
+                    : "bg-[#090a0f] border-white/10"
                 )}
               >
-                <button
-                  type="button"
-                  onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                  className="w-full p-6 text-left flex items-center justify-between gap-4 cursor-pointer"
-                >
-                  <span className="font-bold text-white text-sm sm:text-base tracking-tight">
-                    {faq.q}
-                  </span>
-                  <div className="w-6 h-6 rounded-full border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center shrink-0">
-                    {isOpen ? <Minus size={14} /> : <Plus size={14} />}
-                  </div>
-                </button>
-
-                {isOpen && (
-                  <div className="px-6 pb-6 pt-1 text-xs sm:text-sm text-zinc-400 font-mono leading-relaxed border-t border-white/[0.04]">
-                    {faq.a}
+                {tier.recommended && (
+                  <div className="absolute top-4 right-4">
+                    <span className="px-2 py-0.5 rounded text-[8px] font-bold bg-[#ccff00] text-[#050608] uppercase font-mono">
+                      RECOMMENDED
+                    </span>
                   </div>
                 )}
+
+                <div className="space-y-3">
+                  <h3 className="text-base font-bold text-white font-mono">{tier.name}</h3>
+                  <div className="flex items-baseline gap-1 font-mono">
+                    <span className="text-3xl font-extrabold text-white">{tier.price}</span>
+                    <span className="text-xs text-zinc-500">{tier.period}</span>
+                  </div>
+                  <div className="space-y-1.5 pt-3 border-t border-white/[0.06] text-xs text-zinc-300 font-mono">
+                    <div className="text-[#ccff00] font-semibold">{tier.queries}</div>
+                    <div className="text-zinc-400">{tier.tokens}</div>
+                    <div className="text-zinc-500 text-[11px] leading-tight pt-1">{tier.features}</div>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => onOpenAuth("signup")}
+                  className={cn(
+                    "w-full py-2.5 rounded-xl font-semibold text-xs transition-all cursor-pointer font-mono",
+                    tier.recommended
+                      ? "bg-[#ccff00] hover:bg-[#d9ff33] text-[#050608] font-bold shadow-md"
+                      : "bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white"
+                  )}
+                >
+                  Select Tier
+                </button>
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* ── 9. Final Dramatic CTA & Giant Typographic Footer ── */}
-      <footer className="relative z-10 pt-28 pb-0 overflow-hidden border-t border-white/[0.06] bg-[#050608]">
+      {/* ── 8. FAQ Section (Strictly Aligned with max-w-7xl) ── */}
+      <section id="faq" className="w-full py-24 sm:py-28 border-t border-white/[0.05] relative z-10">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full">
+          <div className="max-w-3xl mx-auto w-full">
+            {/* Top Centered FAQ Pill Badge with Connector Line */}
+            <div className="flex flex-col items-center mb-8">
+              <div className="px-3.5 py-1 rounded-full border border-[#ccff00]/30 bg-[#090a0f] text-[10px] font-mono font-bold text-[#ccff00] uppercase tracking-widest shadow-[0_0_15px_rgba(204,255,0,0.15)]">
+                FAQ
+              </div>
+              <div className="w-px h-6 bg-gradient-to-b from-[#ccff00]/40 to-transparent mt-1" />
+            </div>
+
+            {/* Large Centered Headline */}
+            <div className="text-center mb-14">
+              <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+                Your questions, answered.
+              </h2>
+            </div>
+
+            {/* FAQ Accordion List */}
+            <div className="space-y-4">
+              {faqs.map((faq, idx) => {
+                const isOpen = openFaqIndex === idx;
+                return (
+                  <div
+                    key={idx}
+                    className={cn(
+                      "rounded-2xl border transition-all overflow-hidden bg-[#090a0f]",
+                      isOpen ? "border-[#ccff00]/40 shadow-[0_0_20px_rgba(204,255,0,0.08)]" : "border-white/10 hover:border-white/20"
+                    )}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                      className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 cursor-pointer"
+                    >
+                      <span className="font-bold text-white text-sm sm:text-base tracking-tight">
+                        {faq.q}
+                      </span>
+                      <div className="w-6 h-6 rounded-full border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center shrink-0">
+                        {isOpen ? <Minus size={14} /> : <Plus size={14} />}
+                      </div>
+                    </button>
+
+                    {isOpen && (
+                      <div className="px-5 sm:px-6 pb-6 pt-1 text-xs sm:text-sm text-zinc-400 font-mono leading-relaxed border-t border-white/[0.04]">
+                        {faq.a}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 9. Final Dramatic CTA & Giant Typographic Footer (Strictly Aligned with max-w-7xl) ── */}
+      <footer className="w-full relative z-10 pt-24 sm:pt-28 pb-0 overflow-hidden border-t border-white/[0.06] bg-[#050608]">
         {/* Center CTA Block */}
-        <div className="max-w-2xl mx-auto text-center space-y-6 px-6">
+        <div className="max-w-2xl mx-auto text-center space-y-6 px-6 sm:px-8">
           <p className="text-sm sm:text-base text-zinc-300 leading-relaxed font-mono">
             Every millisecond of latency is a lost customer. Give your team the isolated, grounded AI infrastructure to act before it costs you.
           </p>
@@ -832,7 +851,7 @@ export function LandingPage({
         </div>
 
         {/* Secondary Links Row & Copyright */}
-        <div className="max-w-7xl mx-auto px-6 lg:px-16 pt-24 pb-8 flex flex-col sm:flex-row items-center justify-between gap-6 text-xs font-mono text-zinc-400">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 pt-20 sm:pt-24 pb-8 flex flex-col sm:flex-row items-center justify-between gap-6 text-xs font-mono text-zinc-400">
           <div className="flex flex-wrap items-center gap-6">
             <a href="#about" className="hover:text-white transition-colors">
               <span className="text-[#ccff00] mr-1">—</span>About
@@ -840,7 +859,10 @@ export function LandingPage({
             <a href="#mission" className="hover:text-white transition-colors">
               <span className="text-[#ccff00] mr-1">—</span>Mission
             </a>
-            <a href="#flow" className="hover:text-white transition-colors">
+            <a href="#caching" className="hover:text-white transition-colors">
+              <span className="text-[#ccff00] mr-1">—</span>Caching
+            </a>
+            <a href="#architecture" className="hover:text-white transition-colors">
               <span className="text-[#ccff00] mr-1">—</span>Architecture
             </a>
             <a href="#pricing" className="hover:text-white transition-colors">
