@@ -89,6 +89,18 @@ export function LandingPage({
   const headlineLine1 = useScrambleText("The intelligence that", 80, 25);
   const headlineLine2 = useScrambleText("never hallucinates.", 380, 25);
 
+  // Dynamic Navbar Transparency on Hero
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 40);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   // Controlled Step & Horizontal Card Pinner
   const [activeCardIndex, setActiveCardIndex] = useState(0);
   const [translateX, setTranslateX] = useState(0);
@@ -193,38 +205,45 @@ export function LandingPage({
   return (
     <div className="min-h-screen bg-[#050608] text-[#ffffff] selection:bg-[#ccff00]/25 selection:text-white relative overflow-x-hidden font-['Google_Sans',sans-serif]">
       {/* ── Background Subtle Center Radial Neon Yellow Glow ── */}
-      <div className="fixed inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_35%,rgba(204,255,0,0.04),rgba(5,6,8,0))] pointer-events-none z-0" />
+      <div className="fixed inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_35%,rgba(204,255,0,0.04),rgba(5,6,8,0))] pointer-events-none z-0 transition-opacity duration-1000" />
       <div className="fixed inset-0 bg-tech-grid opacity-25 pointer-events-none z-0" />
 
-      {/* ── 1. Minimal Fixed Top Navigation (Aligned with max-w-7xl) ── */}
-      <header className="fixed top-0 left-0 right-0 z-50 w-full backdrop-blur-md bg-[#050608]/85 border-b border-white/[0.04]">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-5 flex items-center justify-between w-full">
+      {/* ── 1. Dynamic Transparent Top Navigation (Transitions smoothly on scroll) ── */}
+      <header
+        className={cn(
+          "fixed top-0 left-0 right-0 z-50 w-full transition-all duration-500 ease-in-out",
+          isScrolled
+            ? "backdrop-blur-md bg-[#050608]/85 border-b border-white/[0.04] shadow-lg shadow-black/40 py-4"
+            : "bg-transparent border-b border-transparent py-5 sm:py-6"
+        )}
+      >
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 flex items-center justify-between w-full transition-all duration-300">
           {/* Left Navigation Links */}
           <div className="flex items-center gap-6 text-xs font-mono text-zinc-400">
-            <a href="#about" className="flex items-center gap-2 hover:text-white transition-colors cursor-pointer">
+            <a href="#about" className="flex items-center gap-2 hover:text-white transition-colors duration-200 cursor-pointer">
               <span className="text-[#ccff00]">→</span>
               <span>About</span>
             </a>
-            <a href="#mission" className="hidden sm:inline hover:text-white transition-colors cursor-pointer">
+            <a href="#mission" className="hidden sm:inline hover:text-white transition-colors duration-200 cursor-pointer">
               Mission
             </a>
-            <a href="#caching" className="hidden md:inline hover:text-white transition-colors cursor-pointer">
+            <a href="#caching" className="hidden md:inline hover:text-white transition-colors duration-200 cursor-pointer">
               Caching
             </a>
-            <a href="#architecture" className="hidden md:inline hover:text-white transition-colors cursor-pointer">
+            <a href="#architecture" className="hidden md:inline hover:text-white transition-colors duration-200 cursor-pointer">
               Architecture
             </a>
-            <a href="#pricing" className="hidden lg:inline hover:text-white transition-colors cursor-pointer">
+            <a href="#pricing" className="hidden lg:inline hover:text-white transition-colors duration-200 cursor-pointer">
               Pricing
             </a>
-            <a href="#faq" className="hidden lg:inline hover:text-white transition-colors cursor-pointer">
+            <a href="#faq" className="hidden lg:inline hover:text-white transition-colors duration-200 cursor-pointer">
               FAQ
             </a>
           </div>
 
           {/* Center Minimal Geometric Brand Mark */}
-          <div className="flex items-center gap-3">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" className="text-white">
+          <div className="flex items-center gap-3 group cursor-pointer transition-transform duration-300 hover:scale-105">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" className="text-white transition-colors duration-300 group-hover:text-[#ccff00]">
               <path
                 d="M12 3L21 19H3L12 3Z"
                 stroke="currentColor"
@@ -242,13 +261,13 @@ export function LandingPage({
           <div className="flex items-center gap-4">
             <button
               onClick={() => onOpenAuth("signin")}
-              className="text-xs font-mono text-zinc-400 hover:text-white transition-colors cursor-pointer hidden sm:block"
+              className="text-xs font-mono text-zinc-400 hover:text-white transition-colors duration-200 cursor-pointer hidden sm:block"
             >
               Sign In
             </button>
             <button
               onClick={onLaunchConsole}
-              className="px-5 py-2 rounded-xl bg-[#ccff00] text-[#050608] hover:bg-[#d9ff33] font-bold text-xs transition-all shadow-[0_0_20px_rgba(204,255,0,0.25)] cursor-pointer font-mono"
+              className="px-5 py-2 rounded-xl bg-[#ccff00] text-[#050608] hover:bg-[#d9ff33] font-bold text-xs transition-all duration-300 ease-out shadow-[0_0_20px_rgba(204,255,0,0.25)] hover:shadow-[0_0_28px_rgba(204,255,0,0.45)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer font-mono"
             >
               {activeTenant ? "Launch Console" : "Book a Demo"}
             </button>
@@ -256,16 +275,16 @@ export function LandingPage({
         </div>
       </header>
 
-      {/* ── 2. Full-Screen Hero Section (Aligned with max-w-7xl) ── */}
+      {/* ── 2. Full-Screen Hero Section ── */}
       <section className="relative z-10 min-h-[calc(100vh-80px)] w-full flex flex-col justify-between pt-28 pb-16">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full flex flex-col justify-between flex-1">
           {/* Huge Full-Screen Headline */}
           <div className="my-auto py-8">
             <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-[100px] xl:text-[118px] font-bold tracking-tight leading-[1.04] text-white">
-              <span className="block text-white">
+              <span className="block text-white transition-opacity duration-700">
                 {headlineLine1}
               </span>
-              <span className="block text-transparent bg-clip-text bg-gradient-to-b from-[#ffffff] via-[#f7ff9e] to-[#ccff00]">
+              <span className="block text-transparent bg-clip-text bg-gradient-to-b from-[#ffffff] via-[#f7ff9e] to-[#ccff00] transition-opacity duration-700">
                 {headlineLine2}
               </span>
             </h1>
@@ -293,23 +312,23 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* ── 3. Trusted By / Client Ecosystem Ribbon (Aligned with max-w-7xl) ── */}
+      {/* ── 3. Trusted By / Client Ecosystem Ribbon ── */}
       <section className="w-full border-t border-white/[0.04] py-14 text-xs font-mono relative z-10">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="text-zinc-500 uppercase tracking-widest text-[11px] shrink-0">
             ENTERPRISE DEPLOYMENTS &amp; TENANT PARTITIONS
           </div>
           <div className="flex flex-wrap items-center gap-6 sm:gap-8 text-zinc-400 font-bold text-xs sm:text-sm">
-            <span className="hover:text-white transition-colors">NEXORA CLOUD</span>
-            <span className="hover:text-white transition-colors">APEX LOGISTICS</span>
-            <span className="hover:text-white transition-colors">SCREENFACTS AI</span>
-            <span className="hover:text-white transition-colors">CLUSTON NETWORKS</span>
-            <span className="hover:text-white transition-colors">EASY DRIVE GLOBAL</span>
+            <span className="hover:text-white transition-colors duration-200 cursor-default">NEXORA CLOUD</span>
+            <span className="hover:text-white transition-colors duration-200 cursor-default">APEX LOGISTICS</span>
+            <span className="hover:text-white transition-colors duration-200 cursor-default">SCREENFACTS AI</span>
+            <span className="hover:text-white transition-colors duration-200 cursor-default">CLUSTON NETWORKS</span>
+            <span className="hover:text-white transition-colors duration-200 cursor-default">EASY DRIVE GLOBAL</span>
           </div>
         </div>
       </section>
 
-      {/* ── 4. The Mission Section (Aligned with max-w-7xl) ── */}
+      {/* ── 4. The Mission Section ── */}
       <section id="mission" className="w-full border-t border-white/[0.05] py-24 sm:py-28 relative z-10">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full space-y-6">
           <div className="space-y-6 max-w-3xl">
@@ -327,7 +346,7 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* ── 5. The Caching Layer (Strictly Aligned with max-w-7xl) ── */}
+      {/* ── 5. The Caching Layer ── */}
       <section
         id="caching"
         ref={horizontalSectionRef}
@@ -356,7 +375,7 @@ export function LandingPage({
                     type="button"
                     disabled={activeCardIndex === 0}
                     onClick={() => setActiveCardIndex((prev) => Math.max(prev - 1, 0))}
-                    className="p-1.5 rounded-lg border border-white/10 hover:border-[#ccff00]/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    className="p-1.5 rounded-lg border border-white/10 hover:border-[#ccff00]/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
                     title="Previous Card"
                   >
                     ←
@@ -365,7 +384,7 @@ export function LandingPage({
                     type="button"
                     disabled={activeCardIndex === 3}
                     onClick={() => setActiveCardIndex((prev) => Math.min(prev + 1, 3))}
-                    className="p-1.5 rounded-lg border border-white/10 hover:border-[#ccff00]/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    className="p-1.5 rounded-lg border border-white/10 hover:border-[#ccff00]/40 text-zinc-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
                     title="Next Card"
                   >
                     →
@@ -374,7 +393,7 @@ export function LandingPage({
 
                 <div className="w-20 h-1 bg-zinc-800 rounded-full overflow-hidden">
                   <div
-                    className="bg-[#ccff00] h-full transition-all duration-300 ease-out shadow-[0_0_8px_#ccff00]"
+                    className="bg-[#ccff00] h-full transition-all duration-500 ease-out shadow-[0_0_8px_#ccff00]"
                     style={{ width: `${((activeCardIndex + 1) / 4) * 100}%` }}
                   />
                 </div>
@@ -385,14 +404,14 @@ export function LandingPage({
             <div className="w-full overflow-visible">
               <div
                 ref={cardsTrackRef}
-                className="flex gap-6 sm:gap-8 transition-transform duration-500 ease-out pr-48"
+                className="flex gap-6 sm:gap-8 transition-transform duration-700 cubic-bezier(0.16, 1, 0.3, 1) pr-48"
                 style={{
                   transform: `translateX(-${translateX}px)`,
                 }}
               >
                 {/* Card 1: L1 Semantic Memory */}
-                <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
-                  <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center">
+                <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all duration-300 ease-out hover:-translate-y-1 space-y-6 shadow-2xl relative overflow-hidden group">
+                  <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
                     <Zap size={22} />
                   </div>
                   <div>
@@ -418,8 +437,8 @@ export function LandingPage({
                 </div>
 
                 {/* Card 2: Query Deduplication */}
-                <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
-                  <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center">
+                <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all duration-300 ease-out hover:-translate-y-1 space-y-6 shadow-2xl relative overflow-hidden group">
+                  <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
                     <Layers size={22} />
                   </div>
                   <div>
@@ -449,8 +468,8 @@ export function LandingPage({
                 </div>
 
                 {/* Card 3: L2 Redis Multi-Tenant Partition */}
-                <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
-                  <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center">
+                <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all duration-300 ease-out hover:-translate-y-1 space-y-6 shadow-2xl relative overflow-hidden group">
+                  <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
                     <Database size={22} />
                   </div>
                   <div>
@@ -475,8 +494,8 @@ export function LandingPage({
                 </div>
 
                 {/* Card 4: Novel Query Grounding */}
-                <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all space-y-6 shadow-2xl relative overflow-hidden">
-                  <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center">
+                <div className="w-[85vw] sm:w-[440px] md:w-[480px] shrink-0 p-7 sm:p-9 rounded-3xl bg-[#090a0f] border border-white/10 hover:border-[#ccff00]/40 transition-all duration-300 ease-out hover:-translate-y-1 space-y-6 shadow-2xl relative overflow-hidden group">
+                  <div className="w-11 h-11 rounded-2xl bg-[#ccff00]/10 border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
                     <Bot size={22} />
                   </div>
                   <div>
@@ -499,7 +518,7 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* ── 6. FORTUNA High-Level Architecture Flow (Strictly Aligned with max-w-7xl) ── */}
+      {/* ── 6. FORTUNA High-Level Architecture Flow ── */}
       <section id="architecture" className="w-full py-24 sm:py-32 relative z-10">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full space-y-12">
           <div className="space-y-4 max-w-3xl">
@@ -679,7 +698,7 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* ── 7. Pricing Preview Section (Strictly Aligned with max-w-7xl) ── */}
+      {/* ── 7. Pricing Preview Section ── */}
       <section id="pricing" className="w-full py-24 border-t border-white/[0.05] relative z-10">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full space-y-14">
           <div className="text-center space-y-3">
@@ -731,10 +750,10 @@ export function LandingPage({
               <div
                 key={idx}
                 className={cn(
-                  "p-6 sm:p-7 rounded-3xl border flex flex-col justify-between space-y-6 transition-all relative overflow-hidden",
+                  "p-6 sm:p-7 rounded-3xl border flex flex-col justify-between space-y-6 transition-all duration-300 ease-out hover:-translate-y-1 relative overflow-hidden",
                   tier.recommended
                     ? "bg-[#0b0d14] border-[#ccff00]/50 shadow-[0_0_30px_rgba(204,255,0,0.12)]"
-                    : "bg-[#090a0f] border-white/10"
+                    : "bg-[#090a0f] border-white/10 hover:border-white/20"
                 )}
               >
                 {tier.recommended && (
@@ -761,10 +780,10 @@ export function LandingPage({
                 <button
                   onClick={() => onOpenAuth("signup")}
                   className={cn(
-                    "w-full py-2.5 rounded-xl font-semibold text-xs transition-all cursor-pointer font-mono",
+                    "w-full py-2.5 rounded-xl font-semibold text-xs transition-all duration-300 ease-out hover:scale-[1.02] active:scale-[0.98] cursor-pointer font-mono",
                     tier.recommended
                       ? "bg-[#ccff00] hover:bg-[#d9ff33] text-[#050608] font-bold shadow-md"
-                      : "bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white"
+                      : "bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white hover:text-[#ccff00]"
                   )}
                 >
                   Select Tier
@@ -775,7 +794,7 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* ── 8. FAQ Section (Strictly Aligned with max-w-7xl) ── */}
+      {/* ── 8. FAQ Section ── */}
       <section id="faq" className="w-full py-24 sm:py-28 border-t border-white/[0.05] relative z-10">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full">
           <div className="max-w-3xl mx-auto w-full">
@@ -802,25 +821,28 @@ export function LandingPage({
                   <div
                     key={idx}
                     className={cn(
-                      "rounded-2xl border transition-all overflow-hidden bg-[#090a0f]",
+                      "rounded-2xl border transition-all duration-300 ease-in-out overflow-hidden bg-[#090a0f]",
                       isOpen ? "border-[#ccff00]/40 shadow-[0_0_20px_rgba(204,255,0,0.08)]" : "border-white/10 hover:border-white/20"
                     )}
                   >
                     <button
                       type="button"
                       onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                      className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 cursor-pointer"
+                      className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 cursor-pointer transition-colors duration-200"
                     >
                       <span className="font-bold text-white text-sm sm:text-base tracking-tight">
                         {faq.q}
                       </span>
-                      <div className="w-6 h-6 rounded-full border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center shrink-0">
+                      <div className={cn(
+                        "w-6 h-6 rounded-full border border-[#ccff00]/20 text-[#ccff00] flex items-center justify-center shrink-0 transition-transform duration-300 ease-out",
+                        isOpen ? "rotate-180 border-[#ccff00]/50" : "rotate-0"
+                      )}>
                         {isOpen ? <Minus size={14} /> : <Plus size={14} />}
                       </div>
                     </button>
 
                     {isOpen && (
-                      <div className="px-5 sm:px-6 pb-6 pt-1 text-xs sm:text-sm text-zinc-400 font-mono leading-relaxed border-t border-white/[0.04]">
+                      <div className="px-5 sm:px-6 pb-6 pt-1 text-xs sm:text-sm text-zinc-400 font-mono leading-relaxed border-t border-white/[0.04] animate-fadeIn">
                         {faq.a}
                       </div>
                     )}
@@ -832,7 +854,7 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* ── 9. Final Dramatic CTA & Giant Typographic Footer (Strictly Aligned with max-w-7xl) ── */}
+      {/* ── 9. Final Dramatic CTA & Giant Typographic Footer ── */}
       <footer className="w-full relative z-10 pt-24 sm:pt-28 pb-0 overflow-hidden border-t border-white/[0.06] bg-[#050608]">
         {/* Center CTA Block */}
         <div className="max-w-2xl mx-auto text-center space-y-6 px-6 sm:px-8">
@@ -843,7 +865,7 @@ export function LandingPage({
           <div>
             <button
               onClick={onLaunchConsole}
-              className="px-8 py-3.5 rounded-xl bg-[#ccff00] hover:bg-[#d9ff33] text-[#050608] font-bold text-xs transition-all shadow-[0_0_25px_rgba(204,255,0,0.3)] cursor-pointer font-mono"
+              className="px-8 py-3.5 rounded-xl bg-[#ccff00] hover:bg-[#d9ff33] text-[#050608] font-bold text-xs transition-all duration-300 ease-out shadow-[0_0_25px_rgba(204,255,0,0.3)] hover:shadow-[0_0_35px_rgba(204,255,0,0.5)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer font-mono"
             >
               Deploy Console →
             </button>
@@ -853,25 +875,25 @@ export function LandingPage({
         {/* Secondary Links Row & Copyright */}
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 pt-20 sm:pt-24 pb-8 flex flex-col sm:flex-row items-center justify-between gap-6 text-xs font-mono text-zinc-400">
           <div className="flex flex-wrap items-center gap-6">
-            <a href="#about" className="hover:text-white transition-colors">
+            <a href="#about" className="hover:text-white transition-colors duration-200">
               <span className="text-[#ccff00] mr-1">—</span>About
             </a>
-            <a href="#mission" className="hover:text-white transition-colors">
+            <a href="#mission" className="hover:text-white transition-colors duration-200">
               <span className="text-[#ccff00] mr-1">—</span>Mission
             </a>
-            <a href="#caching" className="hover:text-white transition-colors">
+            <a href="#caching" className="hover:text-white transition-colors duration-200">
               <span className="text-[#ccff00] mr-1">—</span>Caching
             </a>
-            <a href="#architecture" className="hover:text-white transition-colors">
+            <a href="#architecture" className="hover:text-white transition-colors duration-200">
               <span className="text-[#ccff00] mr-1">—</span>Architecture
             </a>
-            <a href="#pricing" className="hover:text-white transition-colors">
+            <a href="#pricing" className="hover:text-white transition-colors duration-200">
               <span className="text-[#ccff00] mr-1">—</span>Pricing
             </a>
-            <a href="#faq" className="hover:text-white transition-colors">
+            <a href="#faq" className="hover:text-white transition-colors duration-200">
               <span className="text-[#ccff00] mr-1">—</span>FAQ
             </a>
-            <button onClick={onLaunchConsole} className="hover:text-white transition-colors cursor-pointer">
+            <button onClick={onLaunchConsole} className="hover:text-white transition-colors duration-200 cursor-pointer">
               <span className="text-[#ccff00] mr-1">—</span>Console
             </button>
           </div>

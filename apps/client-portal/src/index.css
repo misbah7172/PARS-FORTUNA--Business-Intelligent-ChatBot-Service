@@ -48,12 +48,16 @@
   --color-sidebar-primary-foreground: #000000;
 }
 
-/* Base Global Styles */
+/* Base Global Styles with Smooth Scrolling */
 * {
   box-sizing: border-box;
 }
 
-html, body {
+html {
+  scroll-behavior: smooth;
+}
+
+body {
   font-family: var(--font-sans);
   background-color: #050608;
   color: #ffffff;
@@ -157,9 +161,9 @@ code, pre, kbd, samp {
   animation: data-flow-vertical 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* Micro-interaction transition presets */
+/* Smooth micro-interaction transition presets */
 .hover-lift {
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .hover-lift:hover {
