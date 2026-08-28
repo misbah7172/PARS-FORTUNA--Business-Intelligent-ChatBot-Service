@@ -264,7 +264,7 @@ export async function streamChatMessage(
   onError: (err: Error) => void
 ): Promise<void> {
   try {
-    const res = await fetch(`${API_BASE}/chat`, {
+    const res = await fetch(`${API_BASE}/chat/stream`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -287,6 +287,7 @@ export async function streamChatMessage(
 
     const decoder = new TextDecoder();
     let buffer = "";
+    let accumulatedCitations: any[] = [];
 
     while (true) {
       const { done, value } = await reader.read();
@@ -302,8 +303,34 @@ export async function streamChatMessage(
           if (!raw) continue;
           try {
             const data = JSON.parse(raw);
-            if (data.delta) onDelta(data.delta);
-            if (data.messageId || data.citations) onDone(data);
+            if (data.type === "token" && data.content) {
+              onDelta(data.content);
+            } else if (data.delta) {
+              onDelta(data.delta);
+            }
+
+            if (data.type === "source") {
+              accumulatedCitations.push({
+                id: data.document_id,
+                documentName: data.title,
+                chunkIndex: parseInt(data.chunk_id) || 0,
+                score: data.score,
+              });
+            }
+
+            if (data.type === "message_end" || data.type === "done" || data.messageId) {
+              onDone({
+                messageId: data.message_id || data.messageId,
+                citations: data.citations || accumulatedCitations,
+                totalTokens: data.total_tokens,
+                latencyMs: data.latency_ms,
+                cacheHit: data.cache_hit,
+              });
+            }
+
+            if (data.type === "error") {
+              onError(new Error(data.message || "Streaming error"));
+            }
           } catch (_) {}
         }
       }

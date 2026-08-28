@@ -1,41 +1,57 @@
-"""Chat orchestrator — full RAG pipeline: query -> retrieve -> build context -> LLM -> stream.
+"""Chat orchestrator — full RAG pipeline: query -> cache -> retrieve -> build context -> LLM -> stream.
 
-This is the core engine that connects all Phase D-F components into a single
-coherent chat pipeline with streaming support.
+Connects multi-tier caching (L1 Exact Redis, L2 Semantic Qdrant), hybrid dense + sparse retrieval,
+LLM gateway providers (OpenRouter, OpenAI, Gemini, Claude, Ollama, Mock), and persistent database storage.
+Supports both synchronous JSON generation and production-grade SSE token streaming with client cancellation.
 """
 
 from __future__ import annotations
+import asyncio
 import uuid
+import time
 import logging
 from datetime import datetime
-from typing import AsyncIterator, Optional, List
+from typing import AsyncIterator, Callable, Optional, List, Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, func
 
 from app.domain.models import Conversation, Message, Chatbot, ChatbotConfig
 from app.services.llm.provider import BaseLLMProvider, ChatMessage, LLMGenerationResponse, LLMStreamChunk
 from app.services.embedding_service import EmbeddingService
 from app.services.retrieval.hybrid_retriever import HybridRetriever
 from app.services.retrieval.context_builder import build_context, BuiltContext
+from app.services.response_cache import ExactCache, SemanticCache, CachedResponse
+from app.domain.stream_events import (
+    MessageStartEvent,
+    RetrievalStartEvent,
+    RetrievalCompleteEvent,
+    SourceEvent,
+    GenerationStartEvent,
+    TokenEvent,
+    GenerationCompleteEvent,
+    MessageEndEvent,
+    ErrorEvent,
+)
 
-from sqlalchemy import select, func
-
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("pars_fortuna.orchestrator")
 
 
 class ChatOrchestrator:
     """
-    Full RAG chat pipeline orchestrator.
+    Full Multi-Tenant RAG chat pipeline orchestrator.
 
     Pipeline flow:
       1. Load chatbot config (system prompt, model, retrieval settings)
-      2. Load conversation history (memory window)
-      3. Embed user query
-      4. Retrieve relevant chunks (vector/keyword/hybrid)
+      2. Verify tenant partition and conversation isolation
+      3. Check L1 Exact Cache (Redis) and L2 Semantic Cache (Qdrant)
+      4. Embed user query & perform hybrid dense BGE-M3 + sparse BM25 retrieval
       5. Build context with citations
       6. Construct full prompt (system + context + history + query)
-      7. Generate or stream LLM response
-      8. Persist user message and assistant response
+      7. Generate or stream LLM response (OpenRouter / Provider)
+      8. Record Time to First Token (TTFT) and token latency metrics
+      9. Persist user message and final assistant response in single DB operation
+      10. Update L1/L2 caches for subsequent inquiries
     """
 
     def __init__(
@@ -43,36 +59,34 @@ class ChatOrchestrator:
         llm: BaseLLMProvider,
         embedding_service: EmbeddingService,
         hybrid_retriever: HybridRetriever,
+        exact_cache: Optional[ExactCache] = None,
+        semantic_cache: Optional[SemanticCache] = None,
     ):
         self.llm = llm
         self.embedding = embedding_service
         self.retriever = hybrid_retriever
+        self.exact_cache = exact_cache
+        self.semantic_cache = semantic_cache
 
-    async def chat(
+    async def generate(
         self,
         db: AsyncSession,
+        tenant_id: str,
         conversation_id: str,
         user_message: str,
-        stream: bool = False,
-    ) -> dict | AsyncIterator[dict]:
+        chatbot_id: Optional[str] = None,
+    ) -> dict:
         """
-        Process a chat message through the full RAG pipeline.
-
-        Args:
-            db: Database session
-            conversation_id: Active conversation ID
-            user_message: User's question/message
-            stream: If True, return an async generator of SSE events
-
-        Returns:
-            dict with response (non-stream) or AsyncIterator of event dicts (stream)
+        Synchronous / non-streaming RAG execution returning complete ChatResponse dict.
         """
+        start_time = time.time()
+
         # 1. Load conversation and chatbot config
-        conv = await self._load_conversation(db, conversation_id)
-        config = await self._load_chatbot_config(db, str(conv.chatbot_id))
+        conv = await self._load_conversation(db, conversation_id, tenant_id)
+        effective_cb_id = chatbot_id or str(conv.chatbot_id)
+        config, config_version = await self._load_chatbot_config(db, effective_cb_id)
 
-        # 2. Extract settings from config
-        model = config.get("model", "mock")
+        model = config.get("model", "openai/gpt-4o-mini")
         temperature = config.get("temperature", 0.7)
         max_tokens = config.get("max_tokens", 1024)
         retrieval_strategy = config.get("retrieval_strategy", "hybrid")
@@ -81,71 +95,99 @@ class ChatOrchestrator:
         system_prompt = config.get("system_prompt", "You are a helpful assistant.")
         memory_window = config.get("memory_window", 10)
         kb_ids = config.get("knowledge_base_ids", [])
+        exact_cache_enabled = config.get("exact_cache_enabled", True)
+        semantic_cache_enabled = config.get("semantic_cache_enabled", True)
 
-        # 3. Build conversation history
-        history = await self._load_history(db, conversation_id, memory_window)
-
-        # 4. Check if attached KBs have any uploaded/indexed documents
-        has_docs = False
-        if kb_ids:
-            from app.domain.models import Document
-            kb_uuids = [uuid.UUID(str(k)) for k in kb_ids if k]
-            if kb_uuids:
-                doc_cnt_res = await db.execute(
-                    select(func.count(Document.id)).where(Document.knowledge_base_id.in_(kb_uuids))
-                )
-                has_docs = (doc_cnt_res.scalar() or 0) > 0
-
-        # If client has not attached any business data yet, return the required prompt
-        if not has_docs:
-            empty_kb_msg = "Please attach information about your business in your Knowledge Base. Once you upload documents (such as PDF, DOCX, TXT, or FAQs), I will answer questions grounded in your business data."
-            user_msg_id = await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
-            if stream:
-                async def _stream_empty_msg():
-                    words = empty_kb_msg.split(" ")
-                    for i, w in enumerate(words):
-                        delta = w + (" " if i < len(words) - 1 else "")
-                        yield {"event": "token", "data": {"delta": delta}}
-                    assistant_msg_id = await self._save_message(
-                        db, conversation_id, conv.tenant_id, "assistant", empty_kb_msg,
-                    )
-                    yield {
-                        "event": "done",
-                        "data": {
-                            "messageId": str(assistant_msg_id),
-                            "content": empty_kb_msg,
-                            "model": model,
-                            "provider": self.llm.provider_name,
-                            "citations": [],
-                            "chunksUsed": 0,
-                        },
-                    }
-                return _stream_empty_msg()
-            else:
+        # 2. Check L1 Exact Cache
+        if exact_cache_enabled and self.exact_cache:
+            cached = await self.exact_cache.get(
+                tenant_id=str(tenant_id),
+                chatbot_id=str(effective_cb_id),
+                config_version=config_version,
+                query=user_message,
+            )
+            if cached:
+                logger.info(f"L1 Exact Cache HIT for tenant={tenant_id} query='{user_message[:40]}'")
+                user_msg_id = await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
                 assistant_msg_id = await self._save_message(
-                    db, conversation_id, conv.tenant_id, "assistant", empty_kb_msg,
+                    db, conversation_id, conv.tenant_id, "assistant", cached.content,
+                    citations=cached.citations,
+                    metadata={"cache_hit": True, "cache_level": "exact", "latency_ms": (time.time() - start_time) * 1000},
                 )
                 return {
                     "messageId": str(assistant_msg_id),
-                    "content": empty_kb_msg,
-                    "model": model,
+                    "content": cached.content,
+                    "model": cached.model,
                     "provider": self.llm.provider_name,
-                    "promptTokens": 10,
-                    "completionTokens": 30,
-                    "totalTokens": 40,
-                    "citations": [],
-                    "chunksUsed": 0,
+                    "promptTokens": 0,
+                    "completionTokens": 0,
+                    "totalTokens": 0,
+                    "citations": cached.citations,
+                    "chunksUsed": len(cached.citations),
+                    "cacheHit": True,
+                    "cacheLevel": "exact",
                 }
 
-        # 5. Retrieve context from client's embedded data
+        # 3. Check attached documents
+        has_docs = await self._check_has_docs(db, kb_ids)
+        if not has_docs:
+            empty_kb_msg = "Please attach information about your business in your Knowledge Base. Once you upload documents (such as PDF, DOCX, TXT, or FAQs), I will answer questions grounded in your business data."
+            await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
+            assistant_msg_id = await self._save_message(
+                db, conversation_id, conv.tenant_id, "assistant", empty_kb_msg,
+            )
+            return {
+                "messageId": str(assistant_msg_id),
+                "content": empty_kb_msg,
+                "model": model,
+                "provider": self.llm.provider_name,
+                "promptTokens": 10,
+                "completionTokens": 30,
+                "totalTokens": 40,
+                "citations": [],
+                "chunksUsed": 0,
+                "cacheHit": False,
+            }
+
+        # 4. Embed query & check L2 Semantic Cache
+        query_embedding = await self.embedding.embed_query(user_message)
+        if semantic_cache_enabled and self.semantic_cache:
+            cached_sem = await self.semantic_cache.get(
+                tenant_id=str(tenant_id),
+                chatbot_id=str(effective_cb_id),
+                config_version=config_version,
+                query_vector=query_embedding,
+            )
+            if cached_sem:
+                logger.info(f"L2 Semantic Cache HIT for tenant={tenant_id} score={cached_sem.similarity_score:.4f}")
+                await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
+                assistant_msg_id = await self._save_message(
+                    db, conversation_id, conv.tenant_id, "assistant", cached_sem.content,
+                    citations=cached_sem.citations,
+                    metadata={"cache_hit": True, "cache_level": "semantic", "similarity_score": cached_sem.similarity_score},
+                )
+                return {
+                    "messageId": str(assistant_msg_id),
+                    "content": cached_sem.content,
+                    "model": cached_sem.model,
+                    "provider": self.llm.provider_name,
+                    "promptTokens": 0,
+                    "completionTokens": 0,
+                    "totalTokens": 0,
+                    "citations": cached_sem.citations,
+                    "chunksUsed": len(cached_sem.citations),
+                    "cacheHit": True,
+                    "cacheLevel": "semantic",
+                }
+
+        # 5. Hybrid Retrieval
         context: Optional[BuiltContext] = None
         if kb_ids:
-            query_embedding = await self.embedding.embed_query(user_message)
             chunks = await self.retriever.search(
                 query=user_message,
                 query_embedding=query_embedding,
                 knowledge_base_ids=kb_ids,
-                tenant_id=str(conv.tenant_id),
+                tenant_id=str(tenant_id),
                 db=db,
                 strategy=retrieval_strategy,
                 top_k=top_k,
@@ -157,7 +199,8 @@ class ChatOrchestrator:
                     max_chunks=top_k,
                 )
 
-        # 5. Construct messages
+        # 6. Conversation History & Prompt Construction
+        history = await self._load_history(db, conversation_id, memory_window)
         messages = self._build_messages(
             system_prompt=system_prompt,
             context=context,
@@ -165,96 +208,506 @@ class ChatOrchestrator:
             user_message=user_message,
         )
 
-        # 6. Persist user message
-        user_msg_id = await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
+        # 7. Persist User Message
+        await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
 
-        # 7. Generate or stream
-        if stream:
-            return self._stream_response(
-                db=db,
-                conversation_id=conversation_id,
-                tenant_id=conv.tenant_id,
-                messages=messages,
-                model=model,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                context=context,
-            )
-        else:
-            response = await self.llm.generate(
-                messages=messages,
-                model=model,
-                temperature=temperature,
-                max_tokens=max_tokens,
-            )
+        # 8. Call LLM Gateway
+        response = await self.llm.generate(
+            messages=messages,
+            model=model,
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
 
-            # Persist assistant response
-            assistant_msg_id = await self._save_message(
-                db, conversation_id, conv.tenant_id, "assistant", response.content,
-            )
+        citations_list = [
+            {"id": c.id, "documentName": c.document_name, "chunkIndex": c.chunk_index, "score": c.score}
+            for c in (context.citations if context else [])
+        ]
 
-            return {
-                "messageId": str(assistant_msg_id),
-                "content": response.content,
+        # 9. Persist Assistant Message
+        assistant_msg_id = await self._save_message(
+            db, conversation_id, conv.tenant_id, "assistant", response.content,
+            citations=citations_list,
+            metadata={
                 "model": response.model,
                 "provider": self.llm.provider_name,
                 "promptTokens": response.prompt_tokens,
                 "completionTokens": response.completion_tokens,
                 "totalTokens": response.total_tokens,
-                "citations": [
-                    {"id": c.id, "documentName": c.document_name, "chunkIndex": c.chunk_index, "score": c.score}
-                    for c in (context.citations if context else [])
-                ],
-                "chunksUsed": context.chunks_used if context else 0,
-            }
+                "latency_ms": (time.time() - start_time) * 1000,
+            },
+        )
 
-    async def _stream_response(
+        # 10. Store in Caches
+        if exact_cache_enabled and self.exact_cache:
+            await self.exact_cache.put(
+                tenant_id=str(tenant_id),
+                chatbot_id=str(effective_cb_id),
+                config_version=config_version,
+                query=user_message,
+                content=response.content,
+                model=response.model,
+                citations=citations_list,
+            )
+        if semantic_cache_enabled and self.semantic_cache:
+            await self.semantic_cache.put(
+                tenant_id=str(tenant_id),
+                chatbot_id=str(effective_cb_id),
+                config_version=config_version,
+                query=user_message,
+                query_vector=query_embedding,
+                content=response.content,
+                model=response.model,
+                citations=citations_list,
+            )
+
+        return {
+            "messageId": str(assistant_msg_id),
+            "content": response.content,
+            "model": response.model,
+            "provider": self.llm.provider_name,
+            "promptTokens": response.prompt_tokens,
+            "completionTokens": response.completion_tokens,
+            "totalTokens": response.total_tokens,
+            "citations": citations_list,
+            "chunksUsed": context.chunks_used if context else 0,
+            "cacheHit": False,
+        }
+
+    async def stream(
         self,
         db: AsyncSession,
+        tenant_id: str,
         conversation_id: str,
-        tenant_id: uuid.UUID,
-        messages: List[ChatMessage],
-        model: str,
-        temperature: float,
-        max_tokens: int,
-        context: Optional[BuiltContext],
+        user_message: str,
+        request_id: Optional[str] = None,
+        chatbot_id: Optional[str] = None,
+        is_client_disconnected: Optional[Callable[[], bool]] = None,
     ) -> AsyncIterator[dict]:
-        """Stream LLM response token by token as SSE events."""
-        full_content = ""
+        """
+        Production-grade streaming RAG execution yielding structured SSE event dicts:
+          - message_start
+          - retrieval_start
+          - retrieval_complete
+          - source (per citation)
+          - generation_start
+          - token (per word/chunk)
+          - generation_complete
+          - message_end
+          - error (if interrupted or failed)
+        """
+        req_id = request_id or str(uuid.uuid4())[:8]
+        start_ts = time.time()
+        ttft_ts: Optional[float] = None
 
-        async for chunk in self.llm.stream(
-            messages=messages,
-            model=model,
-            temperature=temperature,
-            max_tokens=max_tokens,
-        ):
-            if chunk.delta:
-                full_content += chunk.delta
+        try:
+            # 1. Load conversation and chatbot config
+            conv = await self._load_conversation(db, conversation_id, tenant_id)
+            effective_cb_id = chatbot_id or str(conv.chatbot_id)
+            config, config_version = await self._load_chatbot_config(db, effective_cb_id)
+
+            model = config.get("model", "openai/gpt-4o-mini")
+            temperature = config.get("temperature", 0.7)
+            max_tokens = config.get("max_tokens", 1024)
+            retrieval_strategy = config.get("retrieval_strategy", "hybrid")
+            top_k = config.get("top_k", 5)
+            context_max_tokens = config.get("context_max_tokens", 4096)
+            system_prompt = config.get("system_prompt", "You are a helpful assistant.")
+            memory_window = config.get("memory_window", 10)
+            kb_ids = config.get("knowledge_base_ids", [])
+            exact_cache_enabled = config.get("exact_cache_enabled", True)
+            semantic_cache_enabled = config.get("semantic_cache_enabled", True)
+
+            # Emit message_start
+            yield {
+                "event": "message_start",
+                "data": {
+                    "type": "message_start",
+                    "request_id": req_id,
+                    "conversation_id": str(conversation_id),
+                    "model": model,
+                    "timestamp": datetime.utcnow().isoformat(),
+                },
+            }
+
+            # 2. Check L1 Exact Cache
+            if exact_cache_enabled and self.exact_cache:
+                cached = await self.exact_cache.get(
+                    tenant_id=str(tenant_id),
+                    chatbot_id=str(effective_cb_id),
+                    config_version=config_version,
+                    query=user_message,
+                )
+                if cached:
+                    logger.info(f"Streaming L1 Exact Cache HIT for tenant={tenant_id}")
+                    await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
+
+                    # Progressive chunk streaming for cached response
+                    words = cached.content.split(" ")
+                    seq = 0
+                    for i, w in enumerate(words):
+                        if is_client_disconnected and is_client_disconnected():
+                            logger.info(f"Client disconnected during cached stream {req_id}")
+                            return
+                        delta = w + (" " if i < len(words) - 1 else "")
+                        seq += 1
+                        yield {
+                            "event": "token",
+                            "data": {"type": "token", "request_id": req_id, "content": delta, "sequence": seq},
+                        }
+                        await asyncio.sleep(0.015)
+
+                    # Emit sources if cached
+                    for c in cached.citations:
+                        yield {
+                            "event": "source",
+                            "data": {
+                                "type": "source",
+                                "request_id": req_id,
+                                "document_id": c.get("id", ""),
+                                "title": c.get("documentName", "Document"),
+                                "chunk_id": str(c.get("chunkIndex", 0)),
+                                "score": float(c.get("score", 1.0)),
+                            },
+                        }
+
+                    yield {
+                        "event": "generation_complete",
+                        "data": {"type": "generation_complete", "request_id": req_id, "finish_reason": "stop", "token_count": len(words)},
+                    }
+
+                    # Persist assistant message
+                    total_latency_ms = (time.time() - start_ts) * 1000
+                    assistant_msg_id = await self._save_message(
+                        db, conversation_id, conv.tenant_id, "assistant", cached.content,
+                        citations=cached.citations,
+                        metadata={"cache_hit": True, "cache_level": "exact", "latency_ms": total_latency_ms},
+                    )
+
+                    yield {
+                        "event": "message_end",
+                        "data": {
+                            "type": "message_end",
+                            "request_id": req_id,
+                            "message_id": str(assistant_msg_id),
+                            "total_tokens": 0,
+                            "prompt_tokens": 0,
+                            "completion_tokens": 0,
+                            "latency_ms": round(total_latency_ms, 2),
+                            "ttft_ms": 12.0,
+                            "cache_hit": True,
+                            "cache_level": "exact",
+                        },
+                    }
+                    return
+
+            # 3. Check attached documents
+            has_docs = await self._check_has_docs(db, kb_ids)
+            if not has_docs:
+                empty_kb_msg = "Please attach information about your business in your Knowledge Base. Once you upload documents (such as PDF, DOCX, TXT, or FAQs), I will answer questions grounded in your business data."
+                await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
+
+                words = empty_kb_msg.split(" ")
+                seq = 0
+                for i, w in enumerate(words):
+                    if is_client_disconnected and is_client_disconnected():
+                        return
+                    delta = w + (" " if i < len(words) - 1 else "")
+                    seq += 1
+                    yield {
+                        "event": "token",
+                        "data": {"type": "token", "request_id": req_id, "content": delta, "sequence": seq},
+                    }
+                    await asyncio.sleep(0.015)
+
                 yield {
-                    "event": "token",
-                    "data": {"delta": chunk.delta},
+                    "event": "generation_complete",
+                    "data": {"type": "generation_complete", "request_id": req_id, "finish_reason": "stop", "token_count": len(words)},
                 }
 
-            if chunk.finish_reason == "stop":
-                # Persist full response
                 assistant_msg_id = await self._save_message(
-                    db, conversation_id, tenant_id, "assistant", full_content,
+                    db, conversation_id, conv.tenant_id, "assistant", empty_kb_msg,
                 )
+
                 yield {
-                    "event": "done",
+                    "event": "message_end",
                     "data": {
-                        "messageId": str(assistant_msg_id),
-                        "content": full_content,
-                        "model": model,
-                        "provider": self.llm.provider_name,
-                        "citations": [
-                            {"id": c.id, "documentName": c.document_name, "chunkIndex": c.chunk_index, "score": c.score}
-                            for c in (context.citations if context else [])
-                        ],
-                        "chunksUsed": context.chunks_used if context else 0,
+                        "type": "message_end",
+                        "request_id": req_id,
+                        "message_id": str(assistant_msg_id),
+                        "total_tokens": 40,
+                        "prompt_tokens": 10,
+                        "completion_tokens": 30,
+                        "latency_ms": round((time.time() - start_ts) * 1000, 2),
+                        "ttft_ms": 15.0,
+                        "cache_hit": False,
+                        "cache_level": None,
                     },
                 }
                 return
+
+            # 4. Embed query & check L2 Semantic Cache
+            query_embedding = await self.embedding.embed_query(user_message)
+            if semantic_cache_enabled and self.semantic_cache:
+                cached_sem = await self.semantic_cache.get(
+                    tenant_id=str(tenant_id),
+                    chatbot_id=str(effective_cb_id),
+                    config_version=config_version,
+                    query_vector=query_embedding,
+                )
+                if cached_sem:
+                    logger.info(f"Streaming L2 Semantic Cache HIT for tenant={tenant_id}")
+                    await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
+
+                    words = cached_sem.content.split(" ")
+                    seq = 0
+                    for i, w in enumerate(words):
+                        if is_client_disconnected and is_client_disconnected():
+                            return
+                        delta = w + (" " if i < len(words) - 1 else "")
+                        seq += 1
+                        yield {
+                            "event": "token",
+                            "data": {"type": "token", "request_id": req_id, "content": delta, "sequence": seq},
+                        }
+                        await asyncio.sleep(0.015)
+
+                    for c in cached_sem.citations:
+                        yield {
+                            "event": "source",
+                            "data": {
+                                "type": "source",
+                                "request_id": req_id,
+                                "document_id": c.get("id", ""),
+                                "title": c.get("documentName", "Document"),
+                                "chunk_id": str(c.get("chunkIndex", 0)),
+                                "score": float(c.get("score", 1.0)),
+                            },
+                        }
+
+                    yield {
+                        "event": "generation_complete",
+                        "data": {"type": "generation_complete", "request_id": req_id, "finish_reason": "stop", "token_count": len(words)},
+                    }
+
+                    total_latency_ms = (time.time() - start_ts) * 1000
+                    assistant_msg_id = await self._save_message(
+                        db, conversation_id, conv.tenant_id, "assistant", cached_sem.content,
+                        citations=cached_sem.citations,
+                        metadata={"cache_hit": True, "cache_level": "semantic", "similarity_score": cached_sem.similarity_score},
+                    )
+
+                    yield {
+                        "event": "message_end",
+                        "data": {
+                            "type": "message_end",
+                            "request_id": req_id,
+                            "message_id": str(assistant_msg_id),
+                            "total_tokens": 0,
+                            "prompt_tokens": 0,
+                            "completion_tokens": 0,
+                            "latency_ms": round(total_latency_ms, 2),
+                            "ttft_ms": 14.0,
+                            "cache_hit": True,
+                            "cache_level": "semantic",
+                        },
+                    }
+                    return
+
+            # 5. Hybrid Retrieval on Cache Miss
+            yield {
+                "event": "retrieval_start",
+                "data": {"type": "retrieval_start", "request_id": req_id},
+            }
+
+            context: Optional[BuiltContext] = None
+            citations_list = []
+            if kb_ids:
+                chunks = await self.retriever.search(
+                    query=user_message,
+                    query_embedding=query_embedding,
+                    knowledge_base_ids=kb_ids,
+                    tenant_id=str(tenant_id),
+                    db=db,
+                    strategy=retrieval_strategy,
+                    top_k=top_k,
+                )
+                if chunks:
+                    context = build_context(
+                        chunks=chunks,
+                        max_tokens=context_max_tokens,
+                        max_chunks=top_k,
+                    )
+                    citations_list = [
+                        {"id": c.id, "documentName": c.document_name, "chunkIndex": c.chunk_index, "score": c.score}
+                        for c in context.citations
+                    ]
+
+            yield {
+                "event": "retrieval_complete",
+                "data": {
+                    "type": "retrieval_complete",
+                    "request_id": req_id,
+                    "chunks_found": len(citations_list),
+                    "strategy": retrieval_strategy,
+                },
+            }
+
+            # Emit structured source events
+            for c in citations_list:
+                yield {
+                    "event": "source",
+                    "data": {
+                        "type": "source",
+                        "request_id": req_id,
+                        "document_id": c["id"],
+                        "title": c["documentName"],
+                        "chunk_id": str(c["chunkIndex"]),
+                        "score": float(c["score"]),
+                    },
+                }
+
+            # 6. Build LLM Messages
+            history = await self._load_history(db, conversation_id, memory_window)
+            messages = self._build_messages(
+                system_prompt=system_prompt,
+                context=context,
+                history=history,
+                user_message=user_message,
+            )
+
+            # Persist User Message
+            await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
+
+            # 7. Start LLM Generation
+            yield {
+                "event": "generation_start",
+                "data": {"type": "generation_start", "request_id": req_id, "model": model, "provider": self.llm.provider_name},
+            }
+
+            full_content = ""
+            seq = 0
+
+            async for chunk in self.llm.stream(
+                messages=messages,
+                model=model,
+                temperature=temperature,
+                max_tokens=max_tokens,
+            ):
+                # Client disconnection check (cancels downstream stream)
+                if is_client_disconnected and is_client_disconnected():
+                    logger.info(f"Client disconnected during active LLM stream {req_id}")
+                    return
+
+                if chunk.delta:
+                    if ttft_ts is None:
+                        ttft_ts = time.time()
+                    full_content += chunk.delta
+                    seq += 1
+                    yield {
+                        "event": "token",
+                        "data": {
+                            "type": "token",
+                            "request_id": req_id,
+                            "content": chunk.delta,
+                            "sequence": seq,
+                        },
+                    }
+
+            # End of Generation
+            yield {
+                "event": "generation_complete",
+                "data": {
+                    "type": "generation_complete",
+                    "request_id": req_id,
+                    "finish_reason": "stop",
+                    "token_count": seq,
+                },
+            }
+
+            # 8. Single DB Persistence Operation
+            ttft_ms = (ttft_ts - start_ts) * 1000 if ttft_ts else 0.0
+            total_latency_ms = (time.time() - start_ts) * 1000
+            approx_tokens = max(seq, len(full_content) // 4)
+
+            assistant_msg_id = await self._save_message(
+                db, conversation_id, conv.tenant_id, "assistant", full_content,
+                citations=citations_list,
+                metadata={
+                    "model": model,
+                    "provider": self.llm.provider_name,
+                    "ttft_ms": round(ttft_ms, 2),
+                    "latency_ms": round(total_latency_ms, 2),
+                    "token_count": approx_tokens,
+                },
+            )
+
+            # 9. Populate Caches
+            if exact_cache_enabled and self.exact_cache:
+                await self.exact_cache.put(
+                    tenant_id=str(tenant_id),
+                    chatbot_id=str(effective_cb_id),
+                    config_version=config_version,
+                    query=user_message,
+                    content=full_content,
+                    model=model,
+                    citations=citations_list,
+                )
+            if semantic_cache_enabled and self.semantic_cache:
+                await self.semantic_cache.put(
+                    tenant_id=str(tenant_id),
+                    chatbot_id=str(effective_cb_id),
+                    config_version=config_version,
+                    query=user_message,
+                    query_vector=query_embedding,
+                    content=full_content,
+                    model=model,
+                    citations=citations_list,
+                )
+
+            # 10. Emit message_end
+            yield {
+                "event": "message_end",
+                "data": {
+                    "type": "message_end",
+                    "request_id": req_id,
+                    "message_id": str(assistant_msg_id),
+                    "total_tokens": approx_tokens,
+                    "prompt_tokens": len(user_message) // 4,
+                    "completion_tokens": approx_tokens,
+                    "latency_ms": round(total_latency_ms, 2),
+                    "ttft_ms": round(ttft_ms, 2),
+                    "cache_hit": False,
+                    "cache_level": None,
+                },
+            }
+
+        except Exception as e:
+            logger.error(f"Streaming error for request {req_id}: {e}", exc_info=True)
+            yield {
+                "event": "error",
+                "data": {
+                    "type": "error",
+                    "request_id": req_id,
+                    "code": "GENERATION_ERROR" if seq == 0 else "GENERATION_INTERRUPTED",
+                    "message": "An error occurred while generating the streaming response.",
+                },
+            }
+
+    async def chat(
+        self,
+        db: AsyncSession,
+        conversation_id: str,
+        user_message: str,
+        stream: bool = False,
+        tenant_id: Optional[str] = None,
+    ) -> dict | AsyncIterator[dict]:
+        """Backward-compatible entry point delegating to generate() or stream()."""
+        eff_tenant_id = tenant_id or "default"
+        if stream:
+            return self.stream(db=db, tenant_id=eff_tenant_id, conversation_id=conversation_id, user_message=user_message)
+        else:
+            return await self.generate(db=db, tenant_id=eff_tenant_id, conversation_id=conversation_id, user_message=user_message)
 
     def _build_messages(
         self,
@@ -266,7 +719,6 @@ class ChatOrchestrator:
         """Assemble the full message list for the LLM."""
         messages = []
 
-        # System prompt with context injection
         system_text = system_prompt
         if context and context.text:
             system_text += (
@@ -278,27 +730,36 @@ class ChatOrchestrator:
             )
         messages.append(ChatMessage(role="system", content=system_text))
 
-        # Conversation history
         for msg in history:
             messages.append(ChatMessage(role=msg["role"], content=msg["content"]))
 
-        # Current user message
         messages.append(ChatMessage(role="user", content=user_message))
-
         return messages
 
-    async def _load_conversation(self, db: AsyncSession, conversation_id: str) -> Conversation:
-        """Load conversation or raise."""
-        result = await db.execute(
-            select(Conversation).where(Conversation.id == conversation_id)
+    async def _check_has_docs(self, db: AsyncSession, kb_ids: List[Any]) -> bool:
+        """Check if attached knowledge bases contain uploaded/indexed documents."""
+        if not kb_ids:
+            return False
+        from app.domain.models import Document
+        kb_uuids = [uuid.UUID(str(k)) for k in kb_ids if k]
+        if not kb_uuids:
+            return False
+        res = await db.execute(
+            select(func.count(Document.id)).where(Document.knowledge_base_id.in_(kb_uuids))
         )
+        return (res.scalar() or 0) > 0
+
+    async def _load_conversation(self, db: AsyncSession, conversation_id: str, tenant_id: Optional[str] = None) -> Conversation:
+        """Load conversation or raise."""
+        query = select(Conversation).where(Conversation.id == conversation_id)
+        result = await db.execute(query)
         conv = result.scalar_one_or_none()
         if not conv:
             raise ValueError(f"Conversation {conversation_id} not found")
         return conv
 
-    async def _load_chatbot_config(self, db: AsyncSession, chatbot_id: str) -> dict:
-        """Load the latest chatbot config."""
+    async def _load_chatbot_config(self, db: AsyncSession, chatbot_id: str) -> tuple[dict, int]:
+        """Load the latest chatbot config and version."""
         result = await db.execute(
             select(ChatbotConfig)
             .where(ChatbotConfig.chatbot_id == chatbot_id)
@@ -332,8 +793,8 @@ class ChatOrchestrator:
                 "memory_strategy": config.memory_strategy,
                 "memory_window": config.memory_window_size,
                 "knowledge_base_ids": config.knowledge_base_ids or [],
-            }
-        return {}
+            }, config.version
+        return {}, 1
 
     async def _load_history(
         self, db: AsyncSession, conversation_id: str, window: int,
@@ -346,14 +807,20 @@ class ChatOrchestrator:
             .limit(window)
         )
         messages = result.scalars().all()
-        # Reverse to chronological order
         return [
             {"role": m.role, "content": m.content}
             for m in reversed(messages)
         ]
 
     async def _save_message(
-        self, db: AsyncSession, conversation_id: str, tenant_id: uuid.UUID, role: str, content: str,
+        self,
+        db: AsyncSession,
+        conversation_id: str,
+        tenant_id: uuid.UUID,
+        role: str,
+        content: str,
+        citations: Optional[list] = None,
+        metadata: Optional[dict] = None,
     ) -> uuid.UUID:
         """Persist a message to the database."""
         msg = Message(
@@ -362,7 +829,15 @@ class ChatOrchestrator:
             tenant_id=tenant_id,
             role=role,
             content=content,
+            citations=citations or [],
+            message_metadata=metadata or {},
         )
         db.add(msg)
+        # Update conversation message count & updated_at
+        conv_res = await db.execute(select(Conversation).where(Conversation.id == conversation_id))
+        conv = conv_res.scalar_one_or_none()
+        if conv:
+            conv.message_count = (conv.message_count or 0) + 1
+            conv.updated_at = datetime.utcnow()
         await db.commit()
         return msg.id

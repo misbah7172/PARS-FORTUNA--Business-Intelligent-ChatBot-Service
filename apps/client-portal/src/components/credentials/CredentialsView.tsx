@@ -36,82 +36,107 @@ export function CredentialsView({
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
-  const jsSnippet = `import { ParsFortunaClient } from "@pars-fortuna/sdk";
-
-// Initialize the client with your isolated tenant credentials
-const client = new ParsFortunaClient({
-  apiKey: "${activeTenant.apiKey}",
-  tenantId: "${activeTenant.id}",
-});
-
-// 1. Create or resume customer conversation session
-const session = await client.conversations.create({
-  chatbotId: "${assignedBot?.id || "<YOUR_CHATBOT_ID>"}",
-  metadata: { userId: "cust_9841" }
-});
-
-// 2. Stream AI responses in real-time
-await client.chat.stream({
-  conversationId: session.id,
-  message: "Can you summarize our service agreement terms?",
-  onToken: (token) => {
-    process.stdout.write(token);
+  const jsSnippet = `// 1. Send streaming request to PARS FORTUNA
+const response = await fetch("http://127.0.0.1:8000/v1/chat/stream", {
+  method: "POST",
+  headers: {
+    "Authorization": "Bearer ${activeTenant.apiKey}",
+    "Content-Type": "application/json",
+    "Accept": "text/event-stream"
   },
-  onComplete: (response) => {
-    console.log("\\nGrounding Citations:", response.citations);
+  body: JSON.stringify({
+    conversationId: "<YOUR_CONVERSATION_ID>",
+    message: "What is your return policy?"
+  })
+});
+
+const reader = response.body.getReader();
+const decoder = new TextDecoder();
+let buffer = "";
+
+while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+  buffer += decoder.decode(value, { stream: true });
+  const lines = buffer.split("\\n");
+  buffer = lines.pop() || "";
+  for (const line of lines) {
+    if (line.startsWith("data: ")) {
+      const event = JSON.parse(line.slice(6));
+      if (event.type === "token") process.stdout.write(event.content);
+      if (event.type === "source") console.log("\\n[Citation]:", event.title);
+      if (event.type === "message_end") console.log("\\n[Latency]:", event.latency_ms + "ms");
+    }
   }
-});`;
-
-  const reactSnippet = `import { useParsFortuna } from "@pars-fortuna/react";
-
-export function CustomerSupportWidget() {
-  const { messages, sendMessage, isStreaming } = useParsFortuna({
-    apiKey: "${activeTenant.apiKey}",
-    chatbotId: "${assignedBot?.id || "<YOUR_CHATBOT_ID>"}",
-  });
-
-  return (
-    <div className="chat-container">
-      {messages.map((m, i) => (
-        <div key={i} className={m.role}>
-          <p>{m.content}</p>
-          {m.citations && <span className="citation-badge">📄 {m.citations.length} Sources</span>}
-        </div>
-      ))}
-      <button onClick={() => sendMessage("What are your business hours?")} disabled={isStreaming}>
-        Ask AI
-      </button>
-    </div>
-  );
 }`;
 
-  const pythonSnippet = `from pars_fortuna import FortunaClient
+  const reactSnippet = `import React, { useState } from "react";
 
-# Initialize enterprise client
-client = FortunaClient(
-    api_key="${activeTenant.apiKey}",
-    tenant_id="${activeTenant.id}"
-)
+export function GroundedChat() {
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState("");
 
-# Start grounded streaming response
-for chunk in client.chat.stream(
-    chatbot_id="${assignedBot?.id || "<YOUR_CHATBOT_ID>"}",
-    message="What is the data retention policy?"
-):
-    print(chunk.delta, end="", flush=True)`;
+  const handleSend = async () => {
+    setMessages(prev => [...prev, { role: "user", text: input }, { role: "assistant", text: "" }]);
+    const res = await fetch("http://127.0.0.1:8000/v1/chat/stream", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer ${activeTenant.apiKey}",
+        "Content-Type": "application/json",
+        "Accept": "text/event-stream"
+      },
+      body: JSON.stringify({ conversationId: "<CONVERSATION_ID>", message: input })
+    });
+    
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const text = decoder.decode(value);
+      // Process SSE token frames...
+    }
+  };
 
-  const curlSnippet = `# 1. Create a Conversation Session
-curl -X POST ${baseUrl}/conversations \\
-  -H "Authorization: Bearer ${activeTenant.apiKey}" \\
-  -H "Content-Type: application/json" \\
-  -d '{"chatbot_id": "${assignedBot?.id || "<YOUR_CHATBOT_ID>"}", "title": "Customer Session"}'
+  return (/* JSX Chat UI */ null);
+}`;
 
-# 2. Real-time Token Streaming (SSE)
-curl -N -X POST ${baseUrl}/chat \\
+  const pythonSnippet = `import httpx
+import json
+
+headers = {
+    "Authorization": "Bearer ${activeTenant.apiKey}",
+    "Content-Type": "application/json",
+    "Accept": "text/event-stream"
+}
+payload = {
+    "conversation_id": "<YOUR_CONVERSATION_ID>",
+    "message": "What are the platform SLA guarantees?"
+}
+
+with httpx.stream("POST", "http://127.0.0.1:8000/v1/chat/stream", headers=headers, json=payload, timeout=60.0) as response:
+    for line in response.iter_lines():
+        if line.startswith("data: "):
+            event = json.loads(line[6:])
+            if event.get("type") == "token":
+                print(event["content"], end="", flush=True)
+            elif event.get("type") == "source":
+                print(f"\\n[Source]: {event['title']} (Score: {event['score']:.2f})")
+            elif event.get("type") == "message_end":
+                print(f"\\n[Completed in {event['latency_ms']}ms | TTFT: {event['ttft_ms']}ms]")`;
+
+  const curlSnippet = `# 1. Dedicated Production SSE Stream (with --no-buffer)
+curl -N -X POST http://127.0.0.1:8000/v1/chat/stream \\
   -H "Authorization: Bearer ${activeTenant.apiKey}" \\
   -H "Content-Type: application/json" \\
   -H "Accept: text/event-stream" \\
-  -d '{"conversationId": "<CONVERSATION_ID>", "message": "Hello!", "stream": true}'`;
+  -d '{"conversation_id": "<CONVERSATION_ID>", "message": "What is the refund policy?"}'
+
+# 2. Standard Synchronous JSON Endpoint
+curl -X POST http://127.0.0.1:8000/v1/chat \\
+  -H "Authorization: Bearer ${activeTenant.apiKey}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"conversation_id": "<CONVERSATION_ID>", "message": "Can you summarize pricing?"}'`;
 
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-8 animate-fade-in font-sans">
