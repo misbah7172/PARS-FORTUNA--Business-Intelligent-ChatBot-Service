@@ -1,61 +1,70 @@
 @import "tailwindcss";
 
-@layer base {
-  :root {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 6.5%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 6.5%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 158 75% 42%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 14%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 12%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 15.5%;
-    --input: 217.2 32.6% 15.5%;
-    --ring: 158 75% 42%;
-  }
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", monospace;
 
-  body {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #0b0f17;
-    color: #f8fafc;
-    overflow-x: hidden;
-  }
+  --color-background: #09090b;
+  --color-foreground: #fafafa;
 
-  code, pre, kbd, samp {
-    font-family: 'JetBrains Mono', monospace;
-  }
+  --color-card: #121215;
+  --color-card-foreground: #fafafa;
+
+  --color-popover: #121215;
+  --color-popover-foreground: #fafafa;
+
+  --color-primary: #3b82f6;
+  --color-primary-foreground: #ffffff;
+
+  --color-secondary: #1e1e24;
+  --color-secondary-foreground: #fafafa;
+
+  --color-muted: #18181b;
+  --color-muted-foreground: #a1a1aa;
+
+  --color-accent: #27272a;
+  --color-accent-foreground: #fafafa;
+
+  --color-destructive: #ef4444;
+  --color-destructive-foreground: #fafafa;
+
+  --color-success: #10b981;
+  --color-success-foreground: #fafafa;
+
+  --color-warning: #f59e0b;
+  --color-warning-foreground: #fafafa;
+
+  --color-border: #27272a;
+  --color-input: #27272a;
+  --color-ring: #3b82f6;
+
+  /* Sidebar Palette */
+  --color-sidebar: #0e0e11;
+  --color-sidebar-foreground: #e4e4e7;
+  --color-sidebar-border: #27272a;
+  --color-sidebar-accent: #1e1e24;
+  --color-sidebar-accent-foreground: #fafafa;
+  --color-sidebar-primary: #3b82f6;
+  --color-sidebar-primary-foreground: #ffffff;
 }
 
-/* Neon glow & Glassmorphism helpers */
-.neon-glow-emerald {
-  box-shadow: 0 0 25px -5px rgba(16, 185, 129, 0.25);
+/* Base Styles */
+* {
+  box-sizing: border-box;
 }
 
-.neon-border {
-  border-color: rgba(16, 185, 129, 0.35);
+html, body {
+  font-family: var(--font-sans);
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  overflow-x: hidden;
 }
 
-.glass-panel {
-  background: rgba(15, 23, 42, 0.7);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+code, pre, kbd, samp {
+  font-family: var(--font-mono);
 }
 
-.glass-panel-hover:hover {
-  background: rgba(15, 23, 42, 0.85);
-  border-color: rgba(16, 185, 129, 0.3);
-}
-
-/* Custom scrollbar */
+/* Custom professional scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -66,19 +75,31 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: #27272a;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: #3f3f46;
 }
 
-@keyframes pulseSlow {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.7; transform: scale(0.98); }
+/* Formal Enterprise Glass & Panel Utilities */
+.panel-card {
+  background-color: #121215;
+  border: 1px solid #27272a;
+  border-radius: 1rem;
 }
 
-.animate-pulse-slow {
-  animation: pulseSlow 3s ease-in-out infinite;
+.panel-card-subtle {
+  background-color: #0e0e11;
+  border: 1px solid #1f1f23;
+  border-radius: 0.75rem;
+}
+
+.glow-blue {
+  box-shadow: 0 0 30px -5px rgba(59, 130, 246, 0.15);
+}
+
+.glow-primary {
+  box-shadow: 0 0 25px -5px rgba(59, 130, 246, 0.2);
 }

@@ -6,12 +6,11 @@ import {
   Send,
   Bot,
   User,
-  Sparkles,
+  Cpu,
   Loader2,
   RefreshCw,
   FileText,
-  Copy,
-  Check,
+  ShieldCheck,
 } from "lucide-react";
 
 export function ChatbotPreview({
@@ -58,10 +57,7 @@ export function ChatbotPreview({
       setConversationId(conv.id);
     }
 
-    // Add user message
     setMessages((prev) => [...prev, { role: "user", content: text }]);
-
-    // Add assistant placeholder
     setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
     setStreaming(true);
 
@@ -94,7 +90,7 @@ export function ChatbotPreview({
         console.error("Stream error:", err);
         setMessages((prev) => [
           ...prev,
-          { role: "assistant", content: `⚠️ Error retrieving answer: ${err.message}` },
+          { role: "assistant", content: `Error retrieving answer: ${err.message}` },
         ]);
         setStreaming(false);
       }
@@ -108,23 +104,23 @@ export function ChatbotPreview({
   };
 
   return (
-    <div className="flex flex-col h-full rounded-3xl border border-border/80 bg-slate-950 overflow-hidden shadow-2xl">
+    <div className="flex flex-col h-full rounded-2xl border border-[#27272a] bg-[#121215] overflow-hidden shadow-xl">
       {/* Playground Header */}
-      <div className="px-5 py-3.5 border-b border-border/70 bg-slate-900/90 flex items-center justify-between shrink-0">
+      <div className="px-5 py-3.5 border-b border-[#27272a] bg-[#09090b] flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold text-base">
-            {chatbot.avatar || "⚡"}
+          <div className="w-8 h-8 rounded-lg bg-blue-600/10 text-blue-400 flex items-center justify-center font-bold text-sm">
+            <Bot size={16} />
           </div>
           <div>
             <span className="font-bold text-xs text-white block">{chatbot.name}</span>
-            <span className="text-[10px] text-slate-400">Interactive Grounded Test Console</span>
+            <span className="text-[10px] text-zinc-400">Interactive Grounded Test Console</span>
           </div>
         </div>
 
         <button
           onClick={handleResetSession}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-          title="Reset conversation"
+          className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+          title="Reset conversation session"
         >
           <RefreshCw size={13} />
         </button>
@@ -133,19 +129,17 @@ export function ChatbotPreview({
       {/* Messages */}
       <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
         {messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center text-slate-500 space-y-2">
-            <Bot size={36} className="opacity-30 text-emerald-400" />
-            <span className="text-xs font-medium text-slate-400">
+          <div className="flex flex-col items-center justify-center py-20 text-center text-zinc-500 space-y-2">
+            <Bot size={36} className="opacity-30 text-blue-400" />
+            <span className="text-xs font-medium text-zinc-400">
               Ask any question to test retrieval from your attached Knowledge Base.
             </span>
             <div className="flex flex-wrap justify-center gap-2 pt-2">
-              {["What are your main services?", "Explain the warranty policy", "How do I get started?"].map((q) => (
+              {["What services are included?", "Explain the cancellation terms", "How do I start an integration?"].map((q) => (
                 <button
                   key={q}
-                  onClick={() => {
-                    setInput(q);
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-slate-900 border border-border/80 text-[11px] text-slate-300 hover:border-emerald-500/50 hover:text-emerald-400 transition-all cursor-pointer"
+                  onClick={() => setInput(q)}
+                  className="px-3 py-1.5 rounded-lg bg-[#09090b] border border-[#27272a] text-[11px] text-zinc-300 hover:border-zinc-700 hover:text-white transition-all cursor-pointer"
                 >
                   "{q}"
                 </button>
@@ -165,8 +159,8 @@ export function ChatbotPreview({
                 className={cn(
                   "p-3.5 rounded-2xl leading-relaxed whitespace-pre-wrap shadow-sm",
                   m.role === "user"
-                    ? "bg-emerald-500 text-slate-950 font-medium rounded-br-xs"
-                    : "bg-slate-900 border border-border/80 text-slate-200 rounded-bl-xs"
+                    ? "bg-blue-600 text-white font-medium rounded-br-xs"
+                    : "bg-[#09090b] border border-[#27272a] text-zinc-200 rounded-bl-xs"
                 )}
               >
                 {m.content}
@@ -174,9 +168,9 @@ export function ChatbotPreview({
 
               {m.citations && m.citations.length > 0 && (
                 <div className="mt-2 space-y-1 w-full text-[10px]">
-                  <span className="font-semibold text-emerald-400 block">Grounding Citations:</span>
+                  <span className="font-semibold text-blue-400 block">Grounding Citations:</span>
                   {m.citations.map((c: any, idx: number) => (
-                    <div key={idx} className="p-1.5 rounded-lg bg-slate-900/90 border border-border/60 text-slate-400 text-[10px]">
+                    <div key={idx} className="p-1.5 rounded-lg bg-[#09090b] border border-[#27272a] text-zinc-400 text-[10px]">
                       📄 {c.documentName || "Document"} (relevance: {((c.score || 0.95) * 100).toFixed(0)}%)
                     </div>
                   ))}
@@ -189,18 +183,18 @@ export function ChatbotPreview({
       </div>
 
       {/* Input */}
-      <form onSubmit={handleSend} className="p-3 border-t border-border/70 bg-slate-900/60 flex items-center gap-2">
+      <form onSubmit={handleSend} className="p-3 border-t border-[#27272a] bg-[#09090b] flex items-center gap-2">
         <input
           type="text"
           placeholder="Ask your AI agent..."
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          className="flex-1 px-3.5 py-2 text-xs rounded-xl bg-slate-950 border border-border/80 text-white placeholder:text-slate-500 outline-none focus:border-emerald-500"
+          className="flex-1 px-3.5 py-2 text-xs rounded-lg bg-[#121215] border border-[#27272a] text-white placeholder:text-zinc-500 outline-none focus:border-blue-500"
         />
         <button
           type="submit"
           disabled={!input.trim() || streaming}
-          className="p-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+          className="p-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold transition-all shadow-xs disabled:opacity-50 cursor-pointer"
         >
           {streaming ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
         </button>

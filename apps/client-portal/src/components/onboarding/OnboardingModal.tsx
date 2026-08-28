@@ -4,12 +4,13 @@ import type { BusinessClient } from "@/types";
 import { onboardClient } from "@/lib/api";
 import {
   Building2,
-  Sparkles,
+  Cpu,
   Bot,
   KeyRound,
   CheckCircle2,
   Loader2,
   X,
+  ShieldCheck,
   Zap,
 } from "lucide-react";
 
@@ -79,27 +80,27 @@ export function OnboardingModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4 animate-fade-in">
-      <div className="w-full max-w-xl rounded-3xl border border-emerald-500/30 bg-slate-900 p-8 shadow-2xl space-y-6 animate-scale-in">
+      <div className="w-full max-w-xl rounded-2xl border border-[#27272a] bg-[#121215] p-8 shadow-2xl space-y-6 animate-scale-in">
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-border/80">
+        <div className="flex items-center justify-between pb-4 border-b border-[#27272a]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl font-bold">
-              ⚡
+            <div className="w-10 h-10 rounded-xl bg-blue-600/10 border border-blue-500/20 text-blue-400 flex items-center justify-center text-xl font-bold">
+              <Cpu size={20} />
             </div>
             <div>
               <h3 className="text-base font-bold text-white">
-                {successData ? "Business Client Provisioned!" : "Onboard Business Client"}
+                {successData ? "Business Client Provisioned" : "Provision Business Client"}
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-400">
                 {successData
-                  ? "Your dedicated RAG chatbot service is live and ready"
-                  : "Provision isolated tenant database, assigned chatbot agent & starter knowledge base"}
+                  ? "Your dedicated RAG chatbot service is active and ready"
+                  : "Provision isolated tenant partition, assigned chatbot agent & starter knowledge base"}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -113,27 +114,27 @@ export function OnboardingModal({
 
         {successData ? (
           <div className="space-y-5 text-xs">
-            <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-2">
-              <div className="flex items-center gap-2 text-emerald-400 font-bold">
+            <div className="p-4 rounded-xl bg-blue-600/10 border border-blue-500/30 space-y-2">
+              <div className="flex items-center gap-2 text-blue-400 font-bold">
                 <CheckCircle2 size={16} />
                 <span>Auto-provisioning Complete</span>
               </div>
-              <p className="text-slate-300">
-                Created Business Client <strong className="text-white">{successData.tenant.name}</strong>, assigned chatbot <strong className="text-white">{chatbotName || `${successData.tenant.name} AI Assistant`}</strong>, and attached the default Knowledge Base.
+              <p className="text-zinc-300">
+                Created Business Client <strong className="text-white">{successData.tenant.name}</strong>, assigned chatbot <strong className="text-white">{chatbotName || `${successData.tenant.name} Assistant`}</strong>, and attached the default Knowledge Base.
               </p>
             </div>
 
             <div className="space-y-3">
-              <div className="p-3.5 rounded-xl bg-slate-950 border border-border/80 space-y-1">
-                <span className="text-[10px] text-slate-400 block font-semibold">Client Bearer API Key</span>
-                <span className="font-mono text-emerald-400 text-xs block select-all">
+              <div className="p-3.5 rounded-xl bg-[#09090b] border border-[#27272a] space-y-1">
+                <span className="text-[10px] text-zinc-400 block font-semibold">Client Bearer API Key</span>
+                <span className="font-mono text-blue-400 text-xs block select-all">
                   {successData.api_key}
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-950 border border-border/80 space-y-1">
-                <span className="text-[10px] text-slate-400 block font-semibold">Assigned Chatbot ID</span>
-                <span className="font-mono text-slate-300 text-xs block select-all">
+              <div className="p-3.5 rounded-xl bg-[#09090b] border border-[#27272a] space-y-1">
+                <span className="text-[10px] text-zinc-400 block font-semibold">Assigned Chatbot ID</span>
+                <span className="font-mono text-zinc-300 text-xs block select-all">
                   {successData.chatbot_id}
                 </span>
               </div>
@@ -142,7 +143,7 @@ export function OnboardingModal({
             <div className="pt-2 flex justify-end">
               <button
                 onClick={onClose}
-                className="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition-all shadow-md cursor-pointer"
+                className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold transition-all shadow-md cursor-pointer"
               >
                 Enter Business Workspace ➔
               </button>
@@ -151,35 +152,35 @@ export function OnboardingModal({
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
             <div>
-              <label className="block font-semibold text-slate-300 mb-1">Company / Business Name *</label>
+              <label className="block font-semibold text-zinc-300 mb-1">Company / Business Name *</label>
               <input
                 type="text"
                 required
                 placeholder="e.g. Apex Global Solutions"
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-border/80 text-white outline-none focus:border-emerald-500 font-medium"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#09090b] border border-[#27272a] text-white outline-none focus:border-blue-500 font-medium"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block font-semibold text-slate-300 mb-1">Domain Slug (Optional)</label>
+                <label className="block font-semibold text-zinc-300 mb-1">Domain Slug (Optional)</label>
                 <input
                   type="text"
                   placeholder="e.g. apex-global"
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-border/80 text-white outline-none focus:border-emerald-500 font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#09090b] border border-[#27272a] text-white outline-none focus:border-blue-500 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-300 mb-1">Industry</label>
+                <label className="block font-semibold text-zinc-300 mb-1">Industry</label>
                 <select
                   value={industry}
                   onChange={(e) => setIndustry(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-border/80 text-white outline-none focus:border-emerald-500 font-medium"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#09090b] border border-[#27272a] text-white outline-none focus:border-blue-500 font-medium"
                 >
                   <option value="E-Commerce">E-Commerce & Retail</option>
                   <option value="Healthcare">Healthcare & Biotech</option>
@@ -192,29 +193,29 @@ export function OnboardingModal({
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-300 mb-1">Billing Contact Email</label>
+              <label className="block font-semibold text-zinc-300 mb-1">Billing Contact Email</label>
               <input
                 type="email"
                 placeholder="billing@company.com"
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-border/80 text-white outline-none focus:border-emerald-500"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#09090b] border border-[#27272a] text-white outline-none focus:border-blue-500"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-300 mb-1">Assigned Chatbot Name (Optional)</label>
+              <label className="block font-semibold text-zinc-300 mb-1">Assigned Chatbot Name (Optional)</label>
               <input
                 type="text"
                 placeholder="e.g. Apex Customer Care Bot"
                 value={chatbotName}
                 onChange={(e) => setChatbotName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-border/80 text-white outline-none focus:border-emerald-500"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#09090b] border border-[#27272a] text-white outline-none focus:border-blue-500"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-300 mb-1.5">Subscription Tier</label>
+              <label className="block font-semibold text-zinc-300 mb-1.5">Subscription Tier</label>
               <div className="grid grid-cols-3 gap-3">
                 {[
                   { id: "starter", name: "Starter", price: "$29/mo" },
@@ -226,14 +227,14 @@ export function OnboardingModal({
                     type="button"
                     onClick={() => setSubscriptionTier(tier.id as any)}
                     className={cn(
-                      "p-3 rounded-xl border text-center transition-all cursor-pointer",
+                      "p-3 rounded-lg border text-center transition-all cursor-pointer",
                       subscriptionTier === tier.id
-                        ? "border-emerald-500 bg-emerald-500/15 shadow-xs"
-                        : "border-border/80 bg-slate-950 hover:bg-slate-800"
+                        ? "border-blue-500 bg-blue-600/15 shadow-xs"
+                        : "border-[#27272a] bg-[#09090b] hover:bg-zinc-800"
                     )}
                   >
                     <span className="font-bold text-white block">{tier.name}</span>
-                    <span className="text-[10px] text-emerald-400 font-mono">{tier.price}</span>
+                    <span className="text-[10px] text-blue-400 font-mono">{tier.price}</span>
                   </button>
                 ))}
               </div>
@@ -243,17 +244,17 @@ export function OnboardingModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 font-semibold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={loading || !businessName.trim()}
-                className="flex items-center gap-2 px-6 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition-all shadow-md cursor-pointer disabled:opacity-50"
+                className="flex items-center gap-2 px-6 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold transition-all shadow-md cursor-pointer disabled:opacity-50"
               >
                 {loading && <Loader2 size={14} className="animate-spin" />}
-                <span>{loading ? "Provisioning Client..." : "Provision Client"}</span>
+                <span>{loading ? "Provisioning..." : "Provision Client"}</span>
               </button>
             </div>
           </form>

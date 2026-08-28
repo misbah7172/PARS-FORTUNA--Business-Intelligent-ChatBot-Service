@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import type { BusinessClient, KnowledgeBase, Chatbot, PortalTab } from "@/types";
 import { listTenants, listKnowledgeBases, listChatbots, listSupportThreads } from "@/lib/api";
+import { LandingPage } from "@/components/home/LandingPage";
 import { PortalHeader } from "@/components/layout/PortalHeader";
 import { PortalSidebar } from "@/components/layout/PortalSidebar";
 import { OverviewView } from "@/components/dashboard/OverviewView";
@@ -10,12 +11,12 @@ import { CredentialsView } from "@/components/credentials/CredentialsView";
 import { BillingView } from "@/components/billing/BillingView";
 import { SupportView } from "@/components/support/SupportView";
 import { OnboardingModal } from "@/components/onboarding/OnboardingModal";
-import { Loader2, Plus, Sparkles } from "lucide-react";
+import { Loader2, Plus, Cpu } from "lucide-react";
 
 export function App() {
   const [tenants, setTenants] = useState<BusinessClient[]>([]);
   const [activeTenant, setActiveTenant] = useState<BusinessClient | null>(null);
-  const [activeTab, setActiveTab] = useState<PortalTab>("overview");
+  const [activeTab, setActiveTab] = useState<PortalTab>("home");
 
   const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
   const [chatbots, setChatbots] = useState<Chatbot[]>([]);
@@ -67,56 +68,44 @@ export function App() {
 
   if (loading && tenants.length === 0) {
     return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#0b0f17] text-slate-400 gap-3">
-        <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-2xl font-bold animate-pulse-slow">
-          ⚡
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#09090b] text-zinc-400 gap-3">
+        <div className="w-12 h-12 rounded-xl bg-blue-600/10 border border-blue-500/30 text-blue-400 flex items-center justify-center text-xl font-bold">
+          <Cpu size={24} />
         </div>
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
-          <Loader2 size={15} className="animate-spin text-emerald-400" />
-          <span>Connecting to PARS FORTUNA Cloud Console...</span>
+        <div className="flex items-center gap-2 text-xs font-semibold text-zinc-300">
+          <Loader2 size={15} className="animate-spin text-blue-400" />
+          <span>Connecting to PARS FORTUNA Cloud Gateway...</span>
         </div>
       </div>
     );
   }
 
-  // If no tenants exist, show welcoming empty state prompting onboarding
-  if (!activeTenant && tenants.length === 0) {
+  // If user is on the Homepage ("home")
+  if (activeTab === "home") {
     return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#0b0f17] p-6 text-center">
-        <div className="max-w-md w-full p-8 rounded-3xl border border-emerald-500/20 bg-slate-900 shadow-2xl space-y-6">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-3xl font-bold mx-auto">
-            ⚡
-          </div>
-          <div className="space-y-1.5">
-            <h2 className="text-xl font-extrabold text-white">Welcome to PARS FORTUNA</h2>
-            <p className="text-xs text-slate-400">
-              No business client workspaces found. Provision your first client instance to access the agent studio, upload knowledge bases, and receive API credentials.
-            </p>
-          </div>
-          <button
-            onClick={() => setShowOnboarding(true)}
-            className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all shadow-lg cursor-pointer flex items-center justify-center gap-2"
-          >
-            <Plus size={16} />
-            <span>Onboard Business Client</span>
-          </button>
-        </div>
+      <>
+        <LandingPage
+          activeTenant={activeTenant}
+          onLaunchConsole={() => setActiveTab("overview")}
+          onOpenOnboarding={() => setShowOnboarding(true)}
+        />
 
         <OnboardingModal
           isOpen={showOnboarding}
           onClose={() => setShowOnboarding(false)}
           onClientCreated={(newClient) => {
-            setTenants([newClient]);
+            setTenants((prev) => [...prev, newClient]);
             setActiveTenant(newClient);
             setShowOnboarding(false);
+            setActiveTab("overview");
           }}
         />
-      </div>
+      </>
     );
   }
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden bg-[#0b0f17] text-slate-100 selection:bg-emerald-500/20 selection:text-emerald-300">
+    <div className="flex flex-col h-screen overflow-hidden bg-[#09090b] text-[#fafafa]">
       {/* Top Header */}
       <PortalHeader
         activeTenant={activeTenant}
@@ -125,6 +114,7 @@ export function App() {
         onOpenOnboarding={() => setShowOnboarding(true)}
         onOpenBilling={() => setActiveTab("billing")}
         onToggleSupport={() => setActiveTab("support")}
+        onGoHome={() => setActiveTab("home")}
         supportOpenCount={openSupportCount}
       />
 
@@ -135,7 +125,7 @@ export function App() {
           onSelectTab={(tab) => setActiveTab(tab)}
         />
 
-        <main className="flex-1 overflow-y-auto bg-gradient-to-b from-[#0c121e] to-[#070a10]">
+        <main className="flex-1 overflow-y-auto bg-[#09090b]">
           {activeTenant && activeTab === "overview" && (
             <OverviewView
               activeTenant={activeTenant}
