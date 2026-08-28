@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.database import init_db
 from app.api.v1.router import v1_router, v1_direct_router
 from app.infrastructure.qdrant_client import close_qdrant_client
 from app.infrastructure.redis_client import close_redis_client
@@ -40,6 +41,13 @@ async def lifespan(app: FastAPI):
     logger.info(f"  MinIO    : {settings.minio_endpoint}")
     logger.info(f"  LLM      : {settings.llm_provider} ({settings.llm_model})")
     logger.info(f"  Embedding: {settings.embedding_provider} ({settings.embedding_model})")
+
+    # Ensure Database Tables Exist
+    try:
+        await init_db()
+        logger.info("  PostgreSQL schema & tables ready")
+    except Exception as e:
+        logger.warning(f"  Database table sync skipped: {e}")
 
     # Ensure MinIO bucket exists
     try:
