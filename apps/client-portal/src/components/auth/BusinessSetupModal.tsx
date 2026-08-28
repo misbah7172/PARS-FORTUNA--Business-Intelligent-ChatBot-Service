@@ -28,7 +28,7 @@ export function BusinessSetupModal({
   const [businessName, setBusinessName] = useState("");
   const [slug, setSlug] = useState("");
   const [industry, setIndustry] = useState("SaaS");
-  const [subscriptionTier, setSubscriptionTier] = useState<"starter" | "pro" | "enterprise">("pro");
+  const [subscriptionTier, setSubscriptionTier] = useState<"free" | "starter" | "pro" | "enterprise">("pro");
   const [chatbotName, setChatbotName] = useState("");
 
   const [loading, setLoading] = useState(false);
@@ -69,7 +69,7 @@ export function BusinessSetupModal({
         contactEmail: res.tenant.contact_email,
         subscriptionTier,
         subscriptionStatus: "active",
-        monthlySpend: subscriptionTier === "pro" ? 99.0 : subscriptionTier === "starter" ? 29.0 : 299.0,
+        monthlySpend: subscriptionTier === "free" ? 0.0 : subscriptionTier === "pro" ? 99.0 : subscriptionTier === "starter" ? 29.0 : 299.0,
         chatbotCount: 1,
         knowledgeBaseCount: 1,
         createdAt: res.tenant.created_at,
@@ -87,29 +87,29 @@ export function BusinessSetupModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-4 animate-fade-in">
-      <div className="w-full max-w-xl rounded-2xl border border-[#27272a] bg-[#121215] p-8 shadow-2xl space-y-6 animate-scale-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-4 animate-fade-in font-sans">
+      <div className="w-full max-w-xl rounded-2xl border border-[#1e212b] bg-[#0b0d12] p-8 shadow-2xl space-y-6 animate-scale-in">
         {/* Header */}
-        <div className="space-y-2 text-center pb-4 border-b border-[#27272a]">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-600/10 border border-blue-500/30 text-blue-400 text-xs font-semibold">
+        <div className="space-y-2 text-center pb-4 border-b border-[#1e212b]">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00e5ff]/10 border border-[#00e5ff]/30 text-[#00e5ff] text-xs font-semibold font-mono">
             <ShieldCheck size={14} />
-            <span>Step 1: First-Time Business Setup</span>
+            <span>STEP 1: FIRST-TIME BUSINESS SETUP</span>
           </div>
-          <h2 className="text-xl font-extrabold text-white">
+          <h2 className="text-xl font-extrabold text-white font-mono">
             Configure Your Business Console
           </h2>
-          <p className="text-xs text-zinc-400 max-w-md mx-auto">
+          <p className="text-xs text-[#8a8d9b] max-w-md mx-auto">
             Welcome, <strong className="text-white">{user?.displayName || user?.email}</strong>. Configure your business profile below to automatically provision your dedicated tenant partition, chatbot agent, and isolated knowledge base.
           </p>
         </div>
 
         {error && (
-          <div className="p-3.5 rounded-xl bg-red-950/50 border border-red-800 text-red-300 text-xs">
+          <div className="p-3.5 rounded-xl bg-red-950/50 border border-red-800 text-red-300 text-xs font-mono">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="space-y-4 text-xs font-mono">
           <div>
             <label className="block font-semibold text-zinc-300 mb-1">Company / Business Name *</label>
             <input
@@ -118,7 +118,7 @@ export function BusinessSetupModal({
               placeholder="e.g. Apex Global Solutions"
               value={businessName}
               onChange={(e) => handleNameChange(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg bg-[#09090b] border border-[#27272a] text-white outline-none focus:border-blue-500 font-medium"
+              className="w-full px-3.5 py-2.5 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff] font-medium"
             />
           </div>
 
@@ -130,7 +130,7 @@ export function BusinessSetupModal({
                 placeholder="apex-global"
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[#09090b] border border-[#27272a] text-white outline-none focus:border-blue-500 font-mono text-xs"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff] text-xs"
               />
             </div>
 
@@ -139,13 +139,13 @@ export function BusinessSetupModal({
               <select
                 value={industry}
                 onChange={(e) => setIndustry(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[#09090b] border border-[#27272a] text-white outline-none focus:border-blue-500 font-medium"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff] font-medium"
               >
-                <option value="SaaS">SaaS & Software</option>
-                <option value="E-Commerce">E-Commerce & Retail</option>
+                <option value="SaaS">SaaS &amp; Software</option>
+                <option value="E-Commerce">E-Commerce &amp; Retail</option>
                 <option value="Finance">Financial Services</option>
-                <option value="Healthcare">Healthcare & Bio</option>
-                <option value="Legal">Legal & Compliance</option>
+                <option value="Healthcare">Healthcare &amp; Bio</option>
+                <option value="Legal">Legal &amp; Compliance</option>
                 <option value="Other">Other Industry</option>
               </select>
             </div>
@@ -158,13 +158,13 @@ export function BusinessSetupModal({
               placeholder={businessName ? `${businessName} Assistant` : "e.g. Apex Support Assistant"}
               value={chatbotName}
               onChange={(e) => setChatbotName(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg bg-[#09090b] border border-[#27272a] text-white outline-none focus:border-blue-500"
+              className="w-full px-3.5 py-2.5 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff]"
             />
           </div>
 
           <div>
             <label className="block font-semibold text-zinc-300 mb-1.5">Initial Subscription Tier</label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono">
               {[
                 { id: "free", name: "Free Tier", price: "$0/mo" },
                 { id: "starter", name: "Starter", price: "$29/mo" },
@@ -178,22 +178,22 @@ export function BusinessSetupModal({
                   className={cn(
                     "p-2.5 rounded-lg border text-center transition-all cursor-pointer",
                     subscriptionTier === tier.id
-                      ? "border-blue-500 bg-blue-600/15 shadow-xs"
-                      : "border-[#27272a] bg-[#09090b] hover:bg-zinc-800"
+                      ? "border-[#00e5ff] bg-[#00e5ff]/15 shadow-xs"
+                      : "border-[#1e212b] bg-[#0e1015] hover:bg-[#161820]"
                   )}
                 >
                   <span className="font-bold text-white block text-[11px]">{tier.name}</span>
-                  <span className="text-[10px] text-blue-400 font-mono">{tier.price}</span>
+                  <span className="text-[10px] text-[#00e5ff]">{tier.price}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[#27272a] flex justify-end">
+          <div className="pt-4 border-t border-[#1e212b] flex justify-end">
             <button
               type="submit"
               disabled={loading || !businessName.trim()}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold transition-all shadow-md cursor-pointer disabled:opacity-50"
+              className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#00e5ff] hover:bg-[#33ebff] text-[#08090c] font-bold transition-all shadow-[0_0_15px_rgba(0,229,255,0.2)] cursor-pointer disabled:opacity-50"
             >
               {loading && <Loader2 size={14} className="animate-spin" />}
               <span>{loading ? "Provisioning Tenant & Chatbot..." : "Provision & Launch Console"}</span>

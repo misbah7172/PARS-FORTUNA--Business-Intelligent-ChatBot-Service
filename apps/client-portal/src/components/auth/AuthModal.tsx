@@ -88,25 +88,25 @@ export function AuthModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 animate-fade-in">
-      <div className="w-full max-w-md rounded-2xl border border-[#27272a] bg-[#121215] p-8 shadow-2xl space-y-6 relative animate-scale-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 animate-fade-in font-sans">
+      <div className="w-full max-w-md rounded-2xl border border-[#1e212b] bg-[#0b0d12] p-8 shadow-2xl space-y-6 relative animate-scale-in">
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+          className="absolute top-5 right-5 p-1 rounded-lg text-[#8a8d9b] hover:text-white hover:bg-[#161820] transition-colors cursor-pointer"
         >
           <X size={16} />
         </button>
 
         {/* Header */}
         <div className="text-center space-y-2">
-          <div className="w-10 h-10 rounded-xl bg-blue-600/10 border border-blue-500/20 text-blue-500 flex items-center justify-center font-bold mx-auto">
+          <div className="w-10 h-10 rounded-xl bg-[#00e5ff]/10 border border-[#00e5ff]/30 text-[#00e5ff] flex items-center justify-center font-bold mx-auto">
             <Cpu size={20} />
           </div>
-          <h2 className="text-xl font-extrabold text-white">
-            {mode === "signin" ? "Welcome Back to PARS FORTUNA" : "Create Enterprise Account"}
+          <h2 className="text-xl font-extrabold text-white font-mono">
+            {mode === "signin" ? "Sign In to PARS FORTUNA" : "Create Enterprise Account"}
           </h2>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[#8a8d9b]">
             {mode === "signin"
               ? "Access your isolated business intelligence workspace"
               : "Provision your business chatbot and attached knowledge base"}
@@ -114,7 +114,7 @@ export function AuthModal({
         </div>
 
         {/* Auth Mode Tabs */}
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-[#09090b] border border-[#27272a] text-xs font-semibold">
+        <div className="grid grid-cols-2 p-1 rounded-xl bg-[#08090c] border border-[#1e212b] text-xs font-semibold font-mono">
           <button
             type="button"
             onClick={() => {
@@ -124,8 +124,8 @@ export function AuthModal({
             className={cn(
               "py-2 rounded-lg transition-all cursor-pointer",
               mode === "signin"
-                ? "bg-[#121215] text-white shadow-xs"
-                : "text-zinc-400 hover:text-zinc-200"
+                ? "bg-[#161820] text-white shadow-xs"
+                : "text-[#8a8d9b] hover:text-white"
             )}
           >
             Sign In
@@ -139,8 +139,8 @@ export function AuthModal({
             className={cn(
               "py-2 rounded-lg transition-all cursor-pointer",
               mode === "signup"
-                ? "bg-[#121215] text-white shadow-xs"
-                : "text-zinc-400 hover:text-zinc-200"
+                ? "bg-[#161820] text-white shadow-xs"
+                : "text-[#8a8d9b] hover:text-white"
             )}
           >
             Create Account
@@ -160,10 +160,10 @@ export function AuthModal({
           type="button"
           onClick={handleGoogleAuth}
           disabled={googleLoading || loading}
-          className="w-full py-2.5 px-4 rounded-xl bg-[#09090b] hover:bg-zinc-800 border border-[#27272a] hover:border-zinc-700 text-xs font-semibold text-white transition-all cursor-pointer flex items-center justify-center gap-3 disabled:opacity-50"
+          className="w-full py-2.5 px-4 rounded-xl bg-[#0e1015] hover:bg-[#161820] border border-[#1e212b] hover:border-[#2e3342] text-xs font-semibold text-white transition-all cursor-pointer flex items-center justify-center gap-3 disabled:opacity-50 font-mono"
         >
           {googleLoading ? (
-            <Loader2 size={15} className="animate-spin text-blue-400" />
+            <Loader2 size={15} className="animate-spin text-[#00e5ff]" />
           ) : (
             <svg className="w-4 h-4" viewBox="0 0 24 24">
               <path
@@ -187,28 +187,28 @@ export function AuthModal({
           <span>Continue with Google / Gmail</span>
         </button>
 
-        <div className="flex items-center gap-3">
-          <div className="flex-1 h-px bg-[#27272a]" />
-          <span className="text-[10px] uppercase font-mono text-zinc-500 font-semibold">
+        <div className="flex items-center gap-3 font-mono">
+          <div className="flex-1 h-px bg-[#1e212b]" />
+          <span className="text-[10px] uppercase text-[#8a8d9b] font-semibold">
             Or with email
           </span>
-          <div className="flex-1 h-px bg-[#27272a]" />
+          <div className="flex-1 h-px bg-[#1e212b]" />
         </div>
 
         {/* Manual Email/Password Form */}
-        <form onSubmit={handleEmailAuth} className="space-y-4 text-xs">
+        <form onSubmit={handleEmailAuth} className="space-y-4 text-xs font-mono">
           {mode === "signup" && (
             <div>
               <label className="block font-semibold text-zinc-300 mb-1">Your Full Name</label>
               <div className="relative">
-                <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8d9b]" />
                 <input
                   type="text"
                   required
                   placeholder="e.g. John Doe"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#09090b] border border-[#27272a] text-white outline-none focus:border-blue-500 font-medium"
+                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff] font-medium"
                 />
               </div>
             </div>
@@ -217,14 +217,14 @@ export function AuthModal({
           <div>
             <label className="block font-semibold text-zinc-300 mb-1">Corporate Email Address</label>
             <div className="relative">
-              <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+              <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8d9b]" />
               <input
                 type="email"
                 required
                 placeholder="name@company.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#09090b] border border-[#27272a] text-white outline-none focus:border-blue-500 font-medium"
+                className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff] font-medium"
               />
             </div>
           </div>
@@ -232,19 +232,19 @@ export function AuthModal({
           <div>
             <label className="block font-semibold text-zinc-300 mb-1">Password</label>
             <div className="relative">
-              <Lock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+              <Lock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8d9b]" />
               <input
                 type={showPassword ? "text" : "password"}
                 required
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-9 pr-9 py-2 rounded-lg bg-[#09090b] border border-[#27272a] text-white outline-none focus:border-blue-500 font-medium"
+                className="w-full pl-9 pr-9 py-2 rounded-lg bg-[#0e1015] border border-[#1e212b] text-white outline-none focus:border-[#00e5ff] font-medium"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8a8d9b] hover:text-white cursor-pointer"
               >
                 {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
               </button>
@@ -254,7 +254,7 @@ export function AuthModal({
           <button
             type="submit"
             disabled={loading || googleLoading}
-            className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all shadow-md cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
+            className="w-full py-2.5 rounded-xl bg-[#00e5ff] hover:bg-[#33ebff] text-[#08090c] font-bold text-xs transition-all shadow-[0_0_15px_rgba(0,229,255,0.2)] cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
           >
             {loading && <Loader2 size={14} className="animate-spin" />}
             <span>
@@ -266,7 +266,7 @@ export function AuthModal({
           </button>
         </form>
 
-        <div className="pt-2 text-center text-[11px] text-zinc-500">
+        <div className="pt-2 text-center text-[11px] text-[#8a8d9b]">
           By continuing, you agree to PARS FORTUNA's Enterprise Cloud Terms of Service.
         </div>
       </div>
