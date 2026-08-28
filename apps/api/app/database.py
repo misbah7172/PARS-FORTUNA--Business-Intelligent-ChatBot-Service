@@ -1,5 +1,7 @@
 """Async SQLAlchemy engine and session factory for NeonDB PostgreSQL."""
 
+import ssl
+
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -9,6 +11,12 @@ from sqlalchemy.orm import DeclarativeBase
 
 from app.config import settings
 
+# Build SSL context for NeonDB
+_connect_args = {}
+if "neon.tech" in settings.database_url:
+    ssl_ctx = ssl.create_default_context()
+    _connect_args = {"ssl": ssl_ctx}
+
 # Async engine (NeonDB requires SSL)
 engine = create_async_engine(
     settings.database_url,
@@ -16,7 +24,7 @@ engine = create_async_engine(
     pool_size=5,
     max_overflow=10,
     pool_pre_ping=True,
-    connect_args={"ssl": "require"} if "neon.tech" in settings.database_url else {},
+    connect_args=_connect_args,
 )
 
 # Session factory

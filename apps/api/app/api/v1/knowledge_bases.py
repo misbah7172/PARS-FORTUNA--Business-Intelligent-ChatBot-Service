@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.domain.models import KnowledgeBase
-from app.config import settings
+from app.api.v1.constants import DEFAULT_TENANT_UUID
 
 router = APIRouter(prefix="/knowledge-bases", tags=["knowledge-bases"])
 
@@ -38,7 +38,7 @@ class KBUpdate(BaseModel):
 @router.get("")
 async def list_knowledge_bases(db: AsyncSession = Depends(get_db)):
     """List all knowledge bases for the default tenant."""
-    tenant_id = settings.default_tenant_id
+    tenant_id = DEFAULT_TENANT_UUID
     result = await db.execute(
         select(KnowledgeBase)
         .where(KnowledgeBase.tenant_id == tenant_id)
@@ -69,7 +69,7 @@ async def create_knowledge_base(body: KBCreate, db: AsyncSession = Depends(get_d
     """Create a new knowledge base."""
     import uuid
 
-    tenant_id = settings.default_tenant_id
+    tenant_id = DEFAULT_TENANT_UUID
     kb = KnowledgeBase(
         id=uuid.uuid4(),
         tenant_id=tenant_id,
