@@ -14,6 +14,7 @@ import { CredentialsView } from "@/components/credentials/CredentialsView";
 import { BillingView } from "@/components/billing/BillingView";
 import { SupportView } from "@/components/support/SupportView";
 import { OnboardingModal } from "@/components/onboarding/OnboardingModal";
+import { LoadingScreen } from "@/components/common/LoadingScreen";
 import { Loader2, Cpu } from "lucide-react";
 
 function PortalContent() {
@@ -103,17 +104,7 @@ function PortalContent() {
   };
 
   if (authLoading || (loading && tenants.length === 0)) {
-    return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#09090b] text-zinc-400 gap-3">
-        <div className="w-12 h-12 rounded-xl bg-blue-600/10 border border-blue-500/30 text-blue-400 flex items-center justify-center text-xl font-bold">
-          <Cpu size={24} />
-        </div>
-        <div className="flex items-center gap-2 text-xs font-semibold text-zinc-300">
-          <Loader2 size={15} className="animate-spin text-blue-400" />
-          <span>Authenticating with PARS FORTUNA Enterprise Cloud...</span>
-        </div>
-      </div>
-    );
+    return <LoadingScreen message="Authenticating with PARS FORTUNA Enterprise Cloud..." />;
   }
 
   // If user is on Homepage
