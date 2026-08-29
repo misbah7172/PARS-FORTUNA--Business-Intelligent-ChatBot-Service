@@ -6,6 +6,7 @@ import {
   createSupportThread,
   getSupportMessages,
   sendSupportMessage,
+  getWebSocketUrl,
 } from "@/lib/api";
 import {
   Headphones,
@@ -78,7 +79,7 @@ export function SupportView({
 
     const connectGlobalWs = () => {
       try {
-        const wsUrl = `ws://127.0.0.1:8000/api/v1/support/ws/global`;
+        const wsUrl = getWebSocketUrl("/support/ws/global");
         ws = new WebSocket(wsUrl);
 
         ws.onmessage = (event) => {
@@ -139,7 +140,7 @@ export function SupportView({
 
     const connectThreadWs = () => {
       try {
-        const wsUrl = `ws://127.0.0.1:8000/api/v1/support/ws/threads/${selectedThreadId}`;
+        const wsUrl = getWebSocketUrl(`/support/ws/threads/${selectedThreadId}`);
         ws = new WebSocket(wsUrl);
         wsRef.current = ws;
 

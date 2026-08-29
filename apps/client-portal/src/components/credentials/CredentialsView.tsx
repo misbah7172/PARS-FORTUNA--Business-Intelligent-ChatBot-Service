@@ -15,6 +15,7 @@ import {
   ArrowUpRight,
   Boxes,
 } from "lucide-react";
+import { API_BASE, API_ROOT } from "@/lib/api";
 
 export function CredentialsView({
   activeTenant,
@@ -28,7 +29,9 @@ export function CredentialsView({
   const [activeLang, setActiveLang] = useState<"js" | "react" | "python" | "curl">("js");
 
   const assignedBot = chatbots[0];
-  const baseUrl = "http://127.0.0.1:8000/api/v1";
+  const baseUrl = API_BASE;
+  const streamUrl = `${API_ROOT}/v1/chat/stream`;
+  const chatUrl = `${API_ROOT}/v1/chat`;
 
   const copyToClipboard = (text: string, keyName: string) => {
     navigator.clipboard.writeText(text);
@@ -37,7 +40,7 @@ export function CredentialsView({
   };
 
   const jsSnippet = `// 1. Send streaming request to PARS FORTUNA
-const response = await fetch("http://127.0.0.1:8000/v1/chat/stream", {
+const response = await fetch("${streamUrl}", {
   method: "POST",
   headers: {
     "Authorization": "Bearer ${activeTenant.apiKey}",
@@ -78,7 +81,7 @@ export function GroundedChat() {
 
   const handleSend = async () => {
     setMessages(prev => [...prev, { role: "user", text: input }, { role: "assistant", text: "" }]);
-    const res = await fetch("http://127.0.0.1:8000/v1/chat/stream", {
+    const res = await fetch("${streamUrl}", {
       method: "POST",
       headers: {
         "Authorization": "Bearer ${activeTenant.apiKey}",
@@ -114,7 +117,7 @@ payload = {
     "message": "What are the platform SLA guarantees?"
 }
 
-with httpx.stream("POST", "http://127.0.0.1:8000/v1/chat/stream", headers=headers, json=payload, timeout=60.0) as response:
+with httpx.stream("POST", "${streamUrl}", headers=headers, json=payload, timeout=60.0) as response:
     for line in response.iter_lines():
         if line.startswith("data: "):
             event = json.loads(line[6:])
@@ -126,14 +129,14 @@ with httpx.stream("POST", "http://127.0.0.1:8000/v1/chat/stream", headers=header
                 print(f"\\n[Completed in {event['latency_ms']}ms | TTFT: {event['ttft_ms']}ms]")`;
 
   const curlSnippet = `# 1. Dedicated Production SSE Stream (with --no-buffer)
-curl -N -X POST http://127.0.0.1:8000/v1/chat/stream \\
+curl -N -X POST ${streamUrl} \\
   -H "Authorization: Bearer ${activeTenant.apiKey}" \\
   -H "Content-Type: application/json" \\
   -H "Accept: text/event-stream" \\
   -d '{"conversation_id": "<CONVERSATION_ID>", "message": "What is the refund policy?"}'
 
 # 2. Standard Synchronous JSON Endpoint
-curl -X POST http://127.0.0.1:8000/v1/chat \\
+curl -X POST ${chatUrl} \\
   -H "Authorization: Bearer ${activeTenant.apiKey}" \\
   -H "Content-Type: application/json" \\
   -d '{"conversation_id": "<CONVERSATION_ID>", "message": "Can you summarize pricing?"}'`;
