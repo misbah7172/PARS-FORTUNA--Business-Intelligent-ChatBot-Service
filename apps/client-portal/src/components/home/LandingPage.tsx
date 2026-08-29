@@ -209,6 +209,13 @@ export function LandingPage({
       <div className="fixed inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_35%,rgba(204,255,0,0.04),rgba(5,6,8,0))] pointer-events-none z-0 transition-opacity duration-1000" />
       <div className="fixed inset-0 bg-tech-grid opacity-25 pointer-events-none z-0" />
 
+      {/* ── Persistent Background Rotated "PUBLICA" Codename Watermark ── */}
+      <div className="fixed right-0 top-[calc(50%+30px)] -translate-y-1/2 translate-x-[38%] rotate-90 origin-center pointer-events-none select-none z-0 flex items-center justify-center">
+        <span className="text-[8.5vh] sm:text-[9.5vh] lg:text-[10.5vh] font-black tracking-[0.28em] leading-none uppercase text-transparent bg-clip-text bg-gradient-to-b from-[#ccff00]/[0.14] via-[#ccff00]/[0.07] to-[#ccff00]/[0.01] drop-shadow-[0_0_30px_rgba(204,255,0,0.06)] font-mono whitespace-nowrap">
+          PUBLICA
+        </span>
+      </div>
+
       {/* ── 1. Dynamic Transparent Top Navigation (Transitions smoothly on scroll) ── */}
       <header
         className={cn(
