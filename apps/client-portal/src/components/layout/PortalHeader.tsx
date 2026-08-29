@@ -15,6 +15,7 @@ import {
   User,
   CheckCircle2,
 } from "lucide-react";
+import { FortunaLogo } from "@/components/common/FortunaLogo";
 
 export function PortalHeader({
   activeTenant,
@@ -58,8 +59,8 @@ export function PortalHeader({
       {/* Brand & Client Workspace Selector */}
       <div className="flex items-center gap-6">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-[#090a0f] border border-white/10 text-[#ccff00] flex items-center justify-center font-bold text-sm shadow-[0_0_12px_rgba(204,255,0,0.15)]">
-            <Cpu size={16} />
+          <div className="w-8 h-8 rounded-lg bg-[#090a0f] border border-white/10 flex items-center justify-center shadow-[0_0_12px_rgba(204,255,0,0.25)]">
+            <FortunaLogo size={18} glow />
           </div>
           <div>
             <div className="flex items-center gap-2">

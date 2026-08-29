@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { IsometricWaveGraphic } from "./IsometricWaveGraphic";
 import { StreamTokenAnimator } from "./StreamTokenAnimator";
+import { FortunaLogo } from "@/components/common/FortunaLogo";
 
 // Custom Letter Scramble Decryption Hook
 function useScrambleText(targetText: string, delay: number = 80, speed: number = 25) {
@@ -258,15 +259,7 @@ export function LandingPage({
 
           {/* Center Minimal Geometric Brand Mark */}
           <div className="flex items-center gap-3 group cursor-pointer transition-transform duration-300 hover:scale-105">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" className="text-white transition-colors duration-300 group-hover:text-[#ccff00]">
-              <path
-                d="M12 3L21 19H3L12 3Z"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <FortunaLogo size={22} glow className="group-hover:scale-110" />
             <span className="font-extrabold text-sm tracking-widest text-white uppercase font-mono">
               FORTUNA
             </span>
@@ -865,9 +858,22 @@ export function LandingPage({
 
                 {/* ── Center Node 1: FORTUNA Ingest (at x=450, y=269) ── */}
                 <g transform="translate(450, 269)">
-                  <rect width="80" height="80" rx="22" fill="#090a0f" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" />
-                  <path d="M 40 24 L 54 48 H 26 Z" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                  <text x="40" y="98" fill="#a1a1aa" fontSize="10" fontWeight="bold" fontFamily="monospace" textAnchor="middle" letterSpacing="0.05em">
+                  <rect width="80" height="80" rx="22" fill="#090a0f" stroke="rgba(204,255,0,0.35)" strokeWidth="1.5" />
+                  <g transform="translate(25, 18) scale(0.029)">
+                    <path
+                      fillRule="evenodd"
+                      clipRule="evenodd"
+                      d="M 185 455 L 185 270 C 185 205 235 155 305 155 L 865 155 L 865 315 L 385 315 C 330 320 290 340 250 385 Z M 215 383 L 215 270 C 215 222 252 185 305 185 L 835 185 L 835 285 L 385 285 C 322 285 265 320 215 383 Z"
+                      fill="#ccff00"
+                    />
+                    <path
+                      fillRule="evenodd"
+                      clipRule="evenodd"
+                      d="M 195 1000 L 195 690 C 195 600 245 535 320 485 C 365 455 410 440 470 440 L 865 440 L 865 600 L 505 600 C 445 600 405 620 370 655 C 345 680 335 715 335 760 L 335 1000 Z M 225 970 L 225 690 C 225 612 268 558 337 512 C 377 485 420 470 470 470 L 835 470 L 835 570 C 436 570 384 592 349 634 C 319 670 305 710 305 760 L 305 970 Z"
+                      fill="#ccff00"
+                    />
+                  </g>
+                  <text x="40" y="98" fill="#ccff00" fontSize="10" fontWeight="bold" fontFamily="monospace" textAnchor="middle" letterSpacing="0.05em">
                     INGEST
                   </text>
                 </g>
@@ -906,9 +912,22 @@ export function LandingPage({
 
                 {/* ── Center Node 3: FORTUNA Orchestrator (at x=750, y=269) ── */}
                 <g transform="translate(750, 269)">
-                  <rect width="80" height="80" rx="22" fill="#090a0f" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" />
-                  <path d="M 40 24 L 54 48 H 26 Z" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                  <text x="40" y="98" fill="#a1a1aa" fontSize="10" fontWeight="bold" fontFamily="monospace" textAnchor="middle" letterSpacing="0.05em">
+                  <rect width="80" height="80" rx="22" fill="#090a0f" stroke="rgba(204,255,0,0.35)" strokeWidth="1.5" />
+                  <g transform="translate(25, 18) scale(0.029)">
+                    <path
+                      fillRule="evenodd"
+                      clipRule="evenodd"
+                      d="M 185 455 L 185 270 C 185 205 235 155 305 155 L 865 155 L 865 315 L 385 315 C 330 320 290 340 250 385 Z M 215 383 L 215 270 C 215 222 252 185 305 185 L 835 185 L 835 285 L 385 285 C 322 285 265 320 215 383 Z"
+                      fill="#ccff00"
+                    />
+                    <path
+                      fillRule="evenodd"
+                      clipRule="evenodd"
+                      d="M 195 1000 L 195 690 C 195 600 245 535 320 485 C 365 455 410 440 470 440 L 865 440 L 865 600 L 505 600 C 445 600 405 620 370 655 C 345 680 335 715 335 760 L 335 1000 Z M 225 970 L 225 690 C 225 612 268 558 337 512 C 377 485 420 470 470 470 L 835 470 L 835 570 C 436 570 384 592 349 634 C 319 670 305 710 305 760 L 305 970 Z"
+                      fill="#ccff00"
+                    />
+                  </g>
+                  <text x="40" y="98" fill="#ccff00" fontSize="10" fontWeight="bold" fontFamily="monospace" textAnchor="middle" letterSpacing="0.05em">
                     ENGINE
                   </text>
                 </g>

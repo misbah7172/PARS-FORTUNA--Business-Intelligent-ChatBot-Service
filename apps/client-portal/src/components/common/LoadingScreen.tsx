@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { ShieldCheck, Cpu } from "lucide-react";
+import { FortunaLogo } from "./FortunaLogo";
 
 export function LoadingScreen({
   message = "Authenticating with PARS FORTUNA Enterprise Cloud...",
@@ -48,16 +49,8 @@ export function LoadingScreen({
       {/* Center Box */}
       <div className="relative z-10 flex flex-col items-center max-w-sm w-full px-6 text-center space-y-7">
         {/* Center Logo Box */}
-        <div className="w-12 h-12 rounded-2xl bg-[#090a0f] border border-white/10 flex items-center justify-center text-white shadow-[0_0_25px_rgba(204,255,0,0.15)]">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M12 3L21 19H3L12 3Z"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+        <div className="w-14 h-14 rounded-2xl bg-[#090a0f] border border-white/10 flex items-center justify-center shadow-[0_0_30px_rgba(204,255,0,0.25)]">
+          <FortunaLogo size={28} glow />
         </div>
 
         {/* Brand & Main Headline */}
