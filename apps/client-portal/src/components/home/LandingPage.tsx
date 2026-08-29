@@ -679,15 +679,15 @@ export function LandingPage({
 
               <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono text-zinc-300 pt-1">
                 <span className="px-3 py-1 rounded-xl bg-[#050608] border border-white/10 flex items-center gap-1.5">
-                  <span className="text-[#ccff00]">⚡</span>
+                  <Zap size={13} className="text-[#ccff00]" />
                   <span>&lt;12ms TTFT</span>
                 </span>
                 <span className="px-3 py-1 rounded-xl bg-[#050608] border border-white/10 flex items-center gap-1.5">
-                  <span className="text-[#ccff00]">📡</span>
+                  <Radio size={13} className="text-[#ccff00]" />
                   <span>SSE Structured Frames</span>
                 </span>
                 <span className="px-3 py-1 rounded-xl bg-[#050608] border border-white/10 flex items-center gap-1.5">
-                  <span className="text-[#ccff00]">🛡️</span>
+                  <ShieldCheck size={13} className="text-[#ccff00]" />
                   <span>Disconnect Guard</span>
                 </span>
               </div>

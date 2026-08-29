@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { Radio, Zap, CheckCircle2, Terminal } from "lucide-react";
+import { Radio, Zap, CheckCircle2, Terminal, FileText, Activity } from "lucide-react";
 
 const STREAM_SAMPLES = [
   {
@@ -179,7 +179,8 @@ export function StreamTokenAnimator({ className }: { className?: string }) {
       <div className="h-6 flex items-center">
         {(currentEvent === "source" || currentEvent === "message_end") && (
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.08] text-[10px] text-zinc-400 animate-fadeIn">
-            <span className="text-[#ccff00]">Citation:</span>
+            <FileText size={11} className="text-[#ccff00]" />
+            <span className="text-[#ccff00] font-semibold">Citation:</span>
             <span className="text-zinc-300">{sample.citation}</span>
           </div>
         )}
@@ -189,16 +190,18 @@ export function StreamTokenAnimator({ className }: { className?: string }) {
       <div className="pt-2.5 mt-1 border-t border-white/[0.06] flex items-center justify-between text-[10px] text-zinc-500">
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1">
+            <Zap size={11} className="text-[#ccff00]" />
             <span className="text-zinc-400">TTFT:</span>
             <span className="text-[#ccff00] font-bold">{sample.ttft}</span>
           </span>
           <span className="flex items-center gap-1">
+            <Activity size={11} className="text-zinc-400" />
             <span className="text-zinc-400">Speed:</span>
             <span className="text-white font-bold">{sample.tokPerSec} tok/s</span>
           </span>
         </div>
         <span className="text-emerald-400 font-bold flex items-center gap-1">
-          <CheckCircle2 size={10} />
+          <CheckCircle2 size={11} />
           <span>ZERO-BUFFER</span>
         </span>
       </div>
