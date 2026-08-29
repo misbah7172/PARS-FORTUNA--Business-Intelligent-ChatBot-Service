@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   CheckCircle2,
 } from "lucide-react";
+import { FortunaLogo } from "@/components/common/FortunaLogo";
 
 export function AuthModal({
   isOpen,
@@ -100,8 +101,8 @@ export function AuthModal({
 
         {/* Header */}
         <div className="text-center space-y-2">
-          <div className="w-10 h-10 rounded-xl bg-[#ccff00]/10 border border-[#ccff00]/30 text-[#ccff00] flex items-center justify-center font-bold mx-auto shadow-[0_0_15px_rgba(204,255,0,0.15)]">
-            <Cpu size={20} />
+          <div className="w-11 h-11 rounded-xl bg-[#050608] border border-[#ccff00]/30 flex items-center justify-center mx-auto shadow-[0_0_18px_rgba(204,255,0,0.25)]">
+            <FortunaLogo size={22} glow />
           </div>
           <h2 className="text-xl font-extrabold text-white font-mono">
             {mode === "signin" ? "Sign In to PARS FORTUNA" : "Create Enterprise Account"}
