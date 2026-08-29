@@ -33,6 +33,7 @@ import {
   EyeOff,
   Flame,
 } from "lucide-react";
+import { IsometricWaveGraphic } from "./IsometricWaveGraphic";
 
 // Custom Letter Scramble Decryption Hook
 function useScrambleText(targetText: string, delay: number = 80, speed: number = 25) {
@@ -336,18 +337,49 @@ export function LandingPage({
 
       {/* ── 4. The Mission Section ── */}
       <section id="mission" className="w-full border-t border-white/[0.05] py-24 sm:py-28 relative z-10">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full space-y-6">
-          <div className="space-y-6 max-w-3xl">
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-mono text-[#ccff00] uppercase tracking-wider font-bold">THE MISSION</span>
-              <div className="h-px w-16 bg-[#ccff00]/40" />
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+            {/* Left Content Column */}
+            <div className="lg:col-span-7 space-y-6">
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-mono text-[#ccff00] uppercase tracking-wider font-bold">THE MISSION</span>
+                <div className="h-px w-16 bg-[#ccff00]/40" />
+              </div>
+              <h2 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight">
+                You can't trust what isn't grounded.
+              </h2>
+              <p className="text-base sm:text-lg text-zinc-400 leading-relaxed font-sans">
+                Pars Fortuna anchors every inference in your verified company documents, databases, and customer records. When your models are grounded in private vector partitions, your customer care and operations agents never guess or hallucinate.
+              </p>
+
+              {/* Grounded Value Pills */}
+              <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3.5 font-mono text-xs">
+                <div className="p-3.5 rounded-2xl bg-[#090a0f] border border-white/[0.08] flex items-center gap-3 shadow-lg">
+                  <div className="w-2 h-2 rounded-full bg-[#ccff00] shadow-[0_0_8px_#ccff00]" />
+                  <span className="text-zinc-300 font-semibold">0% Hallucination Tolerance</span>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-[#090a0f] border border-white/[0.08] flex items-center gap-3 shadow-lg">
+                  <div className="w-2 h-2 rounded-full bg-[#ccff00] shadow-[0_0_8px_#ccff00]" />
+                  <span className="text-zinc-300 font-semibold">Sub-15ms L1/L2 Cache Velocity</span>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-[#090a0f] border border-white/[0.08] flex items-center gap-3 shadow-lg">
+                  <div className="w-2 h-2 rounded-full bg-[#ccff00] shadow-[0_0_8px_#ccff00]" />
+                  <span className="text-zinc-300 font-semibold">Dedicated Vector VPC Partitions</span>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-[#090a0f] border border-white/[0.08] flex items-center gap-3 shadow-lg">
+                  <div className="w-2 h-2 rounded-full bg-[#ccff00] shadow-[0_0_8px_#ccff00]" />
+                  <span className="text-zinc-300 font-semibold">Multi-Model Intelligent Routing</span>
+                </div>
+              </div>
             </div>
-            <h2 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight">
-              You can't trust what isn't grounded.
-            </h2>
-            <p className="text-base sm:text-lg text-zinc-400 leading-relaxed font-sans">
-              Pars Fortuna anchors every inference in your verified company documents, databases, and customer records. When your models are grounded in private vector partitions, your customer care and operations agents never guess or hallucinate.
-            </p>
+
+            {/* Right Interactive 3D Wave Graphic Column */}
+            <div className="lg:col-span-5 w-full">
+              <IsometricWaveGraphic
+                title="Designed for speed"
+                description="Reduces noise and restores momentum to help teams ship with high velocity and focus."
+              />
+            </div>
           </div>
         </div>
       </section>
