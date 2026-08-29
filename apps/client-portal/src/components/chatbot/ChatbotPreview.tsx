@@ -170,8 +170,9 @@ export function ChatbotPreview({
                 <div className="mt-2 space-y-1 w-full text-[10px]">
                   <span className="font-semibold text-[#ccff00] block">Grounding Citations:</span>
                   {m.citations.map((c: any, idx: number) => (
-                    <div key={idx} className="p-1.5 rounded-lg bg-[#050608] border border-white/10 text-zinc-400 text-[10px]">
-                      📄 {c.documentName || "Document"} (relevance: {((c.score || 0.95) * 100).toFixed(0)}%)
+                    <div key={idx} className="p-1.5 rounded-lg bg-[#050608] border border-white/10 text-zinc-400 text-[10px] flex items-center gap-1.5">
+                      <FileText size={12} className="text-[#ccff00] shrink-0" />
+                      <span>{c.documentName || "Document"} (relevance: {((c.score || 0.95) * 100).toFixed(0)}%)</span>
                     </div>
                   ))}
                 </div>
