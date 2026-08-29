@@ -10,8 +10,8 @@ interface IsometricWaveGraphicProps {
 
 export function IsometricWaveGraphic({
   className,
-  title = "Designed for speed",
-  description = "Reduces noise and restores momentum to help teams ship with high velocity and focus.",
+  title = "Sub-15ms Grounded Precision",
+  description = "Pars Fortuna fuses dense neural vectors and hybrid BM25 retrieval with instant semantic caching, ensuring zero hallucinations and absolute provenance across enterprise workloads.",
   plateCount = 14,
 }: IsometricWaveGraphicProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -255,17 +255,8 @@ export function IsometricWaveGraphic({
       <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-[#ccff00]/[0.03] rounded-full blur-3xl pointer-events-none transition-opacity duration-700 group-hover:opacity-100" />
       <div className="absolute inset-0 bg-tech-grid opacity-15 pointer-events-none" />
 
-      {/* Top Status Tag */}
-      <div className="flex items-center justify-between z-10 font-mono text-[11px]">
-        <div className="flex items-center gap-2 text-zinc-400">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#ccff00] animate-pulse" />
-          <span className="uppercase tracking-widest text-[10px] text-zinc-400">KINETIC WAVE FLOW</span>
-        </div>
-        <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-wider">CURSOR RESPONSIVE</span>
-      </div>
-
       {/* Canvas 3D Isometric Wave Area */}
-      <div className="relative w-full h-[260px] sm:h-[300px] my-2 z-10 flex items-center justify-center cursor-crosshair">
+      <div className="relative w-full h-[270px] sm:h-[310px] my-1 z-10 flex items-center justify-center cursor-crosshair">
         <canvas
           ref={canvasRef}
           className="w-full h-full block touch-none"

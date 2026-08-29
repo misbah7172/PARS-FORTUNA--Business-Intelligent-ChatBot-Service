@@ -376,8 +376,8 @@ export function LandingPage({
             {/* Right Interactive 3D Wave Graphic Column */}
             <div className="lg:col-span-5 w-full">
               <IsometricWaveGraphic
-                title="Designed for speed"
-                description="Reduces noise and restores momentum to help teams ship with high velocity and focus."
+                title="Sub-15ms Grounded Precision"
+                description="Pars Fortuna fuses dense neural vectors and hybrid BM25 retrieval with instant semantic caching, ensuring zero hallucinations and absolute provenance across enterprise workloads."
               />
             </div>
           </div>
