@@ -666,7 +666,7 @@ export function LandingPage({
             <div className="lg:col-span-6 space-y-4 relative z-10">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ccff00]/10 border border-[#ccff00]/30 text-[#ccff00] text-[11px] font-mono font-bold shadow-[0_0_12px_rgba(204,255,0,0.15)]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#ccff00] animate-ping" />
-                <span>NEW RELEASE · v1.1 STREAM GATEWAY</span>
+                <span>v1.0 PUBLICA · STREAM GATEWAY</span>
               </div>
 
               <h3 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white tracking-tight leading-tight">
@@ -713,7 +713,7 @@ export function LandingPage({
                 <div className="space-y-2">
                   <h3 className="text-sm sm:text-base font-bold text-white group-hover:text-[#ccff00] transition-colors duration-200 flex items-center gap-2">
                     <span>SSE Streaming</span>
-                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#ccff00]/20 text-[#ccff00] font-normal">v1.1</span>
+                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#ccff00]/20 text-[#ccff00] font-normal">v1.0</span>
                   </h3>
                   <p className="text-xs text-zinc-400 leading-relaxed line-clamp-3">
                     Production-grade Server-Sent Events with structured event protocol and zero client buffering.
