@@ -88,7 +88,7 @@ app.add_middleware(RequestLoggingMiddleware)
 # Rate limiting (100 requests per minute per IP)
 app.add_middleware(RateLimitMiddleware, max_requests=100, window_seconds=60)
 
-# CORS (allow desktop client and client portal WebSockets)
+# CORS (allow desktop client, client portal, Render cloud origins, and WebSockets)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -101,7 +101,7 @@ app.add_middleware(
         "tauri://localhost",
         "https://tauri.localhost",
     ],
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|172\.\d+\.\d+\.\d+)(:\d+)?$",
+    allow_origin_regex=r"^https?://([a-zA-Z0-9-]+\.)*(onrender\.com|localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|172\.\d+\.\d+\.\d+)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

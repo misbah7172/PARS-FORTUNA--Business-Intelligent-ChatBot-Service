@@ -9,7 +9,21 @@ import type {
   ClientUsage,
 } from "@/types";
 
-const API_BASE = "http://127.0.0.1:8000/api/v1";
+// Resolve API base URL from environment (Render / Production) or fallback to local backend
+const RAW_API_URL = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
+export const API_ROOT = RAW_API_URL.endsWith("/api/v1") ? RAW_API_URL.replace(/\/api\/v1$/, "") : RAW_API_URL;
+export const API_BASE = RAW_API_URL.endsWith("/api/v1") ? RAW_API_URL : `${RAW_API_URL}/api/v1`;
+
+export function getWebSocketUrl(path: string): string {
+  if (import.meta.env.VITE_WS_URL) {
+    const base = import.meta.env.VITE_WS_URL.replace(/\/+$/, "");
+    return `${base}${path.startsWith("/") ? path : `/${path}`}`;
+  }
+  const isHttps = API_BASE.startsWith("https");
+  const wsProtocol = isHttps ? "wss" : "ws";
+  const wsHost = API_BASE.replace(/^https?:\/\//, "");
+  return `${wsProtocol}://${wsHost}${path.startsWith("/") ? path : `/${path}`}`;
+}
 
 async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {});
