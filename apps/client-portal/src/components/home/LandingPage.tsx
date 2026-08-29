@@ -34,6 +34,7 @@ import {
   Flame,
 } from "lucide-react";
 import { IsometricWaveGraphic } from "./IsometricWaveGraphic";
+import { StreamTokenAnimator } from "./StreamTokenAnimator";
 
 // Custom Letter Scramble Decryption Hook
 function useScrambleText(targetText: string, delay: number = 80, speed: number = 25) {
@@ -641,15 +642,61 @@ export function LandingPage({
 
       {/* ── 7. Changelog Timeline Section ── */}
       <section id="changelog" className="w-full py-16 sm:py-24 relative z-10 border-t border-white/[0.04]">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full space-y-12">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 w-full space-y-10">
           {/* Header */}
-          <div className="space-y-3">
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
-              Changelog
-            </h2>
-            <p className="text-xs sm:text-sm text-zinc-400 font-mono">
-              Continuous improvements, telemetry updates, and platform releases.
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-mono text-[#ccff00] uppercase tracking-wider font-bold">PLATFORM RELEASES</span>
+                <div className="h-px w-12 bg-[#ccff00]/40" />
+              </div>
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
+                Changelog &amp; Updates
+              </h2>
+            </div>
+            <p className="text-xs sm:text-sm text-zinc-400 font-mono max-w-md">
+              Continuous performance improvements, streaming telemetry enhancements, and architectural releases.
             </p>
+          </div>
+
+          {/* Featured Release Showcase: Production-Grade Streaming Support */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-6 sm:p-8 lg:p-10 rounded-3xl bg-[#090a0f] border border-white/[0.08] relative overflow-hidden shadow-2xl">
+            <div className="absolute -right-20 -top-20 w-72 h-72 bg-[#ccff00]/[0.06] rounded-full blur-3xl pointer-events-none" />
+
+            <div className="lg:col-span-6 space-y-4 relative z-10">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ccff00]/10 border border-[#ccff00]/30 text-[#ccff00] text-[11px] font-mono font-bold shadow-[0_0_12px_rgba(204,255,0,0.15)]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#ccff00] animate-ping" />
+                <span>NEW RELEASE · v1.1 STREAM GATEWAY</span>
+              </div>
+
+              <h3 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white tracking-tight leading-tight">
+                Production-Grade SSE Streaming Support
+              </h3>
+
+              <p className="text-xs sm:text-sm text-zinc-400 font-sans leading-relaxed">
+                Deployed zero-buffer Server-Sent Events (<code className="text-[#ccff00] bg-white/5 px-1.5 py-0.5 rounded font-mono text-xs">POST /v1/chat/stream</code>) with structured event frames, real-time citation payload emissions, client disconnect cancellation, and sub-12ms Time to First Token (TTFT).
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono text-zinc-300 pt-1">
+                <span className="px-3 py-1 rounded-xl bg-[#050608] border border-white/10 flex items-center gap-1.5">
+                  <span className="text-[#ccff00]">⚡</span>
+                  <span>&lt;12ms TTFT</span>
+                </span>
+                <span className="px-3 py-1 rounded-xl bg-[#050608] border border-white/10 flex items-center gap-1.5">
+                  <span className="text-[#ccff00]">📡</span>
+                  <span>SSE Structured Frames</span>
+                </span>
+                <span className="px-3 py-1 rounded-xl bg-[#050608] border border-white/10 flex items-center gap-1.5">
+                  <span className="text-[#ccff00]">🛡️</span>
+                  <span>Disconnect Guard</span>
+                </span>
+              </div>
+            </div>
+
+            {/* Right Side: Professional Live Token Streamer Animation */}
+            <div className="lg:col-span-6 w-full relative z-10">
+              <StreamTokenAnimator />
+            </div>
           </div>
 
           {/* Timeline Grid with Horizontal Connecting Line */}
@@ -658,14 +705,33 @@ export function LandingPage({
             <div className="absolute top-[31px] left-0 right-0 h-px bg-white/10 hidden lg:block" />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 relative z-10">
-              {/* Item 1: Active Release */}
+              {/* Item 1: Streaming Gateway */}
               <div className="space-y-4 group cursor-pointer">
                 <div className="flex items-center">
                   <div className="w-2.5 h-2.5 rounded-full bg-[#ccff00] shadow-[0_0_10px_#ccff00] ring-4 ring-[#ccff00]/20 transition-transform duration-300 group-hover:scale-125" />
                 </div>
                 <div className="space-y-2">
+                  <h3 className="text-sm sm:text-base font-bold text-white group-hover:text-[#ccff00] transition-colors duration-200 flex items-center gap-2">
+                    <span>SSE Streaming</span>
+                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#ccff00]/20 text-[#ccff00] font-normal">v1.1</span>
+                  </h3>
+                  <p className="text-xs text-zinc-400 leading-relaxed line-clamp-3">
+                    Production-grade Server-Sent Events with structured event protocol and zero client buffering.
+                  </p>
+                  <div className="text-[10px] font-mono text-zinc-500 uppercase font-semibold tracking-wider pt-1">
+                    AUG 29, 2026
+                  </div>
+                </div>
+              </div>
+
+              {/* Item 2: Publica v1.0 */}
+              <div className="space-y-4 group cursor-pointer">
+                <div className="flex items-center">
+                  <div className="w-2.5 h-2.5 rounded-full bg-zinc-600 ring-4 ring-white/5 transition-all duration-300 group-hover:bg-[#ccff00] group-hover:shadow-[0_0_10px_#ccff00] group-hover:scale-125" />
+                </div>
+                <div className="space-y-2">
                   <h3 className="text-sm sm:text-base font-bold text-white group-hover:text-[#ccff00] transition-colors duration-200">
-                    Publica v1.0
+                    Publica v1.0 GA
                   </h3>
                   <p className="text-xs text-zinc-400 leading-relaxed line-clamp-3">
                     PARS FORTUNA v1.0 Publica is live with multi-tenant partitioning, hybrid vector search, and client portal.
@@ -676,7 +742,7 @@ export function LandingPage({
                 </div>
               </div>
 
-              {/* Item 2 */}
+              {/* Item 3 */}
               <div className="space-y-4 group cursor-pointer">
                 <div className="flex items-center">
                   <div className="w-2.5 h-2.5 rounded-full bg-zinc-600 ring-4 ring-white/5 transition-all duration-300 group-hover:bg-[#ccff00] group-hover:shadow-[0_0_10px_#ccff00] group-hover:scale-125" />
@@ -694,7 +760,7 @@ export function LandingPage({
                 </div>
               </div>
 
-              {/* Item 3 */}
+              {/* Item 4 */}
               <div className="space-y-4 group cursor-pointer">
                 <div className="flex items-center">
                   <div className="w-2.5 h-2.5 rounded-full bg-zinc-600 ring-4 ring-white/5 transition-all duration-300 group-hover:bg-[#ccff00] group-hover:shadow-[0_0_10px_#ccff00] group-hover:scale-125" />
@@ -711,24 +777,6 @@ export function LandingPage({
                   </div>
                 </div>
               </div>
-
-              {/* Item 4 */}
-              <div className="space-y-4 group cursor-pointer">
-                <div className="flex items-center">
-                  <div className="w-2.5 h-2.5 rounded-full bg-zinc-600 ring-4 ring-white/5 transition-all duration-300 group-hover:bg-[#ccff00] group-hover:shadow-[0_0_10px_#ccff00] group-hover:scale-125" />
-                </div>
-                <div className="space-y-2">
-                  <h3 className="text-sm sm:text-base font-bold text-white group-hover:text-[#ccff00] transition-colors duration-200">
-                    Streaming Client SDK
-                  </h3>
-                  <p className="text-xs text-zinc-400 leading-relaxed line-clamp-3">
-                    Low-latency SSE token streaming with real-time citation attribution and direct engineering support hotline.
-                  </p>
-                  <div className="text-[10px] font-mono text-zinc-500 uppercase font-semibold tracking-wider pt-1">
-                    JUL 30, 2026
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -738,7 +786,7 @@ export function LandingPage({
               href="#architecture"
               className="inline-flex items-center gap-2 text-xs font-mono text-zinc-400 hover:text-[#ccff00] transition-colors duration-200 group cursor-pointer"
             >
-              <span>View all updates</span>
+              <span>View all platform release notes</span>
               <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
             </a>
           </div>
