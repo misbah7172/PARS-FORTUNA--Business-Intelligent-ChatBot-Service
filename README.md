@@ -1,6 +1,7 @@
 # PARS FORTUNA
 ### Enterprise Multi-Tenant AI Business Intelligence & Conversational RAG Platform
-**Codename:** `FORTUNA v1.0 PUBLICA`
+**Codename:** `FORTUNA v1.0 PUBLICA`  
+📖 **Architecture Documentation:** [MVP System Architecture Specification](docs/MVP_ARCHITECTURE.md)
 
 ---
 

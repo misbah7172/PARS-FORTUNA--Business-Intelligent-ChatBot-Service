@@ -183,6 +183,85 @@ class OpenAIEmbeddingProvider(EmbeddingProvider):
         return all_embeddings
 
 
+# ── Gemini Embedding (text-embedding-004) ──
+
+
+class GeminiEmbeddingProvider(EmbeddingProvider):
+    """
+    Google Gemini embedding provider.
+    Supports gemini-embedding-001, gemini-embedding-2, and text-embedding-004.
+    768-dimensional embeddings via Google Generative Language REST API.
+    """
+
+    DIMENSIONS = {
+        "gemini-embedding-001": 768,
+        "gemini-embedding-2": 768,
+        "text-embedding-004": 768,
+        "embedding-001": 768,
+    }
+
+    def __init__(
+        self,
+        api_key: str,
+        model: str = "gemini-embedding-001",
+        batch_size: int = 64,
+    ):
+        self._api_key = api_key
+        self._model = model.replace("models/", "")
+        self._batch_size = min(batch_size, 100)  # Google allows up to 100 per batch
+        self._dimension = self.DIMENSIONS.get(self._model, 768)
+
+    @property
+    def model_name(self) -> str:
+        return self._model
+
+    @property
+    def dimension(self) -> int:
+        return self._dimension
+
+    async def embed(self, texts: list[str]) -> list[list[float]]:
+        import httpx
+
+        candidate_models = [self._model]
+        # If model is text-embedding-004, ensure gemini-embedding-001 is a fallback
+        if self._model not in ("gemini-embedding-001", "gemini-embedding-2"):
+            candidate_models.append("gemini-embedding-001")
+
+        for model_candidate in candidate_models:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_candidate}:batchEmbedContents?key={self._api_key}"
+            all_embeddings = []
+            success = True
+
+            for i in range(0, len(texts), self._batch_size):
+                batch = texts[i : i + self._batch_size]
+                requests = [
+                    {
+                        "model": f"models/{model_candidate}",
+                        "content": {"parts": [{"text": t}]},
+                        "outputDimensionality": self._dimension,
+                    }
+                    for t in batch
+                ]
+                async with httpx.AsyncClient(timeout=60) as client:
+                    response = await client.post(url, json={"requests": requests})
+                    if response.status_code == 404 and model_candidate != candidate_models[-1]:
+                        logger.warning(
+                            f"Model {model_candidate} returned 404, falling back to {candidate_models[-1]}"
+                        )
+                        success = False
+                        break
+                    response.raise_for_status()
+                    data = response.json()
+                    for item in data.get("embeddings", []):
+                        all_embeddings.append(item.get("values", []))
+
+            if success:
+                self._model = model_candidate
+                return all_embeddings
+
+        return all_embeddings
+
+
 # ── Stub Embedding (for testing) ──
 
 
@@ -213,38 +292,56 @@ _provider_instance: Optional[EmbeddingProvider] = None
 
 
 def get_embedding_provider(
-    provider: str = "stub",
-    model: str = "BAAI/bge-m3",
+    provider: str = "gemini",
+    model: str = "text-embedding-004",
     api_key: str = "",
     device: Optional[str] = None,
-    dimension: int = 1024,
+    dimension: int = 768,
+    force_new: bool = False,
 ) -> EmbeddingProvider:
     """
     Factory to create or retrieve a cached embedding provider.
 
     Args:
-        provider: 'local', 'openai', or 'stub'
+        provider: 'gemini', 'local', 'openai', or 'stub'
         model: Model identifier
-        api_key: API key (for OpenAI)
+        api_key: API key (for Gemini or OpenAI)
         device: 'cpu', 'cuda', or None (auto-detect)
         dimension: Embedding dimension (for stub)
+        force_new: If True, bypass singleton cache and create a fresh instance
     """
     global _provider_instance
 
-    if _provider_instance is not None:
+    # When a specific API key is requested, always build a fresh provider
+    # so per-chatbot keys are honoured instead of the global singleton.
+    if not force_new and _provider_instance is not None:
         return _provider_instance
 
-    if provider == "local":
-        _provider_instance = LocalEmbeddingProvider(model_id=model, device=device)
+    if provider == "gemini":
+        if not api_key:
+            from app.config import settings
+            api_key = getattr(settings, "google_api_key", "") or ""
+        if not api_key:
+            logger.warning("Google API key not found in env for Gemini embedding, falling back to stub")
+            instance = StubEmbeddingProvider(dimension=dimension)
+        else:
+            instance = GeminiEmbeddingProvider(api_key=api_key, model=model)
     elif provider == "openai":
         if not api_key:
+            from app.config import settings
+            api_key = getattr(settings, "openai_api_key", "") or ""
+        if not api_key:
             raise ValueError("OpenAI API key required for openai embedding provider")
-        _provider_instance = OpenAIEmbeddingProvider(api_key=api_key, model=model)
+        instance = OpenAIEmbeddingProvider(api_key=api_key, model=model)
+    elif provider == "local":
+        instance = LocalEmbeddingProvider(model_id=model, device=device)
     else:
-        _provider_instance = StubEmbeddingProvider(dimension=dimension)
+        instance = StubEmbeddingProvider(dimension=dimension)
         logger.warning("Using stub embedding provider — embeddings will be zero vectors")
 
-    return _provider_instance
+    if not force_new:
+        _provider_instance = instance
+    return instance
 
 
 def reset_provider():

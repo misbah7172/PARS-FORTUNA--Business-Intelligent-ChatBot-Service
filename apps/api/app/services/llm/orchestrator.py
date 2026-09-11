@@ -73,6 +73,33 @@ class ChatOrchestrator:
         self.semantic_cache = semantic_cache
         self.gateway = gateway or llm_gateway
 
+    def _make_embedding_service(self, config: dict) -> EmbeddingService:
+        """Build a fresh per-request EmbeddingService using the chatbot config's API key.
+
+        Priority order for API key:
+          1. config['embedding_api_key']  (set explicitly in Embedding Engine tab)
+          2. config['llm_api_key']        (shared key when provider is the same)
+          3. Fall back to .env / global provider
+        """
+        from app.services.embedding_provider import get_embedding_provider
+        emb_provider_name = config.get("embedding_provider", "stub")
+        emb_model = config.get("embedding_model", "text-embedding-004")
+
+        # Determine API key: prefer explicit embedding key, then shared LLM key
+        emb_api_key = config.get("embedding_api_key", "") or ""
+        if not emb_api_key:
+            emb_api_key = config.get("llm_api_key", "") or ""
+
+        # Only create a fresh provider when we have a per-chatbot key to use
+        has_custom_key = bool(emb_api_key)
+        provider = get_embedding_provider(
+            provider=emb_provider_name,
+            model=emb_model,
+            api_key=emb_api_key,
+            force_new=has_custom_key,  # bypass singleton only when we have a specific key
+        )
+        return EmbeddingService(provider=provider, qdrant=self.embedding.qdrant, cache=self.embedding.cache)
+
     async def generate(
         self,
         db: AsyncSession,
@@ -87,7 +114,7 @@ class ChatOrchestrator:
         start_time = time.time()
 
         # 1. Load conversation and chatbot config
-        conv = await self._load_conversation(db, conversation_id, tenant_id)
+        conv = await self._load_conversation(db, conversation_id, tenant_id, chatbot_id)
         effective_cb_id = chatbot_id or str(conv.chatbot_id)
         config, config_version = await self._load_chatbot_config(db, effective_cb_id)
 
@@ -102,6 +129,7 @@ class ChatOrchestrator:
         kb_ids = config.get("knowledge_base_ids", [])
         exact_cache_enabled = config.get("exact_cache_enabled", True)
         semantic_cache_enabled = config.get("semantic_cache_enabled", True)
+        embedding_svc = self._make_embedding_service(config)
 
         # 2. Check L1 Exact Cache
         if exact_cache_enabled and self.exact_cache:
@@ -155,16 +183,29 @@ class ChatOrchestrator:
             }
 
         # 4. Embed query & check L2 Semantic Cache
-        query_embedding = await self.embedding.embed_query(user_message)
+        query_embedding = await embedding_svc.embed_query(user_message)
+        sem_threshold = float(config.get("semantic_cache_threshold") or 0.85)
         if semantic_cache_enabled and self.semantic_cache:
             cached_sem = await self.semantic_cache.get(
+                query_embedding=query_embedding,
                 tenant_id=str(tenant_id),
                 chatbot_id=str(effective_cb_id),
                 config_version=config_version,
-                query_vector=query_embedding,
+                threshold=sem_threshold,
             )
             if cached_sem:
                 logger.info(f"L2 Semantic Cache HIT for tenant={tenant_id} score={cached_sem.similarity_score:.4f}")
+                # Backfill L1 Exact Cache for future exact matches
+                if exact_cache_enabled and self.exact_cache:
+                    await self.exact_cache.put(
+                        tenant_id=str(tenant_id),
+                        chatbot_id=str(effective_cb_id),
+                        config_version=config_version,
+                        query=user_message,
+                        content=cached_sem.content,
+                        model=cached_sem.model,
+                        citations=cached_sem.citations,
+                    )
                 await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
                 assistant_msg_id = await self._save_message(
                     db, conversation_id, conv.tenant_id, "assistant", cached_sem.content,
@@ -217,6 +258,12 @@ class ChatOrchestrator:
         await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
         
         # 8. Call LLM Gateway
+        # Determine provider — non-router providers bypass the gateway router
+        provider = config.get("provider", "mock")
+        llm_api_key = config.get("llm_api_key", "")
+        # Only override routing for direct providers (not openrouter which uses router normally)
+        provider_override = provider if provider not in ("openrouter", "mock", "") else None
+
         req_id = str(uuid.uuid4())[:8]
         avg_score = sum(c.score for c in context.citations) / len(context.citations) if context and context.citations else 1.0
         llm_req = LLMRequest(
@@ -230,7 +277,10 @@ class ChatOrchestrator:
             stream=False,
             retrieval_confidence=avg_score,
             retrieved_chunks_count=len(context.citations) if context else 0,
-            context_token_count=context.token_count if context else 0,
+            context_token_count=context.total_tokens if context else 0,
+            model_preference=model,
+            provider_override=provider_override,
+            llm_api_key=llm_api_key or None,
         )
         response = await self.gateway.generate(request=llm_req, db=db)
 
@@ -269,11 +319,11 @@ class ChatOrchestrator:
             )
         if semantic_cache_enabled and self.semantic_cache:
             await self.semantic_cache.put(
+                query_embedding=query_embedding,
                 tenant_id=str(tenant_id),
                 chatbot_id=str(effective_cb_id),
                 config_version=config_version,
                 query=user_message,
-                query_vector=query_embedding,
                 content=response.content,
                 model=response.model,
                 citations=citations_list,
@@ -320,10 +370,11 @@ class ChatOrchestrator:
         req_id = request_id or str(uuid.uuid4())[:8]
         start_ts = time.time()
         ttft_ts: Optional[float] = None
+        seq = 0
 
         try:
             # 1. Load conversation and chatbot config
-            conv = await self._load_conversation(db, conversation_id, tenant_id)
+            conv = await self._load_conversation(db, conversation_id, tenant_id, chatbot_id)
             effective_cb_id = chatbot_id or str(conv.chatbot_id)
             config, config_version = await self._load_chatbot_config(db, effective_cb_id)
 
@@ -338,6 +389,7 @@ class ChatOrchestrator:
             kb_ids = config.get("knowledge_base_ids", [])
             exact_cache_enabled = config.get("exact_cache_enabled", True)
             semantic_cache_enabled = config.get("semantic_cache_enabled", True)
+            embedding_svc = self._make_embedding_service(config)
 
             # Emit message_start
             yield {
@@ -374,7 +426,7 @@ class ChatOrchestrator:
                         seq += 1
                         yield {
                             "event": "token",
-                            "data": {"type": "token", "request_id": req_id, "content": delta, "sequence": seq},
+                            "data": {"type": "token", "request_id": req_id, "content": delta, "delta": delta, "sequence": seq},
                         }
                         await asyncio.sleep(0.015)
 
@@ -411,6 +463,7 @@ class ChatOrchestrator:
                             "type": "message_end",
                             "request_id": req_id,
                             "message_id": str(assistant_msg_id),
+                            "messageId": str(assistant_msg_id),
                             "total_tokens": 0,
                             "prompt_tokens": 0,
                             "completion_tokens": 0,
@@ -468,16 +521,29 @@ class ChatOrchestrator:
                 return
 
             # 4. Embed query & check L2 Semantic Cache
-            query_embedding = await self.embedding.embed_query(user_message)
+            query_embedding = await embedding_svc.embed_query(user_message)
+            sem_threshold = float(config.get("semantic_cache_threshold") or 0.85)
             if semantic_cache_enabled and self.semantic_cache:
                 cached_sem = await self.semantic_cache.get(
+                    query_embedding=query_embedding,
                     tenant_id=str(tenant_id),
                     chatbot_id=str(effective_cb_id),
                     config_version=config_version,
-                    query_vector=query_embedding,
+                    threshold=sem_threshold,
                 )
                 if cached_sem:
-                    logger.info(f"Streaming L2 Semantic Cache HIT for tenant={tenant_id}")
+                    logger.info(f"Streaming L2 Semantic Cache HIT for tenant={tenant_id} score={cached_sem.similarity_score:.4f}")
+                    # Backfill L1 Exact Cache for future exact matches
+                    if exact_cache_enabled and self.exact_cache:
+                        await self.exact_cache.put(
+                            tenant_id=str(tenant_id),
+                            chatbot_id=str(effective_cb_id),
+                            config_version=config_version,
+                            query=user_message,
+                            content=cached_sem.content,
+                            model=cached_sem.model,
+                            citations=cached_sem.citations,
+                        )
                     await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
 
                     words = cached_sem.content.split(" ")
@@ -489,7 +555,7 @@ class ChatOrchestrator:
                         seq += 1
                         yield {
                             "event": "token",
-                            "data": {"type": "token", "request_id": req_id, "content": delta, "sequence": seq},
+                            "data": {"type": "token", "request_id": req_id, "content": delta, "delta": delta, "sequence": seq},
                         }
                         await asyncio.sleep(0.015)
 
@@ -524,6 +590,7 @@ class ChatOrchestrator:
                             "type": "message_end",
                             "request_id": req_id,
                             "message_id": str(assistant_msg_id),
+                            "messageId": str(assistant_msg_id),
                             "total_tokens": 0,
                             "prompt_tokens": 0,
                             "completion_tokens": 0,
@@ -601,6 +668,11 @@ class ChatOrchestrator:
             await self._save_message(db, conversation_id, conv.tenant_id, "user", user_message)
 
             # 7. Start LLM Generation via Gateway
+            # Determine provider — non-router providers bypass the gateway router
+            provider = config.get("provider", "mock")
+            llm_api_key = config.get("llm_api_key", "")
+            provider_override = provider if provider not in ("openrouter", "mock", "") else None
+
             avg_score = sum(c.score for c in context.citations) / len(context.citations) if context and context.citations else 1.0
             llm_req = LLMRequest(
                 tenant_id=str(tenant_id),
@@ -613,7 +685,10 @@ class ChatOrchestrator:
                 stream=True,
                 retrieval_confidence=avg_score,
                 retrieved_chunks_count=len(citations_list),
-                context_token_count=context.token_count if context else 0,
+                context_token_count=context.total_tokens if context else 0,
+                model_preference=model,
+                provider_override=provider_override,
+                llm_api_key=llm_api_key or None,
             )
 
             yield {
@@ -644,6 +719,7 @@ class ChatOrchestrator:
                             "type": "token",
                             "request_id": req_id,
                             "content": chunk.delta,
+                            "delta": chunk.delta,
                             "sequence": seq,
                         },
                     }
@@ -689,11 +765,11 @@ class ChatOrchestrator:
                 )
             if semantic_cache_enabled and self.semantic_cache:
                 await self.semantic_cache.put(
+                    query_embedding=query_embedding,
                     tenant_id=str(tenant_id),
                     chatbot_id=str(effective_cb_id),
                     config_version=config_version,
                     query=user_message,
-                    query_vector=query_embedding,
                     content=full_content,
                     model=model,
                     citations=citations_list,
@@ -706,6 +782,7 @@ class ChatOrchestrator:
                     "type": "message_end",
                     "request_id": req_id,
                     "message_id": str(assistant_msg_id),
+                    "messageId": str(assistant_msg_id),
                     "total_tokens": approx_tokens,
                     "prompt_tokens": len(user_message) // 4,
                     "completion_tokens": approx_tokens,
@@ -724,7 +801,7 @@ class ChatOrchestrator:
                     "type": "error",
                     "request_id": req_id,
                     "code": "GENERATION_ERROR" if seq == 0 else "GENERATION_INTERRUPTED",
-                    "message": "An error occurred while generating the streaming response.",
+                    "message": str(e) or "An error occurred while generating the streaming response.",
                 },
             }
 
@@ -756,9 +833,12 @@ class ChatOrchestrator:
         system_text = system_prompt
         if context and context.text:
             system_text += (
-                "\n\n--- Retrieved Context ---\n"
-                "Use the following information to answer the user's question. "
-                "Cite sources using the reference numbers [1], [2], etc.\n\n"
+                "\n\n--- Context Synthesis Guidelines ---\n"
+                "1. Provide a brief, concise, and direct answer focusing ONLY on the relevant information needed for the user's question.\n"
+                "2. Synthesize key points into your own words rather than copying long document text verbatim.\n"
+                "3. Avoid unnecessary fluff or repeating full sections of the document.\n"
+                "4. Cite sources using reference numbers [1], [2], etc., where relevant.\n\n"
+                "--- Retrieved Context ---\n"
                 f"{context.text}\n"
                 "--- End Context ---"
             )
@@ -783,13 +863,56 @@ class ChatOrchestrator:
         )
         return (res.scalar() or 0) > 0
 
-    async def _load_conversation(self, db: AsyncSession, conversation_id: str, tenant_id: Optional[str] = None) -> Conversation:
-        """Load conversation or raise."""
+    async def _load_conversation(
+        self, db: AsyncSession, conversation_id: str, tenant_id: Optional[str] = None, chatbot_id: Optional[str] = None
+    ) -> Conversation:
+        """Load conversation or auto-create if not found."""
         query = select(Conversation).where(Conversation.id == conversation_id)
         result = await db.execute(query)
         conv = result.scalar_one_or_none()
         if not conv:
-            raise ValueError(f"Conversation {conversation_id} not found")
+            from app.domain.models import Chatbot
+            eff_tenant = tenant_id or "default"
+            cb_uuid = None
+            if chatbot_id:
+                try:
+                    cb_uuid = uuid.UUID(str(chatbot_id))
+                except Exception:
+                    cb_uuid = None
+            if not cb_uuid:
+                cb_res = await db.execute(select(Chatbot).where(Chatbot.tenant_id == eff_tenant).limit(1))
+                first_cb = cb_res.scalar_one_or_none()
+                if first_cb:
+                    cb_uuid = first_cb.id
+                else:
+                    default_cb = Chatbot(
+                        id=uuid.uuid4(),
+                        tenant_id=eff_tenant,
+                        name="Fortuna AI Assistant",
+                        description="Default RAG Assistant",
+                        avatar="🤖",
+                        status="active",
+                    )
+                    db.add(default_cb)
+                    await db.flush()
+                    cb_uuid = default_cb.id
+
+            target_conv_id = uuid.uuid4()
+            try:
+                target_conv_id = uuid.UUID(str(conversation_id))
+            except Exception:
+                pass
+
+            conv = Conversation(
+                id=target_conv_id,
+                tenant_id=eff_tenant,
+                chatbot_id=cb_uuid,
+                title="New Chat Session",
+                message_count=0,
+            )
+            db.add(conv)
+            await db.flush()
+            logger.info(f"Auto-created conversation {conv.id} for tenant={eff_tenant} chatbot={cb_uuid}")
         return conv
 
     async def _load_chatbot_config(self, db: AsyncSession, chatbot_id: str) -> tuple[dict, int]:
@@ -805,11 +928,13 @@ class ChatOrchestrator:
             return {
                 "model": config.llm_model,
                 "provider": config.llm_provider,
+                "llm_api_key": config.llm_api_key or "",
                 "temperature": config.temperature,
                 "max_tokens": config.max_tokens,
                 "top_p": config.top_p,
                 "embedding_provider": config.embedding_provider,
                 "embedding_model": config.embedding_model,
+                "embedding_api_key": config.embedding_api_key or "",
                 "retrieval_strategy": config.retrieval_strategy,
                 "top_k": config.top_k,
                 "rrf_weight": config.rrf_weight,

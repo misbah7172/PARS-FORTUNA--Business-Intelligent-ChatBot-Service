@@ -28,6 +28,10 @@ class BuiltContext:
     chunks_used: int
     chunks_dropped: int
 
+    @property
+    def token_count(self) -> int:
+        return self.total_tokens
+
 
 def build_context(
     chunks: list[RetrievedChunk],

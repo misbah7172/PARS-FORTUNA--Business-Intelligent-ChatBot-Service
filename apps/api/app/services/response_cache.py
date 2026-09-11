@@ -136,8 +136,8 @@ class SemanticCache:
     def __init__(
         self,
         qdrant: QdrantClient,
-        dimension: int = 1024,
-        threshold: float = 0.92,
+        dimension: int = 768,
+        threshold: float = 0.85,
         max_entries: int = 10000,
     ):
         self._qdrant = qdrant
@@ -147,15 +147,33 @@ class SemanticCache:
         self.hits = 0
         self.misses = 0
 
-    def ensure_collection(self) -> None:
-        """Create semantic cache collection if it doesn't exist."""
+    def ensure_collection(self, dimension: Optional[int] = None) -> None:
+        """Create semantic cache collection if it doesn't exist or if dimension changed."""
+        dim = dimension or self._dimension
         collections = self._qdrant.get_collections().collections
         existing = [c.name for c in collections]
-        if SEMANTIC_CACHE_COLLECTION not in existing:
+        need_create = False
+        if SEMANTIC_CACHE_COLLECTION in existing:
+            try:
+                info = self._qdrant.get_collection(SEMANTIC_CACHE_COLLECTION)
+                current_size = info.config.params.vectors.size
+                if current_size != dim:
+                    logger.info(
+                        f"Recreating semantic cache collection (dim changed from {current_size} to {dim})"
+                    )
+                    self._qdrant.delete_collection(SEMANTIC_CACHE_COLLECTION)
+                    need_create = True
+            except Exception as e:
+                logger.warning(f"Could not inspect collection {SEMANTIC_CACHE_COLLECTION}: {e}")
+        else:
+            need_create = True
+
+        if need_create:
+            self._dimension = dim
             self._qdrant.create_collection(
                 collection_name=SEMANTIC_CACHE_COLLECTION,
                 vectors_config=VectorParams(
-                    size=self._dimension,
+                    size=dim,
                     distance=Distance.COSINE,
                 ),
             )
@@ -169,27 +187,34 @@ class SemanticCache:
                 field_name="chatbot_id",
                 field_schema="keyword",
             )
-            logger.info(f"Created semantic cache collection (dim={self._dimension})")
+            logger.info(f"Created semantic cache collection (dim={dim})")
 
     async def get(
         self,
-        query_embedding: list[float],
-        tenant_id: str,
-        chatbot_id: str,
-        config_version: int,
+        query_embedding: Optional[list[float]] = None,
+        tenant_id: str = "",
+        chatbot_id: str = "",
+        config_version: int = 1,
+        query_vector: Optional[list[float]] = None,
+        threshold: Optional[float] = None,
+        **kwargs,
     ) -> Optional[CachedResponse]:
+        vector = query_embedding if query_embedding is not None else query_vector
+        if vector is None or not vector or all(v == 0.0 for v in vector):
+            return None
+        effective_threshold = threshold if threshold is not None else self._threshold
         try:
-            self.ensure_collection()
+            self.ensure_collection(dimension=len(vector))
             results = self._qdrant.search(
                 collection_name=SEMANTIC_CACHE_COLLECTION,
-                query_vector=query_embedding,
+                query_vector=vector,
                 query_filter=Filter(must=[
                     FieldCondition(key="tenant_id", match=MatchValue(value=tenant_id)),
                     FieldCondition(key="chatbot_id", match=MatchValue(value=chatbot_id)),
                     FieldCondition(key="config_version", match=MatchValue(value=config_version)),
                 ]),
                 limit=1,
-                score_threshold=self._threshold,
+                score_threshold=effective_threshold,
             )
             if results:
                 self.hits += 1
@@ -213,19 +238,29 @@ class SemanticCache:
 
     async def put(
         self,
-        query_embedding: list[float],
-        tenant_id: str, chatbot_id: str, config_version: int,
-        query: str, content: str, model: str, citations: list[dict],
+        query_embedding: Optional[list[float]] = None,
+        tenant_id: str = "",
+        chatbot_id: str = "",
+        config_version: int = 1,
+        query: str = "",
+        content: str = "",
+        model: str = "",
+        citations: list[dict] = None,
+        query_vector: Optional[list[float]] = None,
+        **kwargs,
     ) -> None:
+        vector = query_embedding if query_embedding is not None else query_vector
+        if vector is None or not vector or all(v == 0.0 for v in vector):
+            return
         try:
-            self.ensure_collection()
+            self.ensure_collection(dimension=len(vector))
             import uuid
             point_id = str(uuid.uuid4())
             self._qdrant.upsert(
                 collection_name=SEMANTIC_CACHE_COLLECTION,
                 points=[PointStruct(
                     id=point_id,
-                    vector=query_embedding,
+                    vector=vector,
                     payload={
                         "tenant_id": tenant_id,
                         "chatbot_id": chatbot_id,
@@ -233,7 +268,7 @@ class SemanticCache:
                         "query": query,
                         "content": content,
                         "model": model,
-                        "citations": json.dumps(citations),
+                        "citations": json.dumps(citations or []),
                         "cached_at": datetime.utcnow().isoformat(),
                     },
                 )],

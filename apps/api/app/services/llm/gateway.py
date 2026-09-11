@@ -98,8 +98,21 @@ class LLMGateway:
                 last_query = m.get("content", "")
                 break
 
-        # 3. Intelligent Model Routing Decision
-        decision: RoutingDecision = self.router.route(request, tenant_policy, last_query)
+        # 3. Routing — if chatbot config specifies a direct provider, bypass router
+        if request.provider_override:
+            from app.services.llm.router import classify_query_complexity
+            complexity = classify_query_complexity(last_query, request)
+            decision = RoutingDecision(
+                selected_model=request.model_preference or "gemini-2.0-flash-exp",
+                selected_provider=request.provider_override,
+                policy=request.routing_policy or RoutingPolicy.BALANCED,
+                complexity=complexity,
+                reason=f"Direct provider override: {request.provider_override}",
+            )
+        else:
+            # Intelligent Model Routing Decision
+            decision: RoutingDecision = self.router.route(request, tenant_policy, last_query)
+
         selected_model = decision.selected_model
         selected_provider = decision.selected_provider
         fallback_used = False
@@ -122,7 +135,7 @@ class LLMGateway:
                 chat_messages.append(ChatMessage(role=m.get("role", "user"), content=m.get("content", "")))
 
             # 4. Execute with Retry
-            provider_instance = self._get_provider(selected_provider)
+            provider_instance = self._get_provider(selected_provider, api_key_override=request.llm_api_key)
             try:
                 gen_response = await self.retries.execute(
                     lambda: provider_instance.generate(
@@ -142,7 +155,7 @@ class LLMGateway:
                     logger.warning(f"Primary model {selected_model} failed ({primary_err}). Invoking fallback {alt_model}...")
                     fallback_used = True
                     selected_model = alt_model
-                    alt_provider = self._get_provider_for_model(alt_model)
+                    alt_provider = self._get_provider_for_model(alt_model, api_key_override=request.llm_api_key)
                     gen_response = await alt_provider.generate(
                         messages=chat_messages,
                         model=alt_model,
@@ -227,8 +240,21 @@ class LLMGateway:
                 last_query = m.get("content", "")
                 break
 
-        # 2. Intelligent Model Routing Decision
-        decision = self.router.route(request, tenant_policy, last_query)
+        # 2. Routing — if chatbot config specifies a direct provider, bypass router
+        if request.provider_override:
+            from app.services.llm.router import classify_query_complexity
+            complexity = classify_query_complexity(last_query, request)
+            decision = RoutingDecision(
+                selected_model=request.model_preference or "gemini-2.0-flash-exp",
+                selected_provider=request.provider_override,
+                policy=request.routing_policy or RoutingPolicy.BALANCED,
+                complexity=complexity,
+                reason=f"Direct provider override: {request.provider_override}",
+            )
+        else:
+            # Intelligent Model Routing Decision
+            decision = self.router.route(request, tenant_policy, last_query)
+
         selected_model = decision.selected_model
         selected_provider = decision.selected_provider
         fallback_used = False
@@ -244,7 +270,7 @@ class LLMGateway:
         for m in request.messages:
             chat_messages.append(ChatMessage(role=m.get("role", "user"), content=m.get("content", "")))
 
-        provider_instance = self._get_provider(selected_provider)
+        provider_instance = self._get_provider(selected_provider, api_key_override=request.llm_api_key)
         accumulated_text = []
         first_token_time = None
 
@@ -307,10 +333,30 @@ class LLMGateway:
         finally:
             await self.quotas.release_concurrency(request.tenant_id)
 
-    def _get_provider(self, provider_name: str):
-        """Instantiate or retrieve provider adapter."""
+    def _get_provider(self, provider_name: str, api_key_override: Optional[str] = None):
+        """Instantiate provider adapter with correct API key resolution.
+        
+        Priority: api_key_override (per-chatbot) > env var (global)
+        """
         from app.config import settings
-        api_key = getattr(settings, "openrouter_api_key", "") or getattr(settings, "openai_api_key", "")
+
+        # Resolve API key: per-chatbot override first, then provider-specific env var
+        def _resolve_key(env_attr: str) -> str:
+            if api_key_override:
+                return api_key_override
+            return getattr(settings, env_attr, "") or ""
+
+        if provider_name == "gemini":
+            api_key = _resolve_key("google_api_key")
+        elif provider_name == "openai":
+            api_key = _resolve_key("openai_api_key")
+        elif provider_name == "anthropic":
+            api_key = _resolve_key("anthropic_api_key")
+        elif provider_name == "openrouter":
+            api_key = _resolve_key("openrouter_api_key")
+        else:
+            api_key = api_key_override or ""
+
         return get_llm_provider(
             provider=provider_name,
             api_key=api_key,
@@ -320,10 +366,10 @@ class LLMGateway:
             app_name=getattr(settings, "openrouter_app_name", "PARS FORTUNA"),
         )
 
-    def _get_provider_for_model(self, model_id: str):
+    def _get_provider_for_model(self, model_id: str, api_key_override: Optional[str] = None):
         spec = self.registry.get(model_id)
         provider = spec.provider if spec else "openrouter"
-        return self._get_provider(provider)
+        return self._get_provider(provider, api_key_override=api_key_override)
 
     async def _persist_log(
         self,

@@ -108,6 +108,7 @@ class ChatbotConfig(Base):
     # LLM
     llm_provider = Column(String(50), default="openai")
     llm_model = Column(String(100), default="gpt-4o-mini")
+    llm_api_key = Column(String(500), nullable=True)  # Per-chatbot provider API key override
     temperature = Column(Float, default=0.7)
     max_tokens = Column(Integer, default=1024)
     top_p = Column(Float, default=1.0)
@@ -115,6 +116,7 @@ class ChatbotConfig(Base):
     # Embedding
     embedding_provider = Column(String(50), default="local")
     embedding_model = Column(String(100), default="bge-m3")
+    embedding_api_key = Column(String(500), nullable=True)  # Per-chatbot embedding provider API key
 
     # Retrieval
     retrieval_strategy = Column(String(20), default="hybrid")  # vector | keyword | hybrid

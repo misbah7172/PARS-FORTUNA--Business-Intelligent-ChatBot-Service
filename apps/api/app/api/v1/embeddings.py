@@ -22,9 +22,9 @@ def _get_embedding_service(use_cache: bool = True) -> EmbeddingService:
     import redis.asyncio as aioredis
 
     provider = get_embedding_provider(
-        provider=getattr(settings, "embedding_provider", "stub"),
-        model=getattr(settings, "embedding_model", "BAAI/bge-m3"),
-        api_key=getattr(settings, "openai_api_key", ""),
+        provider=getattr(settings, "embedding_provider", "gemini"),
+        model=getattr(settings, "embedding_model", "text-embedding-004"),
+        api_key=getattr(settings, "google_api_key", "") or getattr(settings, "openai_api_key", ""),
     )
 
     qdrant = QdrantClient(

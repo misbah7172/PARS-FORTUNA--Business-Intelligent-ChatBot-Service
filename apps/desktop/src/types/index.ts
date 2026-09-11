@@ -17,11 +17,13 @@ export interface ChatbotConfig {
   systemPrompt: string;
   llmProvider: string;
   llmModel: string;
+  llmApiKey?: string;
   temperature: number;
   maxTokens: number;
   topP: number;
   embeddingProvider: string;
   embeddingModel: string;
+  embeddingApiKey?: string;
   retrievalStrategy: "vector" | "keyword" | "hybrid";
   topK: number;
   rrfWeight: number;

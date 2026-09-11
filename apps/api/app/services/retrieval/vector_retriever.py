@@ -73,9 +73,24 @@ class VectorRetriever:
                 )
             )
 
+        if not query_embedding:
+            return []
+
         search_filter = Filter(must=must_conditions)
 
         try:
+            # Verify collection existence and dimension match
+            try:
+                col_info = self.qdrant.get_collection(COLLECTION_NAME)
+                col_size = col_info.config.params.vectors.size
+                if col_size != len(query_embedding):
+                    logger.warning(
+                        f"Qdrant vector dimension mismatch: collection={col_size}, query={len(query_embedding)}. Skipping vector search."
+                    )
+                    return []
+            except Exception:
+                pass
+
             results = self.qdrant.search(
                 collection_name=COLLECTION_NAME,
                 query_vector=query_embedding,

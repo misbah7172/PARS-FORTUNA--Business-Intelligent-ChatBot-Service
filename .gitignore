@@ -33,3 +33,7 @@ docker-compose.override.yml
 
 # ===== Node (desktop app has its own .gitignore) =====
 node_modules/
+
+# ===== Scratch Scripts =====
+scratch/
+

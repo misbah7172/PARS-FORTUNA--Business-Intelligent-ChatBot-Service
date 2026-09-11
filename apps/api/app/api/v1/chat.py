@@ -47,9 +47,9 @@ def _build_orchestrator() -> ChatOrchestrator:
 
     # Embedding service
     emb_provider = get_embedding_provider(
-        provider=getattr(settings, "embedding_provider", "stub"),
-        model=getattr(settings, "embedding_model", "BAAI/bge-m3"),
-        api_key=getattr(settings, "openai_api_key", ""),
+        provider=getattr(settings, "embedding_provider", "gemini"),
+        model=getattr(settings, "embedding_model", "text-embedding-004"),
+        api_key=getattr(settings, "google_api_key", "") or getattr(settings, "openai_api_key", ""),
     )
     qdrant = QdrantClient(host=settings.qdrant_host, port=settings.qdrant_port)
     redis_client = aioredis.from_url(settings.redis_url, decode_responses=True)
@@ -65,7 +65,7 @@ def _build_orchestrator() -> ChatOrchestrator:
     exact_cache = ExactCache(redis_client=redis_client, ttl=getattr(settings, "cache_exact_ttl", 3600))
     semantic_cache = SemanticCache(
         qdrant=qdrant,
-        threshold=getattr(settings, "cache_semantic_threshold", 0.92),
+        threshold=getattr(settings, "cache_semantic_threshold", 0.85),
     )
 
     return ChatOrchestrator(

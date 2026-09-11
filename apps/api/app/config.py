@@ -51,8 +51,8 @@ class Settings(BaseSettings):
     openrouter_app_name: str = "PARS FORTUNA"
 
     # ── Embedding (Phase E) ──
-    embedding_provider: str = "stub"  # 'local', 'openai', or 'stub'
-    embedding_model: str = "BAAI/bge-m3"  # model identifier
+    embedding_provider: str = "gemini"  # 'gemini', 'openai', 'local', or 'stub'
+    embedding_model: str = "text-embedding-004"  # model identifier
     embedding_device: str | None = None  # 'cpu', 'cuda', or None (auto)
 
     # ── LLM (Phase G) ──

@@ -35,15 +35,18 @@ class ChatbotConfigCreate(BaseModel):
     system_prompt: str = "You are a helpful assistant."
     llm_provider: str = "openai"
     llm_model: str = "gpt-4o-mini"
+    llm_api_key: Optional[str] = None
     temperature: float = 0.7
     max_tokens: int = 1024
     embedding_provider: str = "local"
     embedding_model: str = "bge-m3"
+    embedding_api_key: Optional[str] = None
     retrieval_strategy: str = "hybrid"
     top_k: int = 10
     reranking_enabled: bool = False
     exact_cache_enabled: bool = True
     semantic_cache_enabled: bool = True
+    semantic_cache_threshold: float = 0.92
     embedding_cache_enabled: bool = True
     memory_strategy: str = "short-term"
     memory_window_size: int = 10
@@ -90,11 +93,13 @@ async def list_chatbots(tenant_id: Optional[str] = Query(None), db: AsyncSession
                 "systemPrompt": cfg.system_prompt,
                 "llmProvider": cfg.llm_provider,
                 "llmModel": cfg.llm_model,
+                "llmApiKey": cfg.llm_api_key or "",
                 "temperature": cfg.temperature,
                 "maxTokens": cfg.max_tokens,
                 "topP": cfg.top_p,
                 "embeddingProvider": cfg.embedding_provider,
                 "embeddingModel": cfg.embedding_model,
+                "embeddingApiKey": cfg.embedding_api_key or "",
                 "retrievalStrategy": cfg.retrieval_strategy,
                 "topK": cfg.top_k,
                 "rrfWeight": cfg.rrf_weight,
@@ -188,11 +193,13 @@ async def get_chatbot(chatbot_id: UUID, db: AsyncSession = Depends(get_db)):
             "systemPrompt": cfg.system_prompt,
             "llmProvider": cfg.llm_provider,
             "llmModel": cfg.llm_model,
+            "llmApiKey": cfg.llm_api_key or "",
             "temperature": cfg.temperature,
             "maxTokens": cfg.max_tokens,
             "topP": cfg.top_p,
             "embeddingProvider": cfg.embedding_provider,
             "embeddingModel": cfg.embedding_model,
+            "embeddingApiKey": cfg.embedding_api_key or "",
             "retrievalStrategy": cfg.retrieval_strategy,
             "topK": cfg.top_k,
             "rrfWeight": cfg.rrf_weight,
@@ -298,15 +305,18 @@ async def create_chatbot_config_version(
         system_prompt=body.system_prompt,
         llm_provider=body.llm_provider,
         llm_model=body.llm_model,
+        llm_api_key=body.llm_api_key or None,
         temperature=body.temperature,
         max_tokens=body.max_tokens,
         embedding_provider=body.embedding_provider,
         embedding_model=body.embedding_model,
+        embedding_api_key=body.embedding_api_key or None,
         retrieval_strategy=body.retrieval_strategy,
         top_k=body.top_k,
         reranking_enabled=body.reranking_enabled,
         exact_cache_enabled=body.exact_cache_enabled,
         semantic_cache_enabled=body.semantic_cache_enabled,
+        semantic_cache_threshold=body.semantic_cache_threshold,
         embedding_cache_enabled=body.embedding_cache_enabled,
         memory_strategy=body.memory_strategy,
         memory_window_size=body.memory_window_size,

@@ -82,14 +82,16 @@ function mapApiChatbot(api: any): Chatbot {
     configVersion: api.active_config_version || 1,
     knowledgeBaseIds: api.knowledge_base_ids || [],
     config: {
-      systemPrompt: cfg.system_prompt || "",
-      llmProvider: cfg.llm_provider || "mock",
-      llmModel: cfg.llm_model || "gpt-4o-mini",
+      systemPrompt: cfg.systemPrompt || cfg.system_prompt || "",
+      llmProvider: cfg.llmProvider || cfg.llm_provider || "mock",
+      llmModel: cfg.llmModel || cfg.llm_model || "gemini-2.0-flash-exp",
+      llmApiKey: cfg.llmApiKey || cfg.llm_api_key || "",
       temperature: cfg.temperature ?? 0.7,
       maxTokens: cfg.max_tokens ?? 1024,
       topP: cfg.top_p ?? 1.0,
       embeddingProvider: cfg.embedding_provider || "stub",
       embeddingModel: cfg.embedding_model || "BAAI/bge-m3",
+      embeddingApiKey: cfg.embeddingApiKey || cfg.embedding_api_key || "",
       retrievalStrategy: cfg.retrieval_strategy || "hybrid",
       topK: cfg.top_k ?? 5,
       rrfWeight: cfg.rrf_weight ?? 0.5,
@@ -239,15 +241,18 @@ export function useChatbots() {
       system_prompt: config.systemPrompt,
       llm_provider: config.llmProvider,
       llm_model: config.llmModel,
+      llm_api_key: config.llmApiKey || undefined,
       temperature: config.temperature,
       max_tokens: config.maxTokens,
       embedding_provider: config.embeddingProvider,
       embedding_model: config.embeddingModel,
+      embedding_api_key: config.embeddingApiKey || undefined,
       retrieval_strategy: config.retrievalStrategy,
       top_k: config.topK,
       reranking_enabled: config.rerankingEnabled,
       exact_cache_enabled: config.exactCacheEnabled,
       semantic_cache_enabled: config.semanticCacheEnabled,
+      semantic_cache_threshold: config.semanticCacheThreshold ?? 0.92,
       embedding_cache_enabled: config.embeddingCacheEnabled,
       memory_strategy: config.memoryStrategy,
       memory_window_size: config.memoryWindowSize,
@@ -615,7 +620,7 @@ export function useChat(conversationId: string | null) {
 
 // ── Cache Stats Hook ──
 
-export function useCacheStats() {
+export function useCacheStats(timeframe: string = "7d") {
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -623,14 +628,14 @@ export function useCacheStats() {
     setLoading(true);
     try {
       const { getCacheStats } = await import("@/lib/api");
-      const data = await getCacheStats();
+      const data = await getCacheStats(timeframe);
       setStats(data);
     } catch (err) {
       console.error("Failed to load cache stats:", err);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [timeframe]);
 
   useEffect(() => {
     refresh();

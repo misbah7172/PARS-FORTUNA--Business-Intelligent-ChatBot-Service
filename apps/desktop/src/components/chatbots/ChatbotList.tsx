@@ -439,19 +439,22 @@ function ChatbotBuilder({
   const [avatar, setAvatar] = useState(chatbot.avatar);
 
   const [systemPrompt, setSystemPrompt] = useState(chatbot.config.systemPrompt);
-  const [llmProvider, setLlmProvider] = useState(chatbot.config.llmProvider);
-  const [llmModel, setLlmModel] = useState(chatbot.config.llmModel);
+  const [llmProvider, setLlmProvider] = useState(chatbot.config.llmProvider || "gemini");
+  const [llmModel, setLlmModel] = useState(chatbot.config.llmModel || "gemini-2.0-flash-exp");
+  const [llmApiKey, setLlmApiKey] = useState(chatbot.config.llmApiKey || "");
   const [temperature, setTemperature] = useState(chatbot.config.temperature);
   const [maxTokens, setMaxTokens] = useState(chatbot.config.maxTokens);
 
   const [embeddingProvider, setEmbeddingProvider] = useState(chatbot.config.embeddingProvider);
   const [embeddingModel, setEmbeddingModel] = useState(chatbot.config.embeddingModel);
+  const [embeddingApiKey, setEmbeddingApiKey] = useState(chatbot.config.embeddingApiKey || "");
 
   const [retrievalStrategy, setRetrievalStrategy] = useState(chatbot.config.retrievalStrategy);
   const [topK, setTopK] = useState(chatbot.config.topK);
 
   const [exactCacheEnabled, setExactCacheEnabled] = useState(chatbot.config.exactCacheEnabled);
   const [semanticCacheEnabled, setSemanticCacheEnabled] = useState(chatbot.config.semanticCacheEnabled);
+  const [semanticCacheThreshold, setSemanticCacheThreshold] = useState(chatbot.config.semanticCacheThreshold ?? 0.92);
   const [embeddingCacheEnabled, setEmbeddingCacheEnabled] = useState(chatbot.config.embeddingCacheEnabled);
 
   const [memoryStrategy, setMemoryStrategy] = useState(chatbot.config.memoryStrategy);
@@ -473,14 +476,17 @@ function ChatbotBuilder({
         systemPrompt,
         llmProvider,
         llmModel,
+        llmApiKey,
         temperature,
         maxTokens,
         embeddingProvider,
         embeddingModel,
+        embeddingApiKey: embeddingApiKey || undefined,
         retrievalStrategy,
         topK,
         exactCacheEnabled,
         semanticCacheEnabled,
+        semanticCacheThreshold,
         embeddingCacheEnabled,
         memoryStrategy,
         memoryWindowSize,
@@ -508,6 +514,7 @@ function ChatbotBuilder({
     { id: "knowledge", label: `Grounding KBs (${selectedKbIds.length})` },
     { id: "prompt", label: "System Instructions" },
     { id: "llm", label: "LLM & Hyperparameters" },
+    { id: "embedding", label: "Embedding Engine" },
     { id: "retrieval", label: "Retrieval & Reranking" },
     { id: "caching", label: "Multi-Level Caching" },
     { id: "memory", label: "Conversation Memory" },
@@ -716,19 +723,34 @@ function ChatbotBuilder({
             {activeTab === "llm" && (
               <div className="space-y-4 animate-fade-in text-xs">
                 <h3 className="text-sm font-bold text-foreground">LLM Provider & Settings</h3>
+
+                {/* Provider + Model Row */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block font-medium text-foreground mb-1">Provider</label>
                     <select
                       value={llmProvider}
-                      onChange={(e) => setLlmProvider(e.target.value)}
+                      onChange={(e) => {
+                        setLlmProvider(e.target.value);
+                        // Auto-populate a sensible default model when provider changes
+                        const defaults: Record<string, string> = {
+                          gemini: "gemini-3.6-flash",
+                          openai: "gpt-4o-mini",
+                          anthropic: "claude-3-5-sonnet-20241022",
+                          openrouter: "openai/gpt-4o-mini",
+                          ollama: "llama3.2",
+                          mock: "mock/mock-model",
+                        };
+                        if (defaults[e.target.value]) setLlmModel(defaults[e.target.value]);
+                      }}
                       className="w-full px-3 py-2 rounded-lg border border-border bg-card outline-none"
                     >
-                      <option value="mock">Mock Provider (Local Testing)</option>
-                      <option value="openai">OpenAI</option>
-                      <option value="anthropic">Anthropic</option>
-                      <option value="gemini">Google Gemini</option>
-                      <option value="ollama">Local Ollama</option>
+                      <option value="mock">🧪 Mock Provider (Local Testing)</option>
+                      <option value="gemini">🌟 Google Gemini (Direct API)</option>
+                      <option value="openai">🤖 OpenAI</option>
+                      <option value="anthropic">🧠 Anthropic Claude</option>
+                      <option value="openrouter">🔀 OpenRouter (Multi-Model)</option>
+                      <option value="ollama">🏠 Local Ollama</option>
                     </select>
                   </div>
                   <div>
@@ -738,9 +760,110 @@ function ChatbotBuilder({
                       value={llmModel}
                       onChange={(e) => setLlmModel(e.target.value)}
                       className="w-full px-3 py-2 rounded-lg border border-border bg-card outline-none font-mono"
+                      placeholder="e.g. gemini-3.6-flash"
                     />
                   </div>
                 </div>
+
+                {/* Model Quick-select presets */}
+                {llmProvider === "gemini" && (
+                  <div>
+                    <label className="block font-medium text-foreground mb-1.5">Quick Model Presets</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { id: "gemini-3.6-flash", label: "3.6 Flash (Fastest)" },
+                        { id: "gemini-2.5-flash", label: "2.5 Flash" },
+                        { id: "gemini-2.0-flash", label: "2.0 Flash" },
+                        { id: "gemini-1.5-flash", label: "1.5 Flash" },
+                        { id: "gemini-1.5-pro", label: "1.5 Pro" },
+                      ].map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setLlmModel(m.id)}
+                          className={cn(
+                            "px-2.5 py-1 rounded-lg border text-[11px] font-mono transition-all cursor-pointer",
+                            llmModel === m.id
+                              ? "border-primary bg-primary/10 text-primary font-semibold"
+                              : "border-border bg-muted/40 hover:bg-muted text-muted-foreground"
+                          )}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {llmProvider === "openrouter" && (
+                  <div>
+                    <label className="block font-medium text-foreground mb-1.5">Quick Model Presets</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { id: "openai/gpt-4o-mini", label: "GPT-4o Mini" },
+                        { id: "openai/gpt-4o", label: "GPT-4o" },
+                        { id: "anthropic/claude-3.5-sonnet", label: "Claude 3.5 Sonnet" },
+                        { id: "google/gemini-2.0-flash", label: "Gemini 2.0 Flash" },
+                        { id: "deepseek/deepseek-r1", label: "DeepSeek R1" },
+                      ].map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setLlmModel(m.id)}
+                          className={cn(
+                            "px-2.5 py-1 rounded-lg border text-[11px] font-mono transition-all cursor-pointer",
+                            llmModel === m.id
+                              ? "border-primary bg-primary/10 text-primary font-semibold"
+                              : "border-border bg-muted/40 hover:bg-muted text-muted-foreground"
+                          )}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* API Key — shown for all direct providers except mock/openrouter */}
+                {llmProvider !== "mock" && llmProvider !== "ollama" && (
+                  <div>
+                    <label className="block font-medium text-foreground mb-1">
+                      {llmProvider === "gemini" ? "Google API Key" :
+                       llmProvider === "openai" ? "OpenAI API Key" :
+                       llmProvider === "anthropic" ? "Anthropic API Key" :
+                       "Provider API Key"}
+                      <span className="ml-2 text-[10px] text-muted-foreground font-normal">
+                        (stored encrypted in DB · overrides global .env key)
+                      </span>
+                    </label>
+                    <input
+                      type="password"
+                      value={llmApiKey}
+                      onChange={(e) => setLlmApiKey(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-border bg-card outline-none font-mono text-[11px] focus:border-primary"
+                      placeholder={
+                        llmProvider === "gemini" ? "AIza..." :
+                        llmProvider === "openai" ? "sk-proj-..." :
+                        llmProvider === "anthropic" ? "sk-ant-..." :
+                        "sk-or-v1-..."
+                      }
+                    />
+                    {llmProvider === "gemini" && (
+                      <p className="text-[10px] text-muted-foreground mt-1">
+                        Get your free API key at{" "}
+                        <a
+                          href="https://aistudio.google.com/apikey"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-primary underline"
+                        >
+                          aistudio.google.com/apikey
+                        </a>
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Temperature + Max Tokens */}
                 <div>
                   <div className="flex justify-between font-medium mb-1">
                     <span>Temperature</span>
@@ -769,33 +892,153 @@ function ChatbotBuilder({
             )}
 
             {activeTab === "embedding" && (
-              <div className="space-y-4 animate-fade-in text-xs">
-                <h3 className="text-sm font-bold text-foreground">Embedding Provider</h3>
+              <div className="space-y-5 animate-fade-in text-xs">
+                <div>
+                  <h3 className="text-sm font-bold text-foreground">Embedding Engine</h3>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    Controls how text is vectorised for semantic search and the L2/L3 cache layers.
+                  </p>
+                </div>
+
+                {/* Provider + Model Row */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block font-medium text-foreground mb-1">Provider</label>
                     <select
                       value={embeddingProvider}
-                      onChange={(e) => setEmbeddingProvider(e.target.value)}
+                      onChange={(e) => {
+                        setEmbeddingProvider(e.target.value);
+                        const defaults: Record<string, string> = {
+                          gemini: "gemini-embedding-001",
+                          openai: "text-embedding-3-small",
+                          bgem3: "BAAI/bge-m3",
+                          stub: "stub",
+                        };
+                        if (defaults[e.target.value]) setEmbeddingModel(defaults[e.target.value]);
+                      }}
                       className="w-full px-3 py-2 rounded-lg border border-border bg-card outline-none"
                     >
-                      <option value="stub">Stub / Local (BAAI/bge-m3)</option>
-                      <option value="bgem3">BGE-M3 (FastEmbed 1024d)</option>
-                      <option value="openai">OpenAI (text-embedding-3-small)</option>
+                      <option value="gemini">🌟 Google Gemini (gemini-embedding-001, 768d)</option>
+                      <option value="openai">🤖 OpenAI (text-embedding-3-small, 1536d)</option>
+                      <option value="bgem3">📦 BGE-M3 (FastEmbed local, 1024d)</option>
+                      <option value="stub">🧪 Stub / Zero-vector (Testing only)</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block font-medium text-foreground mb-1">Embedding Model</label>
+                    <label className="block font-medium text-foreground mb-1">Model ID</label>
                     <input
                       type="text"
                       value={embeddingModel}
                       onChange={(e) => setEmbeddingModel(e.target.value)}
                       className="w-full px-3 py-2 rounded-lg border border-border bg-card outline-none font-mono"
+                      placeholder="e.g. gemini-embedding-001"
                     />
                   </div>
                 </div>
+
+                {/* Gemini model presets */}
+                {embeddingProvider === "gemini" && (
+                  <div>
+                    <label className="block font-medium text-foreground mb-1.5">Gemini Embedding Presets</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { id: "gemini-embedding-001", label: "gemini-embedding-001 (768d · recommended)" },
+                        { id: "gemini-embedding-2", label: "gemini-embedding-2 (768d · new)" },
+                        { id: "text-embedding-004", label: "text-embedding-004 (768d · legacy)" },
+                      ].map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setEmbeddingModel(m.id)}
+                          className={cn(
+                            "px-2.5 py-1 rounded-lg border text-[11px] font-mono transition-all cursor-pointer",
+                            embeddingModel === m.id
+                              ? "border-primary bg-primary/10 text-primary font-semibold"
+                              : "border-border bg-muted/40 hover:bg-muted text-muted-foreground"
+                          )}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-[10px] text-muted-foreground mt-1.5">
+                      Uses the same Google API Key configured in the LLM tab — no extra credential needed.
+                    </p>
+                  </div>
+                )}
+
+                {/* OpenAI model presets */}
+                {embeddingProvider === "openai" && (
+                  <div>
+                    <label className="block font-medium text-foreground mb-1.5">OpenAI Embedding Presets</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { id: "text-embedding-3-small", label: "3-small (1536d)" },
+                        { id: "text-embedding-3-large", label: "3-large (3072d)" },
+                        { id: "text-embedding-ada-002", label: "ada-002 (1536d · legacy)" },
+                      ].map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setEmbeddingModel(m.id)}
+                          className={cn(
+                            "px-2.5 py-1 rounded-lg border text-[11px] font-mono transition-all cursor-pointer",
+                            embeddingModel === m.id
+                              ? "border-primary bg-primary/10 text-primary font-semibold"
+                              : "border-border bg-muted/40 hover:bg-muted text-muted-foreground"
+                          )}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Dimension info card */}
+                <div className="p-3.5 rounded-xl border border-border bg-muted/30">
+                  <div className="font-semibold text-foreground mb-1">Vector Dimension</div>
+                  <div className="font-mono text-primary text-sm">
+                    {embeddingProvider === "gemini" ? "768" :
+                     embeddingProvider === "openai" && embeddingModel === "text-embedding-3-large" ? "3072" :
+                     embeddingProvider === "openai" ? "1536" :
+                     embeddingProvider === "bgem3" ? "1024" : "0 (stub)"}
+                    <span className="text-muted-foreground text-[11px] font-normal ml-2">
+                      dimensions — changing this will auto-recreate the Qdrant collection
+                    </span>
+                  </div>
+                </div>
+
+                {/* Embedding API Key */}
+                {embeddingProvider !== "stub" && embeddingProvider !== "bgem3" && (
+                  <div>
+                    <label className="block font-medium text-foreground mb-1">
+                      {embeddingProvider === "gemini" ? "Google API Key" : "OpenAI API Key"}
+                      <span className="ml-2 text-[10px] text-muted-foreground font-normal">
+                        (stored encrypted in DB)
+                      </span>
+                    </label>
+                    <input
+                      type="password"
+                      value={embeddingApiKey}
+                      onChange={(e) => setEmbeddingApiKey(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-border bg-card outline-none font-mono text-[11px] focus:border-primary"
+                      placeholder={
+                        embeddingProvider === "gemini"
+                          ? "Leave empty to reuse the LLM tab key (AIza...)"
+                          : "sk-proj-..."
+                      }
+                    />
+                    {embeddingProvider === "gemini" && (
+                      <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1">
+                        💡 If left empty, the Google API Key from the <strong>LLM tab</strong> is automatically used — no need to enter it twice.
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             )}
+
 
             {activeTab === "retrieval" && (
               <div className="space-y-4 animate-fade-in text-xs">
@@ -831,10 +1074,11 @@ function ChatbotBuilder({
               </div>
             )}
 
-            {activeTab === "cache" && (
+            {activeTab === "caching" && (
               <div className="space-y-4 animate-fade-in text-xs">
                 <h3 className="text-sm font-bold text-foreground">Multi-Level Cache Policies</h3>
                 <div className="space-y-3">
+                  {/* L1 */}
                   <label className="flex items-center justify-between p-4 rounded-xl border border-border bg-card cursor-pointer">
                     <div>
                       <div className="font-semibold">Level 1: Exact Response Cache (Redis)</div>
@@ -847,22 +1091,51 @@ function ChatbotBuilder({
                       className="accent-primary w-4 h-4"
                     />
                   </label>
-                  <label className="flex items-center justify-between p-4 rounded-xl border border-border bg-card cursor-pointer">
-                    <div>
-                      <div className="font-semibold">Level 2: Semantic Cache (Qdrant)</div>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Returns cached responses for semantically equivalent queries (Cosine &gt;= 0.92)</p>
+
+                  {/* L2 */}
+                  <div className="p-4 rounded-xl border border-border bg-card space-y-3">
+                    <label className="flex items-center justify-between cursor-pointer">
+                      <div>
+                        <div className="font-semibold">Level 2: Semantic Cache (Qdrant)</div>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">Returns cached responses for semantically equivalent queries based on cosine similarity</p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={semanticCacheEnabled}
+                        onChange={(e) => setSemanticCacheEnabled(e.target.checked)}
+                        className="accent-primary w-4 h-4"
+                      />
+                    </label>
+                    {/* Threshold slider — always visible so user can tune before enabling */}
+                    <div className={semanticCacheEnabled ? "" : "opacity-50 pointer-events-none"}>
+                      <div className="flex justify-between font-medium mb-1.5">
+                        <span className="text-muted-foreground">Cosine Similarity Threshold</span>
+                        <span className="font-mono text-primary">{semanticCacheThreshold.toFixed(2)}</span>
+                      </div>
+                      <input
+                        type="range"
+                        value={semanticCacheThreshold}
+                        onChange={(e) => setSemanticCacheThreshold(parseFloat(e.target.value))}
+                        min={0.70}
+                        max={0.99}
+                        step={0.01}
+                        className="w-full accent-primary"
+                      />
+                      <div className="flex justify-between text-[10px] text-muted-foreground mt-1">
+                        <span>0.70 — More hits (looser match)</span>
+                        <span>0.99 — Fewer hits (strict match)</span>
+                      </div>
+                      <p className="text-[10px] text-muted-foreground mt-1.5">
+                        Lower = more cache hits but risks returning slightly different answers. 0.85–0.92 is a good balance for production.
+                      </p>
                     </div>
-                    <input
-                      type="checkbox"
-                      checked={semanticCacheEnabled}
-                      onChange={(e) => setSemanticCacheEnabled(e.target.checked)}
-                      className="accent-primary w-4 h-4"
-                    />
-                  </label>
+                  </div>
+
+                  {/* L3 */}
                   <label className="flex items-center justify-between p-4 rounded-xl border border-border bg-card cursor-pointer">
                     <div>
                       <div className="font-semibold">Level 3: Embedding Cache (Redis)</div>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Caches computed query embeddings in Redis to avoid re-embedding</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">Caches computed query embeddings in Redis to avoid re-embedding identical text</p>
                     </div>
                     <input
                       type="checkbox"

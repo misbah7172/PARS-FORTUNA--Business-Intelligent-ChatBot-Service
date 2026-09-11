@@ -49,11 +49,27 @@ class EmbeddingService:
         self.cache = cache
 
     async def ensure_collection(self) -> None:
-        """Create Qdrant collection if it doesn't exist."""
+        """Create Qdrant collection if it doesn't exist or if vector dimension changed."""
         collections = self.qdrant.get_collections().collections
         existing = [c.name for c in collections]
 
-        if COLLECTION_NAME not in existing:
+        need_create = False
+        if COLLECTION_NAME in existing:
+            try:
+                info = self.qdrant.get_collection(COLLECTION_NAME)
+                current_size = info.config.params.vectors.size
+                if current_size != self.provider.dimension:
+                    logger.info(
+                        f"Recreating Qdrant collection '{COLLECTION_NAME}' (dimension changed from {current_size} to {self.provider.dimension})"
+                    )
+                    self.qdrant.delete_collection(COLLECTION_NAME)
+                    need_create = True
+            except Exception as e:
+                logger.warning(f"Could not check collection {COLLECTION_NAME} dimension: {e}")
+        else:
+            need_create = True
+
+        if need_create:
             self.qdrant.create_collection(
                 collection_name=COLLECTION_NAME,
                 vectors_config=VectorParams(

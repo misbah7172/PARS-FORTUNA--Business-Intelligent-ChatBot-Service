@@ -106,6 +106,10 @@ class LLMRequest(BaseModel):
     cache_type: Optional[str] = None
     metadata: Dict[str, Any] = Field(default_factory=dict)
 
+    # Direct provider override (skips router when set)
+    provider_override: Optional[str] = None  # e.g. "gemini", "openai", "anthropic"
+    llm_api_key: Optional[str] = None          # Per-chatbot API key override
+
 
 class LLMResponse(BaseModel):
     """Normalized completion response produced by LLMGateway."""

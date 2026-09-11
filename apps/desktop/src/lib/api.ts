@@ -408,15 +408,18 @@ export interface SaveChatbotConfigPayload {
   system_prompt: string;
   llm_provider: string;
   llm_model: string;
+  llm_api_key?: string;
   temperature: number;
   max_tokens: number;
   embedding_provider: string;
   embedding_model: string;
+  embedding_api_key?: string;
   retrieval_strategy: string;
   top_k: number;
   reranking_enabled: boolean;
   exact_cache_enabled: boolean;
   semantic_cache_enabled: boolean;
+  semantic_cache_threshold: number;
   embedding_cache_enabled: boolean;
   memory_strategy: string;
   memory_window_size: number;
@@ -554,18 +557,44 @@ export async function streamChatMessage(
       const lines = buffer.split("\n");
       buffer = lines.pop() || "";
 
+      let collectedCitations: any[] = [];
       for (const line of lines) {
         if (line.startsWith("event: ")) {
-          const eventType = line.slice(7).trim();
           continue;
         }
         if (line.startsWith("data: ")) {
-          const data = JSON.parse(line.slice(6));
-          if (data.delta !== undefined) {
-            onToken(data.delta);
-          }
-          if (data.messageId !== undefined) {
-            onDone(data as ChatResponse);
+          try {
+            const data = JSON.parse(line.slice(6));
+            const token = data.content !== undefined ? data.content : data.delta;
+            if (token !== undefined && token !== "") {
+              onToken(token);
+            }
+            if (data.type === "source") {
+              collectedCitations.push({
+                id: data.document_id || data.id || "",
+                documentName: data.title || data.documentName || "Document",
+                chunkIndex: Number(data.chunk_id || data.chunkIndex || 0),
+                score: Number(data.score || 1.0),
+              });
+            }
+            const msgId = data.messageId || data.message_id;
+            if (msgId !== undefined || data.type === "message_end") {
+              onDone({
+                messageId: msgId || "",
+                content: "",
+                model: data.model || "",
+                provider: data.provider || "",
+                promptTokens: data.prompt_tokens || data.promptTokens || 0,
+                completionTokens: data.completion_tokens || data.completionTokens || 0,
+                totalTokens: data.total_tokens || data.totalTokens || 0,
+                citations: data.citations || collectedCitations,
+                chunksUsed: (data.citations || collectedCitations).length,
+                cacheHit: data.cache_hit ?? data.cacheHit ?? false,
+                cacheLevel: data.cache_level || data.cacheLevel || null,
+              } as ChatResponse);
+            }
+          } catch (e) {
+            // Ignore non-JSON lines
           }
         }
       }
@@ -637,12 +666,21 @@ export async function embedDocument(documentId: string): Promise<any> {
 // ── Cache (Phase H) ──
 
 export interface CacheStats {
-  exact: { level: string; hits: number; misses: number; hitRate: number };
-  semantic: { level: string; hits: number; misses: number; hitRate: number; threshold: number };
+  exact: { level?: string; hits: number; misses: number; hitRate: number };
+  semantic: { level?: string; hits: number; misses: number; hitRate: number; threshold: number };
+  totalRequests?: number;
+  totalHits?: number;
+  cacheHitRate?: number;
+  cacheMisses?: number;
+  totalTokens?: number;
+  inputTokens?: number;
+  outputTokens?: number;
+  estimatedCost?: number;
+  avgLatencyMs?: number;
 }
 
-export async function getCacheStats(): Promise<CacheStats> {
-  return apiFetch<CacheStats>("/cache/stats");
+export async function getCacheStats(timeframe: string = "7d"): Promise<CacheStats> {
+  return apiFetch<CacheStats>(`/cache/stats?timeframe=${timeframe}`);
 }
 
 export async function invalidateCache(

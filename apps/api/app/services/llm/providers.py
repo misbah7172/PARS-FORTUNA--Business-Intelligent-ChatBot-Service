@@ -123,7 +123,8 @@ class GeminiProvider(BaseLLMProvider):
         if system_instruction:
             payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
 
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={self._api_key}"
+        clean_model = model.replace("models/", "")
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{clean_model}:generateContent?key={self._api_key}"
         async with httpx.AsyncClient(timeout=120) as client:
             r = await client.post(url, json=payload)
             r.raise_for_status()
@@ -132,7 +133,7 @@ class GeminiProvider(BaseLLMProvider):
         text = data["candidates"][0]["content"]["parts"][0]["text"]
         usage = data.get("usageMetadata", {})
         return LLMGenerationResponse(
-            content=text, model=model,
+            content=text, model=clean_model,
             prompt_tokens=usage.get("promptTokenCount", 0),
             completion_tokens=usage.get("candidatesTokenCount", 0),
             total_tokens=usage.get("totalTokenCount", 0),
@@ -159,7 +160,8 @@ class GeminiProvider(BaseLLMProvider):
         if system_instruction:
             payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
 
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:streamGenerateContent?alt=sse&key={self._api_key}"
+        clean_model = model.replace("models/", "")
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{clean_model}:streamGenerateContent?alt=sse&key={self._api_key}"
         async with httpx.AsyncClient(timeout=120) as client:
             async with client.stream("POST", url, json=payload) as response:
                 async for line in response.aiter_lines():
