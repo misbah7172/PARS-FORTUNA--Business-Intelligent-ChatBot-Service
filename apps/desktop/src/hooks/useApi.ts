@@ -26,6 +26,11 @@ import {
   deleteDocument,
   uploadAndProcessDocument,
   checkHealth,
+  sendChatMessage,
+  streamChatMessage,
+  getCacheStats,
+  listEvalDatasets,
+  listEvalRuns,
   listSupportThreads,
   createSupportThread,
   getSupportMessages,
@@ -564,7 +569,6 @@ export function useChat(conversationId: string | null) {
       setMessages(prev => [...prev, assistantMsg]);
       setStreaming(true);
 
-      const { streamChatMessage } = await import("@/lib/api");
       await streamChatMessage(
         cid,
         text,
@@ -598,7 +602,6 @@ export function useChat(conversationId: string | null) {
     } else {
       // Non-streaming mode
       try {
-        const { sendChatMessage } = await import("@/lib/api");
         const response = await sendChatMessage(cid, text);
         const assistantMsg: Message = {
           id: response.messageId,
@@ -627,7 +630,6 @@ export function useCacheStats(timeframe: string = "7d") {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const { getCacheStats } = await import("@/lib/api");
       const data = await getCacheStats(timeframe);
       setStats(data);
     } catch (err) {
@@ -654,7 +656,6 @@ export function useEvaluations() {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const { listEvalDatasets, listEvalRuns } = await import("@/lib/api");
       const [ds, rs] = await Promise.all([listEvalDatasets(), listEvalRuns()]);
       setDatasets(ds);
       setRuns(rs);
