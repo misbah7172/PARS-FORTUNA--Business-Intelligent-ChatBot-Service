@@ -126,3 +126,40 @@ async def test_ensure_bucket_exists_handles_s3_error():
         # Should not raise an exception
         await minio_mod.ensure_bucket_exists()
         mock_client.bucket_exists.assert_called_once_with(settings.minio_bucket)
+
+
+@pytest.mark.asyncio
+async def test_root_health_liveness_probe():
+    """Verify that the root /health liveness probe returns status ok for orchestrators."""
+    from httpx import ASGITransport, AsyncClient
+    from app.main import app
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get("/health")
+        assert response.status_code == 200
+        assert response.json() == {"status": "ok"}
+
+
+@pytest.mark.asyncio
+async def test_deep_health_check_endpoint():
+    """Verify that /api/v1/health runs deep connectivity checks across infrastructure."""
+    from httpx import ASGITransport, AsyncClient
+    from app.main import app
+
+    with patch("app.api.v1.health.check_database_connection", return_value=True), \
+         patch("app.api.v1.health.check_qdrant_connection", return_value=True), \
+         patch("app.api.v1.health.check_redis_connection", return_value=True), \
+         patch("app.api.v1.health.check_minio_connection", return_value=True):
+
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.get("/api/v1/health")
+            assert response.status_code == 200
+            data = response.json()
+            assert data["status"] == "ok"
+            assert data["services"]["database"] == "connected"
+            assert data["services"]["qdrant"] == "connected"
+            assert data["services"]["redis"] == "connected"
+            assert data["services"]["minio"] == "connected"
+

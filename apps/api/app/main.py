@@ -88,12 +88,14 @@ app.add_middleware(RequestLoggingMiddleware)
 # Rate limiting (100 requests per minute per IP)
 app.add_middleware(RateLimitMiddleware, max_requests=100, window_seconds=60)
 
-# CORS (allow desktop client, client portal, Render cloud origins, and WebSockets)
+# CORS (allow desktop client, client portal, chat widget, Render cloud origins, and WebSockets)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        "http://localhost:5175",
+        "http://127.0.0.1:5175",
         "http://localhost:1420",
         "http://127.0.0.1:1420",
         "http://localhost:8000",
@@ -112,6 +114,12 @@ app.include_router(v1_router)
 app.include_router(v1_direct_router)
 
 
+@app.get("/health")
+async def root_health():
+    """Liveness probe for Docker container healthchecks and cloud orchestrators."""
+    return {"status": "ok"}
+
+
 @app.get("/")
 async def root():
     """Root endpoint — basic API info."""
@@ -121,5 +129,6 @@ async def root():
         "codename": "FORTUNA v1.0 PUBLICA",
         "description": "AI Business Intelligence Chatbot Service",
         "docs": "/docs",
+        "health": "/health",
     }
 
