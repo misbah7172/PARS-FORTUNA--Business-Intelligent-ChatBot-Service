@@ -1,6 +1,7 @@
 // ===== Chatbot Types =====
 export interface Chatbot {
   id: string;
+  tenantId?: string;
   name: string;
   description: string;
   avatar: string;
@@ -16,11 +17,13 @@ export interface ChatbotConfig {
   systemPrompt: string;
   llmProvider: string;
   llmModel: string;
+  llmApiKey?: string;
   temperature: number;
   maxTokens: number;
   topP: number;
   embeddingProvider: string;
   embeddingModel: string;
+  embeddingApiKey?: string;
   retrievalStrategy: "vector" | "keyword" | "hybrid";
   topK: number;
   rrfWeight: number;
@@ -62,10 +65,12 @@ export interface Message {
 export interface Citation {
   id: string;
   documentName: string;
-  chunkText: string;
+  chunkIndex?: number;
+  score?: number;
+  chunkText?: string;
   page?: number;
-  relevanceScore: number;
-  source: string;
+  relevanceScore?: number;
+  source?: string;
 }
 
 export interface MessageMetadata {
@@ -80,6 +85,7 @@ export interface MessageMetadata {
 // ===== Knowledge Base Types =====
 export interface KnowledgeBase {
   id: string;
+  tenantId?: string;
   name: string;
   description: string;
   documentCount: number;
@@ -189,6 +195,105 @@ export interface ErrorDistribution {
   percentage: number;
 }
 
+// ===== Business Client / Tenant Types =====
+export interface BusinessClient {
+  id: string;
+  name: string;
+  slug: string;
+  apiKey: string;
+  isActive: boolean;
+  industry: string;
+  contactEmail: string;
+  subscriptionTier?: string;
+  subscriptionStatus?: string;
+  monthlySpend?: number;
+  chatbotCount: number;
+  knowledgeBaseCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ===== Support & Client Communications =====
+export interface SupportThread {
+  id: string;
+  tenantId: string;
+  tenantName?: string;
+  subject: string;
+  category: "technical" | "billing" | "integration" | "general";
+  status: "open" | "in_progress" | "resolved";
+  priority: "low" | "medium" | "high" | "urgent";
+  createdAt: string;
+  updatedAt: string;
+  messageCount: number;
+  lastMessage?: string;
+}
+
+export interface SupportMessage {
+  id: string;
+  threadId: string;
+  senderType: "client" | "admin";
+  senderName: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface ClientUsage {
+  tenant_id: string;
+  tenant_name: string;
+  subscription_tier: string;
+  subscription_status: string;
+  queries_this_month: number;
+  tokens_used: number;
+  input_tokens?: number;
+  output_tokens?: number;
+  llm_cost?: number;
+  cost_saved?: number;
+  cache_hit_rate?: number;
+  avg_latency_ms?: number;
+  vector_storage_mb: number;
+  query_limit: number;
+  token_limit: number;
+  base_cost: number;
+  estimated_total_bill: number;
+  billing_cycle_ends: string;
+  models_used?: Array<{
+    model: string;
+    requests: number;
+    tokens: number;
+    cost: number;
+  }>;
+  daily_metrics?: Array<{
+    date: string;
+    queries: number;
+    tokens: number;
+    cost: number;
+  }>;
+}
+
+export interface TenantBillingSummaryItem {
+  tenant_id: string;
+  tenant_name: string;
+  slug: string;
+  subscription_tier: string;
+  subscription_status: string;
+  base_cost: number;
+  queries: number;
+  tokens: number;
+  llm_cost: number;
+  estimated_total_bill: number;
+  query_limit: number;
+  token_limit: number;
+  quota_used_pct: number;
+}
+
+export interface PlatformBillingSummary {
+  tenants: TenantBillingSummaryItem[];
+  platform_total_revenue: number;
+  platform_total_llm_cost: number;
+  platform_gross_margin: number;
+  platform_total_tokens: number;
+}
+
 // ===== Settings Types =====
 export interface AppSettings {
   theme: "light" | "dark" | "system";
@@ -211,6 +316,7 @@ export interface ProviderConfig {
 export type NavSection =
   | "chat"
   | "chatbots"
+  | "clients"
   | "knowledge"
   | "evaluation"
   | "analytics"

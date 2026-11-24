@@ -18,6 +18,7 @@ import {
   MoreVertical,
   Layers,
   Sparkles,
+  Building2,
 } from "lucide-react";
 
 interface NavItem {
@@ -28,6 +29,7 @@ interface NavItem {
 
 const platformNavItems: NavItem[] = [
   { id: "chat", label: "Dashboard / Chat", icon: <MessageSquare size={17} /> },
+  { id: "clients", label: "Business Clients", icon: <Building2 size={17} /> },
   { id: "chatbots", label: "Chatbot Builder", icon: <Bot size={17} /> },
   { id: "analytics", label: "Analytics & Stats", icon: <BarChart3 size={17} /> },
 ];
@@ -60,7 +62,7 @@ export function Sidebar() {
           {!sidebarCollapsed && (
             <div className="flex items-center gap-1.5 min-w-0 animate-fade-in">
               <span className="text-sm font-semibold text-foreground truncate tracking-tight">
-                RAG Studio
+                FORTUNA Studio
               </span>
               <ChevronDown size={13} className="text-muted-foreground shrink-0" />
             </div>

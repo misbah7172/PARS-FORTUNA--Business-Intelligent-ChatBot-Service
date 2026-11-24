@@ -10,15 +10,23 @@ _client: QdrantClient | None = None
 
 
 def get_qdrant_client() -> QdrantClient:
-    """Return the Qdrant client singleton."""
+    """Return the Qdrant client singleton (supports both local Docker and Qdrant Cloud)."""
     global _client
     if _client is None:
-        _client = QdrantClient(
-            host=settings.qdrant_host,
-            port=settings.qdrant_port,
-            grpc_port=settings.qdrant_grpc_port,
-            prefer_grpc=False,
-        )
+        if settings.qdrant_url:
+            _client = QdrantClient(
+                url=settings.qdrant_url,
+                api_key=settings.qdrant_api_key,
+                timeout=getattr(settings, "qdrant_timeout", 10.0),
+            )
+        else:
+            _client = QdrantClient(
+                host=settings.qdrant_host,
+                port=settings.qdrant_port,
+                grpc_port=settings.qdrant_grpc_port,
+                prefer_grpc=False,
+                timeout=getattr(settings, "qdrant_timeout", 10.0),
+            )
     return _client
 
 

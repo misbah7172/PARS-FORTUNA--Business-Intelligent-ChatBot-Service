@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { mockAnalytics } from "@/mock/data";
+import { useCacheStats } from "@/hooks/useApi";
 import {
   BarChart3,
   TrendingUp,
@@ -13,6 +13,7 @@ import {
   Calendar,
   Sparkles,
   Layers,
+  RefreshCw,
 } from "lucide-react";
 import {
   AreaChart,
@@ -31,17 +32,34 @@ import {
 } from "recharts";
 
 export function AnalyticsDashboard() {
-  const a = mockAnalytics;
   const [timeRange, setTimeRange] = useState("7d");
-  const [activeTab, setActiveTab] = useState("overview");
+  const { stats, loading, refresh } = useCacheStats(timeRange);
+
+  const exactHits = stats?.exact?.hits ?? 0;
+  const exactMisses = stats?.exact?.misses ?? 0;
+  const semanticHits = stats?.semantic?.hits ?? 0;
+  const semanticMisses = stats?.semantic?.misses ?? 0;
+
+  const totalRequests = stats?.totalRequests ?? (exactHits + exactMisses + semanticHits + semanticMisses);
+  const totalHits = stats?.totalHits ?? (exactHits + semanticHits);
+  const cacheMisses = stats?.cacheMisses ?? (exactMisses + semanticMisses);
+  const cacheHitRate = stats?.cacheHitRate !== undefined 
+    ? Math.round(stats.cacheHitRate * 100) 
+    : (totalRequests > 0 ? Math.round((totalHits / totalRequests) * 100) : 0);
+
+  const totalTokens = stats?.totalTokens ?? 0;
+  const inputTokens = stats?.inputTokens ?? 0;
+  const outputTokens = stats?.outputTokens ?? 0;
+  const estimatedCost = stats?.estimatedCost ?? 0;
+  const avgLatencyMs = stats?.avgLatencyMs ?? 0;
 
   return (
     <div className="flex flex-col h-full overflow-y-auto bg-background p-6 lg:p-8 space-y-6">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl lg:text-2xl font-bold tracking-tight text-foreground">
-            System Analytics & Metrics
+          <h1 className="text-xl lg:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <BarChart3 className="text-primary" size={24} /> System Analytics & Metrics
           </h1>
           <p className="text-xs lg:text-sm text-muted-foreground mt-1">
             Real-time latency breakdown, token usage, cache hit rate, and cost tracking
@@ -71,200 +89,164 @@ export function AnalyticsDashboard() {
         </div>
       </div>
 
-      {/* Top Metric Cards (Matching reference screenshot style) */}
+      {/* Primary Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {/* Card 1 */}
+        {/* Card 1: Total Requests */}
         <div className="p-6 rounded-2xl border border-border bg-card shadow-xs flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-muted-foreground">Total Requests</span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
-              <TrendingUp size={11} /> +{a.requestsTrend}%
-            </span>
+            <button onClick={refresh} className="p-1 rounded-md text-muted-foreground hover:text-foreground">
+              <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
+            </button>
           </div>
           <div>
             <div className="text-3xl font-extrabold tracking-tight text-foreground">
-              {a.totalRequests.toLocaleString()}
+              {totalRequests.toLocaleString()}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Trending up this period · Inquiries & RAG runs
+              Active queries & RAG lookups
             </p>
           </div>
         </div>
 
-        {/* Card 2 */}
+        {/* Card 2: Cache Hit Rate */}
         <div className="p-6 rounded-2xl border border-border bg-card shadow-xs flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-muted-foreground">Cache Hit Rate</span>
             <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
-              <TrendingUp size={11} /> +{a.cacheTrend}%
+              <TrendingUp size={11} /> {cacheHitRate}%
             </span>
           </div>
           <div>
             <div className="text-3xl font-extrabold tracking-tight text-foreground">
-              {a.cacheHitRate}%
+              {cacheHitRate}%
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Exact & Semantic cache savings
+              Exact ({exactHits}) & Semantic ({semanticHits}) hits
             </p>
           </div>
         </div>
 
-        {/* Card 3 */}
+        {/* Card 3: Cache Misses */}
         <div className="p-6 rounded-2xl border border-border bg-card shadow-xs flex flex-col justify-between space-y-4 sm:col-span-2 lg:col-span-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-muted-foreground">P50 Latency</span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400">
-              <Zap size={11} /> {a.avgLatency}ms
+            <span className="text-xs font-semibold text-muted-foreground">Cache Misses</span>
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+              {cacheMisses}
             </span>
           </div>
           <div>
             <div className="text-3xl font-extrabold tracking-tight text-foreground">
-              ${a.estimatedCost.toFixed(2)}
+              {cacheMisses}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Total estimated LLM & embedding cost
+              Computed through full RAG pipeline
             </p>
           </div>
         </div>
       </div>
 
-      {/* Large Chart Card (Matching reference UI: Total Visitors / Requests) */}
+      {/* Secondary Metric Cards: Cost, Tokens & Latency */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        {/* Cost Tracking Card */}
+        <div className="p-6 rounded-2xl border border-border bg-card shadow-xs flex flex-col justify-between space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+              <DollarSign size={14} className="text-emerald-500" /> Estimated Cost
+            </span>
+            <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md">
+              Real-time Ledger
+            </span>
+          </div>
+          <div>
+            <div className="text-2xl font-bold tracking-tight text-foreground">
+              ${estimatedCost.toFixed(4)}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Estimated LLM provider spend
+            </p>
+          </div>
+        </div>
+
+        {/* Token Usage Card */}
+        <div className="p-6 rounded-2xl border border-border bg-card shadow-xs flex flex-col justify-between space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+              <Zap size={14} className="text-amber-500" /> Total Tokens
+            </span>
+            <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
+              In: {inputTokens.toLocaleString()} | Out: {outputTokens.toLocaleString()}
+            </span>
+          </div>
+          <div>
+            <div className="text-2xl font-bold tracking-tight text-foreground">
+              {totalTokens.toLocaleString()}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Tokens processed across providers
+            </p>
+          </div>
+        </div>
+
+        {/* Avg Latency Card */}
+        <div className="p-6 rounded-2xl border border-border bg-card shadow-xs flex flex-col justify-between space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+              <Activity size={14} className="text-blue-500" /> Avg Latency
+            </span>
+            <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
+              Pipeline Speed
+            </span>
+          </div>
+          <div>
+            <div className="text-2xl font-bold tracking-tight text-foreground">
+              {avgLatencyMs > 0 ? `${(avgLatencyMs / 1000).toFixed(2)}s` : "0s"}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Average response time per request
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Cache Performance Card */}
       <div className="p-6 rounded-2xl border border-border bg-card shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h3 className="text-sm lg:text-base font-bold text-foreground">
-              Total Traffic & Request Volume
+              Multi-Level Cache Performance
             </h3>
             <p className="text-xs text-muted-foreground">
-              Total processed RAG requests over the selected duration
+              Hits vs Misses across L1 Exact (Redis) and L2 Semantic (Qdrant) cache tiers
             </p>
-          </div>
-          <div className="flex items-center gap-1 text-xs text-muted-foreground font-mono">
-            <span className="inline-block w-2.5 h-2.5 rounded-full bg-primary" /> Active Traffic
           </div>
         </div>
 
-        <div className="h-64 lg:h-72 w-full pt-2">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={a.requestsOverTime}>
-              <defs>
-                <linearGradient id="primaryGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#18181b" stopOpacity={0.25} />
-                  <stop offset="95%" stopColor="#18181b" stopOpacity={0.01} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.06)" />
-              <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="#71717a" />
-              <YAxis tick={{ fontSize: 11 }} stroke="#71717a" />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "var(--color-card)",
-                  borderColor: "var(--color-border)",
-                  borderRadius: "12px",
-                  fontSize: "12px",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-                }}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+          <div className="p-4 rounded-xl border border-border/60 bg-muted/20">
+            <div className="flex items-center justify-between text-xs mb-2">
+              <span className="font-semibold text-foreground">L1 Exact Cache (Redis)</span>
+              <span className="text-muted-foreground">{exactHits} hits / {exactMisses} misses</span>
+            </div>
+            <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
+              <div
+                className="bg-primary h-2 rounded-full transition-all"
+                style={{ width: `${(exactHits + exactMisses) > 0 ? (exactHits / (exactHits + exactMisses)) * 100 : 0}%` }}
               />
-              <Area
-                type="monotone"
-                dataKey="value"
-                stroke="#18181b"
-                strokeWidth={2.5}
-                fill="url(#primaryGradient)"
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl border border-border/60 bg-muted/20">
+            <div className="flex items-center justify-between text-xs mb-2">
+              <span className="font-semibold text-foreground">L2 Semantic Cache (Qdrant)</span>
+              <span className="text-muted-foreground">{semanticHits} hits / {semanticMisses} misses</span>
+            </div>
+            <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
+              <div
+                className="bg-emerald-500 h-2 rounded-full transition-all"
+                style={{ width: `${(semanticHits + semanticMisses) > 0 ? (semanticHits / (semanticHits + semanticMisses)) * 100 : 0}%` }}
               />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Tab Pills Footer (Matching reference screenshot bottom tabs) */}
-        <div className="flex items-center gap-2 pt-3 border-t border-border overflow-x-auto text-xs">
-          {[
-            { id: "overview", label: "Outline" },
-            { id: "past", label: "Past Performance (3)" },
-            { id: "latency", label: "Latency Breakdown" },
-            { id: "tokens", label: "Token Usage" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                "px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0",
-                activeTab === tab.id
-                  ? "bg-primary text-primary-foreground font-semibold"
-                  : "bg-muted/60 text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Grid: Latency Breakdown + Token Usage */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Latency Breakdown */}
-        <div className="p-6 rounded-2xl border border-border bg-card shadow-xs space-y-4">
-          <div>
-            <h3 className="text-sm font-bold text-foreground">
-              Latency Breakdown by Pipeline Stage
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Embedding vs Retrieval vs Reranking vs Generation (ms)
-            </p>
-          </div>
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={a.latencyBreakdown}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.06)" />
-                <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="#71717a" />
-                <YAxis tick={{ fontSize: 11 }} stroke="#71717a" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "var(--color-card)",
-                    borderColor: "var(--color-border)",
-                    borderRadius: "12px",
-                    fontSize: "12px",
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: "11px" }} />
-                <Bar dataKey="embedding" stackId="a" fill="#6366f1" radius={[0, 0, 0, 0]} name="Embedding" />
-                <Bar dataKey="retrieval" stackId="a" fill="#3b82f6" name="Retrieval" />
-                <Bar dataKey="reranking" stackId="a" fill="#f59e0b" name="Reranking" />
-                <Bar dataKey="llm" stackId="a" fill="#10b981" radius={[4, 4, 0, 0]} name="LLM Gen" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Token Usage Breakdown */}
-        <div className="p-6 rounded-2xl border border-border bg-card shadow-xs space-y-4">
-          <div>
-            <h3 className="text-sm font-bold text-foreground">
-              Token Consumption (Input vs Output)
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Context tokens vs generation response tokens
-            </p>
-          </div>
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={a.tokenUsage}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.06)" />
-                <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="#71717a" />
-                <YAxis tick={{ fontSize: 11 }} stroke="#71717a" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "var(--color-card)",
-                    borderColor: "var(--color-border)",
-                    borderRadius: "12px",
-                    fontSize: "12px",
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: "11px" }} />
-                <Bar dataKey="input" fill="#18181b" radius={[4, 4, 0, 0]} name="Prompt Tokens" />
-                <Bar dataKey="output" fill="#8b5cf6" radius={[4, 4, 0, 0]} name="Completion Tokens" />
-              </BarChart>
-            </ResponsiveContainer>
+            </div>
           </div>
         </div>
       </div>

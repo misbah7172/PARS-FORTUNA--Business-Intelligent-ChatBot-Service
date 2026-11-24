@@ -1,13 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, lazy, Suspense } from "react";
 import { useAppStore } from "@/store/appStore";
 import { Sidebar } from "./Sidebar";
-import { DebugPanel } from "./DebugPanel";
-import { ChatView } from "@/components/chat/ChatView";
-import { ChatbotList } from "@/components/chatbots/ChatbotList";
-import { KnowledgeBaseList } from "@/components/knowledge/KnowledgeBaseList";
-import { EvaluationView } from "@/components/evaluation/EvaluationView";
-import { AnalyticsDashboard } from "@/components/analytics/AnalyticsDashboard";
-import { SettingsView } from "@/components/settings/SettingsView";
 import {
   Sidebar as SidebarIcon,
   Sun,
@@ -15,11 +8,37 @@ import {
   Terminal,
   Search,
   Bell,
-  ChevronRight,
 } from "lucide-react";
+
+// Lazy-loaded route views for optimized desktop bundle code-splitting
+const ChatView = lazy(() =>
+  import("@/components/chat/ChatView").then((m) => ({ default: m.ChatView }))
+);
+const TenantManager = lazy(() =>
+  import("@/components/tenants/TenantManager").then((m) => ({ default: m.TenantManager }))
+);
+const ChatbotList = lazy(() =>
+  import("@/components/chatbots/ChatbotList").then((m) => ({ default: m.ChatbotList }))
+);
+const KnowledgeBaseList = lazy(() =>
+  import("@/components/knowledge/KnowledgeBaseList").then((m) => ({ default: m.KnowledgeBaseList }))
+);
+const EvaluationView = lazy(() =>
+  import("@/components/evaluation/EvaluationView").then((m) => ({ default: m.EvaluationView }))
+);
+const AnalyticsDashboard = lazy(() =>
+  import("@/components/analytics/AnalyticsDashboard").then((m) => ({ default: m.AnalyticsDashboard }))
+);
+const SettingsView = lazy(() =>
+  import("@/components/settings/SettingsView").then((m) => ({ default: m.SettingsView }))
+);
+const DebugPanel = lazy(() =>
+  import("./DebugPanel").then((m) => ({ default: m.DebugPanel }))
+);
 
 const sectionComponents = {
   chat: ChatView,
+  clients: TenantManager,
   chatbots: ChatbotList,
   knowledge: KnowledgeBaseList,
   evaluation: EvaluationView,
@@ -29,12 +48,24 @@ const sectionComponents = {
 
 const sectionTitles = {
   chat: "Chat & Conversations",
+  clients: "Business Clients & Tenants",
   chatbots: "Chatbot Builder",
   knowledge: "Knowledge Bases & Documents",
   evaluation: "RAG Evaluation & Benchmarks",
   analytics: "System Analytics & Latency",
   settings: "Platform Settings",
 };
+
+function ViewLoadingFallback() {
+  return (
+    <div className="flex h-full w-full items-center justify-center p-8">
+      <div className="flex flex-col items-center gap-3">
+        <div className="h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <span className="text-xs text-muted-foreground animate-pulse">Loading view...</span>
+      </div>
+    </div>
+  );
+}
 
 export function AppShell() {
   const {
@@ -130,12 +161,18 @@ export function AppShell() {
 
         {/* Dynamic Main Page Content */}
         <main className="flex-1 overflow-hidden relative">
-          <ActiveComponent />
+          <Suspense fallback={<ViewLoadingFallback />}>
+            <ActiveComponent />
+          </Suspense>
         </main>
       </div>
 
-      {/* Right Developer Debug Panel */}
-      <DebugPanel />
+      {/* Right Developer Debug Panel (Lazy-loaded) */}
+      {debugPanelOpen && (
+        <Suspense fallback={null}>
+          <DebugPanel />
+        </Suspense>
+      )}
     </div>
   );
 }

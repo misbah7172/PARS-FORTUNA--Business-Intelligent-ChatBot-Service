@@ -41,6 +41,12 @@ class Tenant(Base):
     name = Column(String(255), nullable=False)
     slug = Column(String(100), unique=True, nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
+    api_key = Column(String(255), unique=True, nullable=True)
+    industry = Column(String(255), nullable=True, default="")
+    contact_email = Column(String(320), nullable=True, default="")
+    subscription_tier = Column(String(50), nullable=False, default="pro")  # starter | pro | enterprise
+    subscription_status = Column(String(50), nullable=False, default="active")  # active | past_due | trialing
+    monthly_spend = Column(Float, nullable=False, default=0.0)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
@@ -48,6 +54,7 @@ class Tenant(Base):
     users = relationship("User", back_populates="tenant", cascade="all, delete-orphan")
     chatbots = relationship("Chatbot", back_populates="tenant", cascade="all, delete-orphan")
     knowledge_bases = relationship("KnowledgeBase", back_populates="tenant", cascade="all, delete-orphan")
+    support_threads = relationship("SupportThread", back_populates="tenant", cascade="all, delete-orphan")
 
 
 class User(Base):
@@ -101,6 +108,7 @@ class ChatbotConfig(Base):
     # LLM
     llm_provider = Column(String(50), default="openai")
     llm_model = Column(String(100), default="gpt-4o-mini")
+    llm_api_key = Column(String(500), nullable=True)  # Per-chatbot provider API key override
     temperature = Column(Float, default=0.7)
     max_tokens = Column(Integer, default=1024)
     top_p = Column(Float, default=1.0)
@@ -108,6 +116,7 @@ class ChatbotConfig(Base):
     # Embedding
     embedding_provider = Column(String(50), default="local")
     embedding_model = Column(String(100), default="bge-m3")
+    embedding_api_key = Column(String(500), nullable=True)  # Per-chatbot embedding provider API key
 
     # Retrieval
     retrieval_strategy = Column(String(20), default="hybrid")  # vector | keyword | hybrid
@@ -265,3 +274,67 @@ class EvaluationRun(Base):
     metrics = Column(JSON, default=dict)  # All computed metrics
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     completed_at = Column(DateTime)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Support & Communications
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+class SupportThread(Base):
+    __tablename__ = "support_threads"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=gen_uuid)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
+    subject = Column(String(255), nullable=False)
+    category = Column(String(50), default="technical", nullable=False)  # technical | billing | integration | general
+    status = Column(String(20), default="open", nullable=False)  # open | in_progress | resolved
+    priority = Column(String(20), default="medium", nullable=False)  # low | medium | high | urgent
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    tenant = relationship("Tenant", back_populates="support_threads")
+    messages = relationship("SupportMessage", back_populates="thread", cascade="all, delete-orphan", order_by="SupportMessage.created_at")
+
+
+class SupportMessage(Base):
+    __tablename__ = "support_messages"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=gen_uuid)
+    thread_id = Column(UUID(as_uuid=True), ForeignKey("support_threads.id", ondelete="CASCADE"), nullable=False)
+    sender_type = Column(String(20), nullable=False)  # client | admin
+    sender_name = Column(String(255), nullable=False)
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    thread = relationship("SupportThread", back_populates="messages")
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# LLM Gateway Telemetry & Cost Ledger
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+class LLMRequestLog(Base):
+    __tablename__ = "llm_requests"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=gen_uuid)
+    tenant_id = Column(UUID(as_uuid=True), nullable=False)
+    request_id = Column(String(64), nullable=False, index=True)
+    conversation_id = Column(String(64), nullable=True)
+    provider = Column(String(50), nullable=False)
+    model = Column(String(100), nullable=False)
+    routing_policy = Column(String(50), default="balanced", nullable=False)
+    routing_reason = Column(String(255), default="")
+    query_complexity = Column(String(20), default="normal", nullable=False)
+    input_tokens = Column(Integer, default=0)
+    output_tokens = Column(Integer, default=0)
+    total_tokens = Column(Integer, default=0)
+    estimated_cost = Column(Float, default=0.0)
+    latency_ms = Column(Float, default=0.0)
+    ttft_ms = Column(Float, default=0.0)
+    retry_count = Column(Integer, default=0)
+    fallback_used = Column(Boolean, default=False)
+    cache_hit = Column(Boolean, default=False)
+    cache_type = Column(String(20), nullable=True)  # exact | semantic | None
+    status = Column(String(20), default="success", nullable=False)  # success | error | interrupted
+    error_message = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)

@@ -1,8 +1,38 @@
-# Docker Compose — RAG Chatbot Platform Infrastructure
-# PostgreSQL is hosted on NeonDB (cloud), not in Docker.
-# Only Qdrant, Redis, and MinIO run locally with persistent Docker volumes.
+# ==============================================================================
+# Docker Compose — PARS FORTUNA Multi-Container Production Architecture
+# ==============================================================================
+# Services:
+#   - redis         : In-Memory Multi-Tier Cache & Rate Limiting (Redis 7)
+#   - qdrant        : High-Performance Vector Database (Qdrant v1.13)
+#   - minio         : S3-Compatible Document Object Storage (MinIO)
+#   - postgres      : Optional Local PostgreSQL 16 (active with --profile local-db)
+#   - api           : FastAPI Backend with Lifespan Orchestration (Python 3.11)
+#   - client-portal : Multi-Tenant Administrative & Analytics Dashboard (Nginx)
+#   - chat          : Live Embeddable Chatbot & Standalone App (Nginx + CORS)
+# ==============================================================================
+
+name: pars-fortuna
 
 services:
+  # ===== Redis — Cache & Rate Limiting =====
+  redis:
+    image: redis:7-alpine
+    container_name: rag-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - rag-network
+
   # ===== Qdrant — Vector Database =====
   qdrant:
     image: qdrant/qdrant:v1.13.2
@@ -15,17 +45,14 @@ services:
       - qdrant_data:/qdrant/storage
     environment:
       QDRANT__LOG_LEVEL: INFO
-
-  # ===== Redis — Cache & Job Queue =====
-  redis:
-    image: redis:7-alpine
-    container_name: rag-redis
-    restart: unless-stopped
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:6333/readyz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - rag-network
 
   # ===== MinIO — S3-Compatible Object Storage =====
   minio:
@@ -38,9 +65,137 @@ services:
     volumes:
       - minio_data:/data
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
     command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9000/minio/health/live || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - rag-network
+
+  # ===== Local PostgreSQL (Optional Profile for Full-Offline Execution) =====
+  postgres:
+    image: postgres:16-alpine
+    container_name: rag-postgres
+    profiles:
+      - local-db
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-raguser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ragpassword}
+      POSTGRES_DB: ${POSTGRES_DB:-ragdb}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-raguser} -d ${POSTGRES_DB:-ragdb}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - rag-network
+
+  # ===== FastAPI Backend Service =====
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: rag-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      API_DEBUG: ${API_DEBUG:-false}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production-use-a-random-string}
+      REDIS_URL: redis://redis:6379/0
+      QDRANT_HOST: qdrant
+      QDRANT_PORT: 6333
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-rag-documents}
+      MINIO_SECURE: "false"
+      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_URL_SYNC: ${DATABASE_URL_SYNC}
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      LLM_MODEL: ${LLM_MODEL:-openai/gpt-4o-mini}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-gemini}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-004}
+    depends_on:
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - rag-network
+
+  # ===== Client Portal Web Dashboard =====
+  client-portal:
+    build:
+      context: ./apps/client-portal
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:8000
+        VITE_CHAT_APP_URL: http://localhost:5175
+    container_name: rag-client-portal
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      api:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:80/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    networks:
+      - rag-network
+
+  # ===== Chat Embed Widget & Standalone Web App =====
+  chat:
+    build:
+      context: ./apps/chat
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:8000
+    container_name: rag-chat-widget
+    restart: unless-stopped
+    ports:
+      - "5175:80"
+    depends_on:
+      api:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:80/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    networks:
+      - rag-network
+
+# ===== Networks =====
+networks:
+  rag-network:
+    driver: bridge
 
 # ===== Named Volumes for Persistence =====
 volumes:
@@ -49,4 +204,6 @@ volumes:
   redis_data:
     driver: local
   minio_data:
+    driver: local
+  postgres_data:
     driver: local

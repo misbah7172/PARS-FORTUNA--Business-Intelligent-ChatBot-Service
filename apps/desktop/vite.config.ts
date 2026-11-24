@@ -16,6 +16,44 @@ export default defineConfig(async () => ({
     },
   },
 
+  build: {
+    target: "esnext",
+    minify: "esbuild",
+    cssMinify: true,
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules")) {
+            if (id.includes("recharts") || id.includes("d3-") || id.includes("victory-vendor")) {
+              return "vendor-charts";
+            }
+            if (id.includes("lucide-react")) {
+              return "vendor-icons";
+            }
+            if (
+              id.includes("node_modules/react/") ||
+              id.includes("node_modules/react-dom/") ||
+              id.includes("node_modules/react-router-dom/") ||
+              id.includes("node_modules/scheduler/") ||
+              id.includes("node_modules\\react\\") ||
+              id.includes("node_modules\\react-dom\\") ||
+              id.includes("node_modules\\react-router-dom\\") ||
+              id.includes("node_modules\\scheduler\\")
+            ) {
+              return "vendor-react";
+            }
+            if (id.includes("zustand")) {
+              return "vendor-state";
+            }
+            return "vendor";
+          }
+        },
+      },
+    },
+    chunkSizeWarningLimit: 600,
+  },
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors

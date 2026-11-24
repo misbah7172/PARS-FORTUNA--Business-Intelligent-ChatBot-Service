@@ -3,7 +3,7 @@
 from uuid import UUID
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.domain.models import Chatbot, ChatbotConfig
 from app.api.v1.constants import DEFAULT_TENANT_UUID
+from app.services.security import encrypt_secret, decrypt_secret, mask_secret, is_masked_secret
 
 router = APIRouter(prefix="/chatbots", tags=["chatbots"])
 
@@ -21,6 +22,7 @@ class ChatbotCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
     description: str = ""
     avatar: str = "🤖"
+    tenant_id: Optional[str] = None
 
 
 class ChatbotUpdate(BaseModel):
@@ -34,15 +36,18 @@ class ChatbotConfigCreate(BaseModel):
     system_prompt: str = "You are a helpful assistant."
     llm_provider: str = "openai"
     llm_model: str = "gpt-4o-mini"
+    llm_api_key: Optional[str] = None
     temperature: float = 0.7
     max_tokens: int = 1024
     embedding_provider: str = "local"
     embedding_model: str = "bge-m3"
+    embedding_api_key: Optional[str] = None
     retrieval_strategy: str = "hybrid"
     top_k: int = 10
     reranking_enabled: bool = False
     exact_cache_enabled: bool = True
     semantic_cache_enabled: bool = True
+    semantic_cache_threshold: float = 0.92
     embedding_cache_enabled: bool = True
     memory_strategy: str = "short-term"
     memory_window_size: int = 10
@@ -66,12 +71,12 @@ class ChatbotResponse(BaseModel):
 # ── Endpoints ──
 
 @router.get("")
-async def list_chatbots(db: AsyncSession = Depends(get_db)):
-    """List all chatbots for the default tenant with their active configuration."""
-    tenant_id = DEFAULT_TENANT_UUID
-    result = await db.execute(
-        select(Chatbot).where(Chatbot.tenant_id == tenant_id).order_by(Chatbot.created_at.desc())
-    )
+async def list_chatbots(tenant_id: Optional[str] = Query(None), db: AsyncSession = Depends(get_db)):
+    """List chatbots, optionally filtered by tenant ID."""
+    stmt = select(Chatbot).order_by(Chatbot.created_at.desc())
+    if tenant_id:
+        stmt = stmt.where(Chatbot.tenant_id == tenant_id)
+    result = await db.execute(stmt)
     chatbots = result.scalars().all()
     
     response = []
@@ -89,11 +94,13 @@ async def list_chatbots(db: AsyncSession = Depends(get_db)):
                 "systemPrompt": cfg.system_prompt,
                 "llmProvider": cfg.llm_provider,
                 "llmModel": cfg.llm_model,
+                "llmApiKey": mask_secret(cfg.llm_api_key),
                 "temperature": cfg.temperature,
                 "maxTokens": cfg.max_tokens,
                 "topP": cfg.top_p,
                 "embeddingProvider": cfg.embedding_provider,
                 "embeddingModel": cfg.embedding_model,
+                "embeddingApiKey": mask_secret(cfg.embedding_api_key),
                 "retrievalStrategy": cfg.retrieval_strategy,
                 "topK": cfg.top_k,
                 "rrfWeight": cfg.rrf_weight,
@@ -113,6 +120,8 @@ async def list_chatbots(db: AsyncSession = Depends(get_db)):
 
         response.append({
             "id": str(cb.id),
+            "tenantId": str(cb.tenant_id),
+            "tenant_id": str(cb.tenant_id),
             "name": cb.name,
             "description": cb.description,
             "avatar": cb.avatar,
@@ -131,7 +140,7 @@ async def create_chatbot(body: ChatbotCreate, db: AsyncSession = Depends(get_db)
     """Create a new chatbot with a default v1 configuration."""
     import uuid
 
-    tenant_id = DEFAULT_TENANT_UUID
+    tenant_id = body.tenant_id or DEFAULT_TENANT_UUID
     chatbot_id = uuid.uuid4()
 
     chatbot = Chatbot(
@@ -154,6 +163,7 @@ async def create_chatbot(body: ChatbotCreate, db: AsyncSession = Depends(get_db)
     await db.flush()
     return {
         "id": str(chatbot.id),
+        "tenantId": str(chatbot.tenant_id),
         "name": chatbot.name,
         "description": chatbot.description,
         "avatar": chatbot.avatar,
@@ -184,11 +194,13 @@ async def get_chatbot(chatbot_id: UUID, db: AsyncSession = Depends(get_db)):
             "systemPrompt": cfg.system_prompt,
             "llmProvider": cfg.llm_provider,
             "llmModel": cfg.llm_model,
+            "llmApiKey": mask_secret(cfg.llm_api_key),
             "temperature": cfg.temperature,
             "maxTokens": cfg.max_tokens,
             "topP": cfg.top_p,
             "embeddingProvider": cfg.embedding_provider,
             "embeddingModel": cfg.embedding_model,
+            "embeddingApiKey": mask_secret(cfg.embedding_api_key),
             "retrievalStrategy": cfg.retrieval_strategy,
             "topK": cfg.top_k,
             "rrfWeight": cfg.rrf_weight,
@@ -287,6 +299,25 @@ async def create_chatbot_config_version(
 
     new_version = chatbot.active_config_version + 1
 
+    # Resolve API keys with encryption and mask preservation
+    prev_cfg_res = await db.execute(
+        select(ChatbotConfig)
+        .where(ChatbotConfig.chatbot_id == chatbot_id, ChatbotConfig.version == chatbot.active_config_version)
+    )
+    prev_cfg = prev_cfg_res.scalar_one_or_none()
+
+    llm_key = body.llm_api_key
+    if prev_cfg and (is_masked_secret(llm_key) or llm_key is None):
+        final_llm_key = prev_cfg.llm_api_key
+    else:
+        final_llm_key = encrypt_secret(llm_key)
+
+    emb_key = body.embedding_api_key
+    if prev_cfg and (is_masked_secret(emb_key) or emb_key is None):
+        final_emb_key = prev_cfg.embedding_api_key
+    else:
+        final_emb_key = encrypt_secret(emb_key)
+
     new_config = ChatbotConfig(
         id=uuid.uuid4(),
         chatbot_id=chatbot_id,
@@ -294,15 +325,18 @@ async def create_chatbot_config_version(
         system_prompt=body.system_prompt,
         llm_provider=body.llm_provider,
         llm_model=body.llm_model,
+        llm_api_key=final_llm_key,
         temperature=body.temperature,
         max_tokens=body.max_tokens,
         embedding_provider=body.embedding_provider,
         embedding_model=body.embedding_model,
+        embedding_api_key=final_emb_key,
         retrieval_strategy=body.retrieval_strategy,
         top_k=body.top_k,
         reranking_enabled=body.reranking_enabled,
         exact_cache_enabled=body.exact_cache_enabled,
         semantic_cache_enabled=body.semantic_cache_enabled,
+        semantic_cache_threshold=body.semantic_cache_threshold,
         embedding_cache_enabled=body.embedding_cache_enabled,
         memory_strategy=body.memory_strategy,
         memory_window_size=body.memory_window_size,
