@@ -1,6 +1,6 @@
 /**
  * PARS FORTUNA — Embeddable Web Chat Widget Loader
- * Version: 1.0.0
+ * Version: 1.1.0
  * Zero-dependency, lightweight script for embedding live conversational RAG assistants.
  *
  * Usage:
@@ -11,6 +11,8 @@
  *   data-api-key="YOUR_API_KEY"
  *   data-position="bottom-right"
  *   data-theme="dark"
+ *   data-primary-color="#ccff00"
+ *   data-greeting="Hi! How can I help you today?"
  *   defer>
  * </script>
  */
@@ -49,6 +51,9 @@
   var theme = script.getAttribute("data-theme") || "dark";
   var primaryColor = script.getAttribute("data-primary-color") || "#ccff00";
   var title = script.getAttribute("data-title") || "Chat with AI Assistant";
+  var greeting = script.getAttribute("data-greeting") || "";
+  var autoOpen = script.getAttribute("data-auto-open") === "true";
+  var autoOpenDelay = parseInt(script.getAttribute("data-auto-open-delay") || "3", 10);
 
   // Determine chat web application origin
   var scriptSrc = script.src || "";
@@ -64,12 +69,16 @@
     "embed=true",
     "bot=" + encodeURIComponent(chatbotId),
     "theme=" + encodeURIComponent(theme),
+    "color=" + encodeURIComponent(primaryColor),
   ];
   if (tenantId) queryParams.push("tenant=" + encodeURIComponent(tenantId));
   if (apiKey) queryParams.push("key=" + encodeURIComponent(apiKey));
   if (apiUrl) queryParams.push("api=" + encodeURIComponent(apiUrl));
 
   var iframeUrl = chatUrl + "/?" + queryParams.join("&");
+
+  // Helper for hex opacity
+  var accentGlow = primaryColor.startsWith("#") ? primaryColor + "40" : "rgba(204, 255, 0, 0.25)";
 
   // 2. Inject Widget Styles
   var styleId = "fortuna-embed-styles";
@@ -87,7 +96,7 @@
         border-radius: 50%;
         background-color: #090a0f;
         border: 1px solid rgba(255, 255, 255, 0.15);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 16px rgba(204, 255, 0, 0.25);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 16px ${accentGlow};
         cursor: pointer;
         display: flex;
         align-items: center;
@@ -99,8 +108,8 @@
       }
       .fortuna-widget-launcher:hover {
         transform: scale(1.06);
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6), 0 0 24px rgba(204, 255, 0, 0.45);
-        border-color: rgba(204, 255, 0, 0.5);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6), 0 0 24px ${accentGlow};
+        border-color: ${primaryColor};
       }
       .fortuna-widget-launcher:active {
         transform: scale(0.96);
@@ -112,15 +121,15 @@
         width: 12px;
         height: 12px;
         border-radius: 50%;
-        background: #ccff00;
+        background: ${primaryColor};
         border: 2px solid #090a0f;
-        box-shadow: 0 0 8px rgba(204, 255, 0, 0.8);
+        box-shadow: 0 0 8px ${accentGlow};
       }
       .fortuna-widget-icon {
         width: 26px;
         height: 26px;
         fill: none;
-        stroke: #ccff00;
+        stroke: ${primaryColor};
         stroke-width: 2;
         stroke-linecap: round;
         stroke-linejoin: round;
@@ -135,6 +144,44 @@
       }
       .fortuna-widget-open .fortuna-widget-icon-close {
         display: block;
+      }
+      .fortuna-widget-greeting {
+        position: fixed;
+        bottom: 92px;
+        ${position === "bottom-left" ? "left: 24px;" : "right: 24px;"}
+        z-index: 999989;
+        max-width: 280px;
+        padding: 10px 14px 10px 14px;
+        background: #090a0f;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 14px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 14px ${accentGlow};
+        color: #f4f4f5;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 13px;
+        line-height: 1.4;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        animation: fortunaFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        transition: transform 0.2s ease, opacity 0.2s ease;
+      }
+      .fortuna-widget-greeting:hover {
+        transform: translateY(-2px);
+      }
+      .fortuna-greeting-close {
+        background: transparent;
+        border: none;
+        color: #71717a;
+        font-size: 16px;
+        cursor: pointer;
+        padding: 0;
+        line-height: 1;
+      }
+      .fortuna-greeting-close:hover {
+        color: #ffffff;
       }
       .fortuna-widget-container {
         position: fixed;
@@ -167,6 +214,10 @@
         display: block;
         background: transparent;
       }
+      @keyframes fortunaFadeIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
       @media (max-width: 480px) {
         .fortuna-widget-container {
           top: 0 !important;
@@ -185,7 +236,7 @@
     document.head.appendChild(style);
   }
 
-  // 3. Create DOM Elements (Launcher & Iframe Container)
+  // 3. Create DOM Elements (Launcher, Iframe Container, Optional Greeting)
   var launcher = document.createElement("button");
   launcher.className = "fortuna-widget-launcher";
   launcher.setAttribute("aria-label", title);
@@ -214,6 +265,26 @@
   document.body.appendChild(container);
   document.body.appendChild(launcher);
 
+  // Optional Greeting Teaser Bubble
+  var greetingEl = null;
+  if (greeting) {
+    greetingEl = document.createElement("div");
+    greetingEl.className = "fortuna-widget-greeting";
+    greetingEl.innerHTML = `
+      <span>${greeting}</span>
+      <button class="fortuna-greeting-close" aria-label="Dismiss">&times;</button>
+    `;
+    greetingEl.addEventListener("click", function (e) {
+      if (e.target && e.target.classList.contains("fortuna-greeting-close")) {
+        e.stopPropagation();
+        greetingEl.style.display = "none";
+      } else {
+        setOpen(true);
+      }
+    });
+    document.body.appendChild(greetingEl);
+  }
+
   // 4. Toggle Interaction State
   var isOpen = false;
 
@@ -222,6 +293,7 @@
     if (isOpen) {
       container.classList.add("fortuna-open");
       launcher.classList.add("fortuna-widget-open");
+      if (greetingEl) greetingEl.style.display = "none";
     } else {
       container.classList.remove("fortuna-open");
       launcher.classList.remove("fortuna-widget-open");
@@ -244,6 +316,13 @@
     }
   });
 
+  // Auto-open option
+  if (autoOpen) {
+    setTimeout(function () {
+      if (!isOpen) setOpen(true);
+    }, Math.max(1, autoOpenDelay) * 1000);
+  }
+
   // 5. Expose public JS API on window
   window.FortunaChat = {
     open: function () {
@@ -260,5 +339,5 @@
     },
   };
 
-  console.info("[Fortuna] Chatbot widget initialized successfully.");
+  console.info("[Fortuna] Chatbot widget v1.1.0 initialized successfully.");
 })();

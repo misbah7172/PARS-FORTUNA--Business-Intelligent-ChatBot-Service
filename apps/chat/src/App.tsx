@@ -29,6 +29,14 @@ export function App() {
   const urlBotId = urlParams.get("bot");
   const urlApiKey = urlParams.get("key");
   const urlApiUrl = urlParams.get("api");
+  const urlColor = urlParams.get("color");
+
+  // Dynamic Theme & Brand Accent Color Injection
+  useEffect(() => {
+    if (urlColor) {
+      document.documentElement.style.setProperty("--primary-accent", urlColor);
+    }
+  }, [urlColor]);
 
   const [config, setConfig] = useState<ConnectionConfig>(() => {
     const stored = getStoredConfig();

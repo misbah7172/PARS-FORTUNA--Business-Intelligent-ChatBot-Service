@@ -13,7 +13,7 @@
   --color-popover: #090a0f;
   --color-popover-foreground: #ffffff;
 
-  --color-primary: #ccff00;
+  --color-primary: var(--primary-accent, #ccff00);
   --color-primary-foreground: #000000;
 
   --color-secondary: #12141c;
