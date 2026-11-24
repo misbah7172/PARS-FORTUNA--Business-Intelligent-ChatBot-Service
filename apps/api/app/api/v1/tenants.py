@@ -190,6 +190,76 @@ async def get_platform_stats(db: AsyncSession = Depends(get_db)):
     }
 
 
+@router.get("/billing/summary")
+async def get_tenants_billing_summary(db: AsyncSession = Depends(get_db)):
+    """Get aggregated billing, token spend, and quota utilization across all active tenants."""
+    from app.domain.models import LLMRequestLog
+
+    tenants_res = await db.execute(select(Tenant).where(Tenant.is_active == True))
+    tenants = tenants_res.scalars().all()
+
+    tier_limits = {
+        "free": {"query_limit": 100, "token_limit": 50_000, "base_cost": 0.0},
+        "starter": {"query_limit": 5000, "token_limit": 1_000_000, "base_cost": 29.0},
+        "pro": {"query_limit": 50_000, "token_limit": 10_000_000, "base_cost": 99.0},
+        "enterprise": {"query_limit": 500_000, "token_limit": 100_000_000, "base_cost": 299.0},
+    }
+
+    summaries = []
+    total_platform_revenue = 0.0
+    total_platform_llm_cost = 0.0
+    total_platform_tokens = 0
+
+    for t in tenants:
+        tier = getattr(t, "subscription_tier", "pro") or "pro"
+        limits = tier_limits.get(tier, tier_limits["pro"])
+
+        llm_stat = await db.execute(
+            select(
+                func.count(LLMRequestLog.id).label("reqs"),
+                func.coalesce(func.sum(LLMRequestLog.total_tokens), 0).label("tokens"),
+                func.coalesce(func.sum(LLMRequestLog.estimated_cost), 0.0).label("cost"),
+            ).where(LLMRequestLog.tenant_id == t.id)
+        )
+        row = llm_stat.one_or_none()
+        req_count = row.reqs if row else 0
+        token_count = int(row.tokens) if row else 0
+        llm_cost = float(row.cost) if row else 0.0
+
+        base_cost = limits["base_cost"]
+        overage_queries = max(0, req_count - limits["query_limit"])
+        overage_cost = round(overage_queries * 0.005, 2)
+        total_bill = round(base_cost + overage_cost + llm_cost, 2)
+
+        total_platform_revenue += total_bill
+        total_platform_llm_cost += llm_cost
+        total_platform_tokens += token_count
+
+        summaries.append({
+            "tenant_id": str(t.id),
+            "tenant_name": t.name,
+            "slug": t.slug,
+            "subscription_tier": tier,
+            "subscription_status": getattr(t, "subscription_status", "active") or "active",
+            "base_cost": base_cost,
+            "queries": req_count,
+            "tokens": token_count,
+            "llm_cost": round(llm_cost, 6),
+            "estimated_total_bill": total_bill,
+            "query_limit": limits["query_limit"],
+            "token_limit": limits["token_limit"],
+            "quota_used_pct": round((req_count / limits["query_limit"]) * 100, 1) if limits["query_limit"] > 0 else 0.0,
+        })
+
+    return {
+        "tenants": summaries,
+        "platform_total_revenue": round(total_platform_revenue, 2),
+        "platform_total_llm_cost": round(total_platform_llm_cost, 6),
+        "platform_gross_margin": round(total_platform_revenue - total_platform_llm_cost, 2),
+        "platform_total_tokens": total_platform_tokens,
+    }
+
+
 @router.get("/{tenant_id}", response_model=TenantResponse)
 async def get_tenant(tenant_id: str, db: AsyncSession = Depends(get_db)):
     """Get a specific business client tenant."""
@@ -461,9 +531,14 @@ async def onboard_client(payload: ClientOnboardRequest, db: AsyncSession = Depen
 async def get_tenant_usage(tenant_id: str, db: AsyncSession = Depends(get_db)):
     """Calculate real-time cost, token consumption, and query volume from database records for this business client."""
     from datetime import datetime, timedelta
-    from app.domain.models import Document, DocumentChunk, Message
+    from app.domain.models import Document, DocumentChunk, Message, LLMRequestLog
 
-    result = await db.execute(select(Tenant).where(Tenant.id == tenant_id))
+    try:
+        t_uuid = uuid.UUID(str(tenant_id))
+        result = await db.execute(select(Tenant).where(Tenant.id == t_uuid))
+    except ValueError:
+        result = await db.execute(select(Tenant).where(Tenant.slug == tenant_id))
+
     tenant = result.scalar_one_or_none()
     if not tenant:
         raise HTTPException(status_code=404, detail="Tenant not found")
@@ -477,15 +552,43 @@ async def get_tenant_usage(tenant_id: str, db: AsyncSession = Depends(get_db)):
     }
     limits = tier_limits.get(tier, tier_limits["pro"])
 
-    # 1. Real Queries Count: count of user messages for this tenant
+    # 1. Telemetry from LLMRequestLog (LLM Gateway records)
+    llm_totals_stmt = select(
+        func.count(LLMRequestLog.id).label("total_requests"),
+        func.coalesce(func.sum(LLMRequestLog.input_tokens), 0).label("input_tokens"),
+        func.coalesce(func.sum(LLMRequestLog.output_tokens), 0).label("output_tokens"),
+        func.coalesce(func.sum(LLMRequestLog.total_tokens), 0).label("total_tokens"),
+        func.coalesce(func.sum(LLMRequestLog.estimated_cost), 0.0).label("llm_cost"),
+        func.coalesce(func.avg(LLMRequestLog.latency_ms), 0.0).label("avg_latency_ms"),
+    ).where(LLMRequestLog.tenant_id == tenant.id)
+    llm_res = await db.execute(llm_totals_stmt)
+    llm_totals = llm_res.one_or_none()
+
+    llm_req_count = llm_totals.total_requests if llm_totals else 0
+    llm_input_tokens = int(llm_totals.input_tokens) if llm_totals else 0
+    llm_output_tokens = int(llm_totals.output_tokens) if llm_totals else 0
+    llm_total_tokens = int(llm_totals.total_tokens) if llm_totals else 0
+    llm_cost = float(llm_totals.llm_cost) if llm_totals else 0.0
+    avg_latency_ms = float(llm_totals.avg_latency_ms) if llm_totals else 0.0
+
+    # Cache savings calculation
+    cache_hits_stmt = select(func.count(LLMRequestLog.id)).where(
+        LLMRequestLog.tenant_id == tenant.id,
+        LLMRequestLog.cache_hit == True
+    )
+    cache_hit_count = (await db.execute(cache_hits_stmt)).scalar() or 0
+    cache_hit_rate = round(cache_hit_count / llm_req_count, 4) if llm_req_count > 0 else 0.0
+    cost_saved = round(cache_hit_count * 0.002, 4)
+
+    # Legacy fallback for query and token counts if LLMRequestLog is empty
     msg_query = select(func.count(Message.id)).where(
         Message.tenant_id == tenant.id,
         Message.role == "user"
     )
     msg_res = await db.execute(msg_query)
-    real_query_count = msg_res.scalar() or 0
+    legacy_query_count = msg_res.scalar() or 0
+    real_query_count = max(llm_req_count, legacy_query_count)
 
-    # 2. Real Token Consumption: sum of KB chunk tokens + chat message characters / 4
     chunk_tokens_query = select(func.coalesce(func.sum(DocumentChunk.token_count), 0)).where(
         DocumentChunk.tenant_id == tenant.id
     )
@@ -498,27 +601,80 @@ async def get_tenant_usage(tenant_id: str, db: AsyncSession = Depends(get_db)):
     msg_chars_res = await db.execute(msg_chars_query)
     chat_chars = msg_chars_res.scalar() or 0
     chat_tokens = int(chat_chars / 4)
+    legacy_tokens = kb_tokens + chat_tokens
 
-    real_tokens_used = kb_tokens + chat_tokens
+    real_tokens_used = max(llm_total_tokens, legacy_tokens)
 
-    # 3. Real Vector Storage MB: sum of document file sizes + Qdrant vector space
+    # 2. Vector storage MB
     doc_query = select(
         func.coalesce(func.sum(Document.size), 0),
         func.coalesce(func.sum(Document.chunk_count), 0)
     ).where(Document.tenant_id == tenant.id)
     doc_res = await db.execute(doc_query)
     raw_doc_bytes, total_chunks = doc_res.first() or (0, 0)
-
-    # 1024 dimension float32 vector is ~4KB + payload metadata
     vector_bytes = total_chunks * 1024 * 4
     total_bytes = raw_doc_bytes + vector_bytes
     real_storage_mb = round(total_bytes / (1024 * 1024), 2)
 
-    # 4. Real Billing Calculation: base cost + any overage
+    # 3. Model breakdown
+    model_breakdown_stmt = select(
+        LLMRequestLog.model,
+        func.count(LLMRequestLog.id).label("requests"),
+        func.coalesce(func.sum(LLMRequestLog.total_tokens), 0).label("tokens"),
+        func.coalesce(func.sum(LLMRequestLog.estimated_cost), 0.0).label("cost"),
+    ).where(LLMRequestLog.tenant_id == tenant.id).group_by(LLMRequestLog.model)
+    model_res = await db.execute(model_breakdown_stmt)
+    models_used = [
+        {
+            "model": row.model,
+            "requests": row.requests,
+            "tokens": int(row.tokens),
+            "cost": round(float(row.cost), 6),
+        }
+        for row in model_res.all()
+    ]
+
+    # 4. Daily usage series (last 7 days)
+    now = datetime.utcnow()
+    seven_days_ago = now - timedelta(days=7)
+    daily_metrics = [
+        {
+            "date": (now - timedelta(days=i)).date().isoformat(),
+            "queries": 0,
+            "tokens": 0,
+            "cost": 0.0,
+        }
+        for i in range(6, -1, -1)
+    ]
+    daily_stmt = select(
+        func.date(LLMRequestLog.created_at).label("day"),
+        func.count(LLMRequestLog.id).label("queries"),
+        func.coalesce(func.sum(LLMRequestLog.total_tokens), 0).label("tokens"),
+        func.coalesce(func.sum(LLMRequestLog.estimated_cost), 0.0).label("cost"),
+    ).where(
+        LLMRequestLog.tenant_id == tenant.id,
+        LLMRequestLog.created_at >= seven_days_ago
+    ).group_by(func.date(LLMRequestLog.created_at))
+    daily_res = await db.execute(daily_stmt)
+    daily_lookup = {
+        str(r.day): {
+            "queries": r.queries,
+            "tokens": int(r.tokens),
+            "cost": round(float(r.cost), 6),
+        }
+        for r in daily_res.all()
+    }
+    for item in daily_metrics:
+        if item["date"] in daily_lookup:
+            item["queries"] = daily_lookup[item["date"]]["queries"]
+            item["tokens"] = daily_lookup[item["date"]]["tokens"]
+            item["cost"] = daily_lookup[item["date"]]["cost"]
+
+    # 5. Real Billing Calculation: base cost + any overage + actual model spend
     base_cost = limits["base_cost"]
     overage_queries = max(0, real_query_count - limits["query_limit"])
     overage_cost = round(overage_queries * 0.005, 2)
-    estimated_bill = round(base_cost + overage_cost, 2)
+    estimated_bill = round(base_cost + overage_cost + llm_cost, 2)
 
     created_at = tenant.created_at or datetime.utcnow()
     cycle_ends = (created_at + timedelta(days=30)).isoformat()
@@ -530,12 +686,20 @@ async def get_tenant_usage(tenant_id: str, db: AsyncSession = Depends(get_db)):
         "subscription_status": getattr(tenant, "subscription_status", "active") or "active",
         "queries_this_month": real_query_count,
         "tokens_used": real_tokens_used,
+        "input_tokens": llm_input_tokens,
+        "output_tokens": llm_output_tokens,
+        "llm_cost": round(llm_cost, 6),
+        "cost_saved": cost_saved,
+        "cache_hit_rate": cache_hit_rate,
+        "avg_latency_ms": round(avg_latency_ms, 2),
         "vector_storage_mb": real_storage_mb,
         "query_limit": limits["query_limit"],
         "token_limit": limits["token_limit"],
         "base_cost": base_cost,
         "estimated_total_bill": estimated_bill,
         "billing_cycle_ends": cycle_ends,
+        "models_used": models_used,
+        "daily_metrics": daily_metrics,
     }
 
 

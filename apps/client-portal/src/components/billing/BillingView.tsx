@@ -260,6 +260,12 @@ export function BillingView({
                 style={{ width: `${Math.min(100, (tokenCount / (tokenLimit || 1)) * 100)}%` }}
               />
             </div>
+            {usage?.input_tokens !== undefined && usage?.output_tokens !== undefined && (
+              <div className="flex justify-between text-[10px] text-zinc-500 pt-1">
+                <span>Prompt: {usage.input_tokens.toLocaleString()}</span>
+                <span>Gen: {usage.output_tokens.toLocaleString()}</span>
+              </div>
+            )}
           </div>
 
           {/* Vector Storage */}
@@ -277,8 +283,51 @@ export function BillingView({
                 style={{ width: `${Math.min(100, (storageMb / 1000) * 100)}%` }}
               />
             </div>
+            {usage?.avg_latency_ms !== undefined && usage.avg_latency_ms > 0 && (
+              <div className="flex justify-between text-[10px] text-zinc-500 pt-1">
+                <span>Avg Latency:</span>
+                <span className="text-zinc-300">{usage.avg_latency_ms.toFixed(0)}ms</span>
+              </div>
+            )}
           </div>
         </div>
+
+        {/* Telemetry Savings & Cost Ledger */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 pt-2 border-t border-white/5 text-xs font-mono">
+          <div className="p-3 rounded-lg bg-[#050608]/60 border border-white/5 flex items-center justify-between">
+            <span className="text-zinc-400">Direct LLM Model Spend</span>
+            <span className="font-bold text-white">${(usage?.llm_cost ?? 0).toFixed(4)}</span>
+          </div>
+          <div className="p-3 rounded-lg bg-[#050608]/60 border border-white/5 flex items-center justify-between">
+            <span className="text-zinc-400">Cost Saved via L1/L2 Cache</span>
+            <span className="font-bold text-[#ccff00]">+${(usage?.cost_saved ?? 0).toFixed(4)}</span>
+          </div>
+          <div className="p-3 rounded-lg bg-[#050608]/60 border border-white/5 flex items-center justify-between">
+            <span className="text-zinc-400">Cache Hit Rate</span>
+            <span className="font-bold text-white">{((usage?.cache_hit_rate ?? 0) * 100).toFixed(1)}%</span>
+          </div>
+        </div>
+
+        {/* Models Used Ledger */}
+        {usage?.models_used && usage.models_used.length > 0 && (
+          <div className="space-y-3 pt-4 border-t border-white/5">
+            <h4 className="text-xs font-bold text-white uppercase tracking-wider font-mono">
+              Model Allocation &amp; Token Consumption
+            </h4>
+            <div className="divide-y divide-white/5 rounded-xl border border-white/10 overflow-hidden font-mono text-xs">
+              {usage.models_used.map((m, idx) => (
+                <div key={idx} className="p-3 bg-[#050608] flex items-center justify-between">
+                  <span className="font-semibold text-zinc-200">{m.model}</span>
+                  <div className="flex items-center gap-4 text-zinc-400 text-[11px]">
+                    <span>{m.requests} queries</span>
+                    <span>{m.tokens.toLocaleString()} tokens</span>
+                    <span className="font-bold text-white">${m.cost.toFixed(4)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

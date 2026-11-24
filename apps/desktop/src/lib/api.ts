@@ -115,6 +115,10 @@ export async function getTenantUsage(tenantId: string): Promise<any> {
   return apiFetch<any>(`/tenants/${tenantId}/usage`);
 }
 
+export async function getTenantsBillingSummary(): Promise<import("@/types").PlatformBillingSummary> {
+  return apiFetch<import("@/types").PlatformBillingSummary>("/tenants/billing/summary");
+}
+
 export async function updateTenantSubscription(
   tenantId: string,
   tier: string

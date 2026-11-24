@@ -106,12 +106,30 @@ export interface ClientUsage {
   subscription_status: string;
   queries_this_month: number;
   tokens_used: number;
+  input_tokens?: number;
+  output_tokens?: number;
+  llm_cost?: number;
+  cost_saved?: number;
+  cache_hit_rate?: number;
+  avg_latency_ms?: number;
   vector_storage_mb: number;
   query_limit: number;
   token_limit: number;
   base_cost: number;
   estimated_total_bill: number;
   billing_cycle_ends: string;
+  models_used?: Array<{
+    model: string;
+    requests: number;
+    tokens: number;
+    cost: number;
+  }>;
+  daily_metrics?: Array<{
+    date: string;
+    queries: number;
+    tokens: number;
+    cost: number;
+  }>;
 }
 
 export interface PlatformStats {

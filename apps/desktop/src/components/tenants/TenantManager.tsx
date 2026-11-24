@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { useTenants, useChatbots } from "@/hooks/useApi";
 import { useAppStore } from "@/store/appStore";
-import type { BusinessClient } from "@/types";
+import { getTenantUsage } from "@/lib/api";
+import type { BusinessClient, ClientUsage } from "@/types";
 import {
   Building2,
   Plus,
@@ -22,6 +23,10 @@ import {
   Mail,
   ChevronRight,
   Loader2,
+  TrendingUp,
+  DollarSign,
+  Activity,
+  Zap,
 } from "lucide-react";
 
 export function TenantManager() {
@@ -32,6 +37,7 @@ export function TenantManager() {
   const [searchQuery, setSearchQuery] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [handoffTenant, setHandoffTenant] = useState<BusinessClient | null>(null);
+  const [usageTenant, setUsageTenant] = useState<BusinessClient | null>(null);
   const [rotatingKeyId, setRotatingKeyId] = useState<string | null>(null);
 
   const filteredTenants = tenants.filter(
@@ -173,6 +179,12 @@ export function TenantManager() {
                     </div>
                   </div>
 
+                  {/* Plan & Spend Badge */}
+                  <div className="flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded-xl bg-muted/40 border border-border/50 font-mono my-2.5">
+                    <span className="text-muted-foreground">Tier: <strong className="text-foreground capitalize">{client.subscriptionTier || "Pro"}</strong></span>
+                    <span className="text-primary font-semibold">${client.monthlySpend || 99}/mo</span>
+                  </div>
+
                   {/* Tenant ID Badge */}
                   <div className="p-2.5 rounded-xl bg-background border border-border font-mono text-[10px] text-muted-foreground flex items-center justify-between mb-4">
                     <span className="truncate">ID: {client.id}</span>
@@ -193,6 +205,14 @@ export function TenantManager() {
                   </button>
 
                   <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setUsageTenant(client)}
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 font-medium transition-colors cursor-pointer text-[11px]"
+                      title="View Metering & Cost Ledger"
+                    >
+                      <TrendingUp size={12} />
+                      <span>Billing</span>
+                    </button>
                     <button
                       onClick={() => setHandoffTenant(client)}
                       className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 font-medium transition-colors cursor-pointer text-[11px]"
@@ -235,6 +255,191 @@ export function TenantManager() {
           onClose={() => setHandoffTenant(null)}
         />
       )}
+
+      {/* Tenant Metering & Billing Modal */}
+      {usageTenant && (
+        <TenantUsageModal
+          tenant={usageTenant}
+          onClose={() => setUsageTenant(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+// ── Tenant Metering & Billing Modal ──
+
+function TenantUsageModal({
+  tenant,
+  onClose,
+}: {
+  tenant: BusinessClient;
+  onClose: () => void;
+}) {
+  const [usage, setUsage] = useState<ClientUsage | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        setLoading(true);
+        const data = await getTenantUsage(tenant.id);
+        setUsage(data);
+      } catch (err) {
+        console.error("Failed to load tenant usage:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, [tenant.id]);
+
+  const queryCount = usage?.queries_this_month ?? 0;
+  const queryLimit = usage?.query_limit ?? 50000;
+  const tokenCount = usage?.tokens_used ?? 0;
+  const tokenLimit = usage?.token_limit ?? 10000000;
+  const storageMb = usage?.vector_storage_mb ?? 0.0;
+  const totalBill = usage?.estimated_total_bill ?? (tenant.monthlySpend || 99.0);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in font-sans">
+      <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-5 animate-scale-in">
+        {/* Header */}
+        <div className="flex items-center justify-between pb-3 border-b border-border">
+          <div className="flex items-center gap-2.5">
+            <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500">
+              <TrendingUp size={18} />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-foreground">
+                Tenant Metering &amp; Spend — {tenant.name}
+              </h2>
+              <p className="text-[11px] text-muted-foreground">
+                Plan: <strong className="text-foreground capitalize">{tenant.subscriptionTier || "Pro"}</strong> ({tenant.subscriptionStatus || "active"})
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {loading ? (
+          <div className="flex items-center justify-center h-48 gap-2 text-xs text-muted-foreground">
+            <Loader2 size={16} className="animate-spin text-primary" />
+            <span>Calculating real-time telemetry...</span>
+          </div>
+        ) : (
+          <div className="space-y-4 text-xs font-mono">
+            {/* Top Stat Overview */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="p-3 rounded-xl bg-muted/40 border border-border/60 space-y-1">
+                <span className="text-[10px] text-muted-foreground uppercase">Estimated Bill</span>
+                <div className="text-base font-extrabold text-foreground">${totalBill.toFixed(2)}</div>
+                <span className="text-[9px] text-muted-foreground">Base: ${usage?.base_cost ?? 99}/mo</span>
+              </div>
+              <div className="p-3 rounded-xl bg-muted/40 border border-border/60 space-y-1">
+                <span className="text-[10px] text-muted-foreground uppercase">Direct LLM Cost</span>
+                <div className="text-base font-extrabold text-emerald-500">${(usage?.llm_cost ?? 0).toFixed(4)}</div>
+                <span className="text-[9px] text-emerald-600 dark:text-emerald-400">Saved: +${(usage?.cost_saved ?? 0).toFixed(4)}</span>
+              </div>
+              <div className="p-3 rounded-xl bg-muted/40 border border-border/60 space-y-1 col-span-2 sm:col-span-1">
+                <span className="text-[10px] text-muted-foreground uppercase">Cache Hit Rate</span>
+                <div className="text-base font-extrabold text-foreground">{((usage?.cache_hit_rate ?? 0) * 100).toFixed(1)}%</div>
+                <span className="text-[9px] text-muted-foreground">Avg Latency: {(usage?.avg_latency_ms ?? 0).toFixed(0)}ms</span>
+              </div>
+            </div>
+
+            {/* Quota Progress Bars */}
+            <div className="p-4 rounded-xl bg-muted/20 border border-border/60 space-y-3">
+              {/* Queries */}
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-muted-foreground">Queries Quota:</span>
+                  <span className="font-semibold text-foreground">
+                    {queryCount.toLocaleString()} / {queryLimit.toLocaleString()}
+                  </span>
+                </div>
+                <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
+                  <div
+                    className="bg-primary h-full rounded-full transition-all"
+                    style={{ width: `${Math.min(100, (queryCount / (queryLimit || 1)) * 100)}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Tokens */}
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-muted-foreground">Tokens Processed:</span>
+                  <span className="font-semibold text-foreground">
+                    {tokenCount.toLocaleString()} / {tokenLimit.toLocaleString()}
+                  </span>
+                </div>
+                <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
+                  <div
+                    className="bg-emerald-500 h-full rounded-full transition-all"
+                    style={{ width: `${Math.min(100, (tokenCount / (tokenLimit || 1)) * 100)}%` }}
+                  />
+                </div>
+                {usage?.input_tokens !== undefined && usage?.output_tokens !== undefined && (
+                  <div className="flex justify-between text-[10px] text-muted-foreground pt-0.5">
+                    <span>Prompt Tokens: {usage.input_tokens.toLocaleString()}</span>
+                    <span>Completion Tokens: {usage.output_tokens.toLocaleString()}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Storage */}
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-muted-foreground">Vector Storage Used:</span>
+                  <span className="font-semibold text-foreground">{storageMb.toFixed(2)} MB / 1,000 MB</span>
+                </div>
+                <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
+                  <div
+                    className="bg-indigo-500 h-full rounded-full transition-all"
+                    style={{ width: `${Math.min(100, (storageMb / 1000) * 100)}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Model Breakdown */}
+            {usage?.models_used && usage.models_used.length > 0 && (
+              <div className="space-y-2 pt-2">
+                <h4 className="text-[11px] font-bold text-foreground uppercase tracking-wide">
+                  Model Allocation Breakdown
+                </h4>
+                <div className="divide-y divide-border/60 rounded-xl border border-border/60 overflow-hidden text-[11px]">
+                  {usage.models_used.map((m, idx) => (
+                    <div key={idx} className="p-2.5 bg-card flex items-center justify-between">
+                      <span className="font-semibold text-foreground">{m.model}</span>
+                      <div className="flex items-center gap-3 text-muted-foreground text-[10px]">
+                        <span>{m.requests} reqs</span>
+                        <span>{m.tokens.toLocaleString()} toks</span>
+                        <span className="font-bold text-foreground">${m.cost.toFixed(4)}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="pt-2 flex justify-end">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-semibold cursor-pointer"
+          >
+            Close
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

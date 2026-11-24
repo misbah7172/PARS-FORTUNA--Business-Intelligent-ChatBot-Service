@@ -244,12 +244,54 @@ export interface ClientUsage {
   subscription_status: string;
   queries_this_month: number;
   tokens_used: number;
+  input_tokens?: number;
+  output_tokens?: number;
+  llm_cost?: number;
+  cost_saved?: number;
+  cache_hit_rate?: number;
+  avg_latency_ms?: number;
   vector_storage_mb: number;
   query_limit: number;
   token_limit: number;
   base_cost: number;
   estimated_total_bill: number;
   billing_cycle_ends: string;
+  models_used?: Array<{
+    model: string;
+    requests: number;
+    tokens: number;
+    cost: number;
+  }>;
+  daily_metrics?: Array<{
+    date: string;
+    queries: number;
+    tokens: number;
+    cost: number;
+  }>;
+}
+
+export interface TenantBillingSummaryItem {
+  tenant_id: string;
+  tenant_name: string;
+  slug: string;
+  subscription_tier: string;
+  subscription_status: string;
+  base_cost: number;
+  queries: number;
+  tokens: number;
+  llm_cost: number;
+  estimated_total_bill: number;
+  query_limit: number;
+  token_limit: number;
+  quota_used_pct: number;
+}
+
+export interface PlatformBillingSummary {
+  tenants: TenantBillingSummaryItem[];
+  platform_total_revenue: number;
+  platform_total_llm_cost: number;
+  platform_gross_margin: number;
+  platform_total_tokens: number;
 }
 
 // ===== Settings Types =====
