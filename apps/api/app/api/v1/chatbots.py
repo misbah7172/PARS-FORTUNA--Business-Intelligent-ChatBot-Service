@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.domain.models import Chatbot, ChatbotConfig
 from app.api.v1.constants import DEFAULT_TENANT_UUID
+from app.services.security import encrypt_secret, decrypt_secret, mask_secret, is_masked_secret
 
 router = APIRouter(prefix="/chatbots", tags=["chatbots"])
 
@@ -93,13 +94,13 @@ async def list_chatbots(tenant_id: Optional[str] = Query(None), db: AsyncSession
                 "systemPrompt": cfg.system_prompt,
                 "llmProvider": cfg.llm_provider,
                 "llmModel": cfg.llm_model,
-                "llmApiKey": cfg.llm_api_key or "",
+                "llmApiKey": mask_secret(cfg.llm_api_key),
                 "temperature": cfg.temperature,
                 "maxTokens": cfg.max_tokens,
                 "topP": cfg.top_p,
                 "embeddingProvider": cfg.embedding_provider,
                 "embeddingModel": cfg.embedding_model,
-                "embeddingApiKey": cfg.embedding_api_key or "",
+                "embeddingApiKey": mask_secret(cfg.embedding_api_key),
                 "retrievalStrategy": cfg.retrieval_strategy,
                 "topK": cfg.top_k,
                 "rrfWeight": cfg.rrf_weight,
@@ -193,13 +194,13 @@ async def get_chatbot(chatbot_id: UUID, db: AsyncSession = Depends(get_db)):
             "systemPrompt": cfg.system_prompt,
             "llmProvider": cfg.llm_provider,
             "llmModel": cfg.llm_model,
-            "llmApiKey": cfg.llm_api_key or "",
+            "llmApiKey": mask_secret(cfg.llm_api_key),
             "temperature": cfg.temperature,
             "maxTokens": cfg.max_tokens,
             "topP": cfg.top_p,
             "embeddingProvider": cfg.embedding_provider,
             "embeddingModel": cfg.embedding_model,
-            "embeddingApiKey": cfg.embedding_api_key or "",
+            "embeddingApiKey": mask_secret(cfg.embedding_api_key),
             "retrievalStrategy": cfg.retrieval_strategy,
             "topK": cfg.top_k,
             "rrfWeight": cfg.rrf_weight,
@@ -298,6 +299,25 @@ async def create_chatbot_config_version(
 
     new_version = chatbot.active_config_version + 1
 
+    # Resolve API keys with encryption and mask preservation
+    prev_cfg_res = await db.execute(
+        select(ChatbotConfig)
+        .where(ChatbotConfig.chatbot_id == chatbot_id, ChatbotConfig.version == chatbot.active_config_version)
+    )
+    prev_cfg = prev_cfg_res.scalar_one_or_none()
+
+    llm_key = body.llm_api_key
+    if prev_cfg and (is_masked_secret(llm_key) or llm_key is None):
+        final_llm_key = prev_cfg.llm_api_key
+    else:
+        final_llm_key = encrypt_secret(llm_key)
+
+    emb_key = body.embedding_api_key
+    if prev_cfg and (is_masked_secret(emb_key) or emb_key is None):
+        final_emb_key = prev_cfg.embedding_api_key
+    else:
+        final_emb_key = encrypt_secret(emb_key)
+
     new_config = ChatbotConfig(
         id=uuid.uuid4(),
         chatbot_id=chatbot_id,
@@ -305,12 +325,12 @@ async def create_chatbot_config_version(
         system_prompt=body.system_prompt,
         llm_provider=body.llm_provider,
         llm_model=body.llm_model,
-        llm_api_key=body.llm_api_key or None,
+        llm_api_key=final_llm_key,
         temperature=body.temperature,
         max_tokens=body.max_tokens,
         embedding_provider=body.embedding_provider,
         embedding_model=body.embedding_model,
-        embedding_api_key=body.embedding_api_key or None,
+        embedding_api_key=final_emb_key,
         retrieval_strategy=body.retrieval_strategy,
         top_k=body.top_k,
         reranking_enabled=body.reranking_enabled,

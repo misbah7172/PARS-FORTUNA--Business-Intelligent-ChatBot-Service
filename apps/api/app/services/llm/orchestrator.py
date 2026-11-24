@@ -21,6 +21,7 @@ from app.services.llm.provider import BaseLLMProvider, ChatMessage, LLMGeneratio
 from app.services.embedding_service import EmbeddingService
 from app.services.retrieval.hybrid_retriever import HybridRetriever
 from app.services.retrieval.context_builder import build_context, BuiltContext
+from app.services.retrieval.reranker import reranker_service
 from app.services.response_cache import ExactCache, SemanticCache, CachedResponse
 from app.domain.stream_events import (
     MessageStartEvent,
@@ -36,6 +37,7 @@ from app.domain.stream_events import (
 
 from app.services.llm.models import LLMRequest, RoutingPolicy
 from app.services.llm.gateway import LLMGateway, llm_gateway
+from app.services.security import decrypt_secret
 
 logger = logging.getLogger("pars_fortuna.orchestrator")
 
@@ -129,6 +131,9 @@ class ChatOrchestrator:
         kb_ids = config.get("knowledge_base_ids", [])
         exact_cache_enabled = config.get("exact_cache_enabled", True)
         semantic_cache_enabled = config.get("semantic_cache_enabled", True)
+        reranking_enabled = config.get("reranking_enabled", False)
+        reranking_provider = config.get("reranking_provider", "local")
+        reranking_top_n = config.get("reranking_top_n", 5)
         embedding_svc = self._make_embedding_service(config)
 
         # 2. Check L1 Exact Cache
@@ -229,6 +234,7 @@ class ChatOrchestrator:
         # 5. Hybrid Retrieval
         context: Optional[BuiltContext] = None
         if kb_ids:
+            candidate_k = max(top_k * 2, top_k + 5) if reranking_enabled else top_k
             chunks = await self.retriever.search(
                 query=user_message,
                 query_embedding=query_embedding,
@@ -236,8 +242,16 @@ class ChatOrchestrator:
                 tenant_id=str(tenant_id),
                 db=db,
                 strategy=retrieval_strategy,
-                top_k=top_k,
+                top_k=candidate_k,
             )
+            if chunks and reranking_enabled:
+                chunks = await reranker_service.rerank(
+                    query=user_message,
+                    chunks=chunks,
+                    top_n=reranking_top_n or top_k,
+                    provider=reranking_provider,
+                    api_key=config.get("llm_api_key") or "",
+                )
             if chunks:
                 context = build_context(
                     chunks=chunks,
@@ -389,6 +403,9 @@ class ChatOrchestrator:
             kb_ids = config.get("knowledge_base_ids", [])
             exact_cache_enabled = config.get("exact_cache_enabled", True)
             semantic_cache_enabled = config.get("semantic_cache_enabled", True)
+            reranking_enabled = config.get("reranking_enabled", False)
+            reranking_provider = config.get("reranking_provider", "local")
+            reranking_top_n = config.get("reranking_top_n", 5)
             embedding_svc = self._make_embedding_service(config)
 
             # Emit message_start
@@ -611,6 +628,7 @@ class ChatOrchestrator:
             context: Optional[BuiltContext] = None
             citations_list = []
             if kb_ids:
+                candidate_k = max(top_k * 2, top_k + 5) if reranking_enabled else top_k
                 chunks = await self.retriever.search(
                     query=user_message,
                     query_embedding=query_embedding,
@@ -618,8 +636,16 @@ class ChatOrchestrator:
                     tenant_id=str(tenant_id),
                     db=db,
                     strategy=retrieval_strategy,
-                    top_k=top_k,
+                    top_k=candidate_k,
                 )
+                if chunks and reranking_enabled:
+                    chunks = await reranker_service.rerank(
+                        query=user_message,
+                        chunks=chunks,
+                        top_n=reranking_top_n or top_k,
+                        provider=reranking_provider,
+                        api_key=config.get("llm_api_key") or "",
+                    )
                 if chunks:
                     context = build_context(
                         chunks=chunks,
@@ -638,6 +664,7 @@ class ChatOrchestrator:
                     "request_id": req_id,
                     "chunks_found": len(citations_list),
                     "strategy": retrieval_strategy,
+                    "reranked": bool(reranking_enabled),
                 },
             }
 
@@ -928,13 +955,13 @@ class ChatOrchestrator:
             return {
                 "model": config.llm_model,
                 "provider": config.llm_provider,
-                "llm_api_key": config.llm_api_key or "",
+                "llm_api_key": decrypt_secret(config.llm_api_key) or "",
                 "temperature": config.temperature,
                 "max_tokens": config.max_tokens,
                 "top_p": config.top_p,
                 "embedding_provider": config.embedding_provider,
                 "embedding_model": config.embedding_model,
-                "embedding_api_key": config.embedding_api_key or "",
+                "embedding_api_key": decrypt_secret(config.embedding_api_key) or "",
                 "retrieval_strategy": config.retrieval_strategy,
                 "top_k": config.top_k,
                 "rrf_weight": config.rrf_weight,
