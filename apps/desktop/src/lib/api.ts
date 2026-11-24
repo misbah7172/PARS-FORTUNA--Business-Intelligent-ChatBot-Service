@@ -3,7 +3,14 @@
  * All desktop ↔ API communication goes through this module.
  */
 
-const API_BASE = "http://localhost:8000/api/v1";
+// Resolve API base URL from environment (Render / Docker / Custom port) or fallback to local backend
+const RAW_API_URL = (
+  (typeof import.meta !== "undefined" && import.meta.env && (import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL)) ||
+  "http://localhost:8000"
+).replace(/\/+$/, "");
+
+export const API_ROOT = RAW_API_URL.endsWith("/api/v1") ? RAW_API_URL.replace(/\/api\/v1$/, "") : RAW_API_URL;
+export const API_BASE = RAW_API_URL.endsWith("/api/v1") ? RAW_API_URL : `${RAW_API_URL}/api/v1`;
 
 // ── Generic fetch wrapper ──
 
