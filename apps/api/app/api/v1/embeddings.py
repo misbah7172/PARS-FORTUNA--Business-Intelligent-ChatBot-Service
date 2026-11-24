@@ -18,8 +18,8 @@ router = APIRouter(prefix="/embeddings", tags=["embeddings"])
 def _get_embedding_service(use_cache: bool = True) -> EmbeddingService:
     """Build the embedding service with provider, Qdrant, and optional cache."""
     from app.config import settings
-    from qdrant_client import QdrantClient
-    import redis.asyncio as aioredis
+    from app.infrastructure.qdrant_client import get_qdrant_client
+    from app.infrastructure.redis_client import get_redis_client
 
     provider = get_embedding_provider(
         provider=getattr(settings, "embedding_provider", "gemini"),
@@ -27,17 +27,11 @@ def _get_embedding_service(use_cache: bool = True) -> EmbeddingService:
         api_key=getattr(settings, "google_api_key", "") or getattr(settings, "openai_api_key", ""),
     )
 
-    qdrant = QdrantClient(
-        host=settings.qdrant_host,
-        port=settings.qdrant_port,
-    )
+    qdrant = get_qdrant_client()
 
     cache = None
     if use_cache:
-        redis_client = aioredis.from_url(
-            settings.redis_url,
-            decode_responses=True,
-        )
+        redis_client = get_redis_client()
         cache = EmbeddingCache(redis_client)
 
     return EmbeddingService(provider=provider, qdrant=qdrant, cache=cache)

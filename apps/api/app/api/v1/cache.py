@@ -19,11 +19,11 @@ router = APIRouter(prefix="/cache", tags=["cache"])
 def _get_cache_manager() -> CacheManager:
     """Build cache manager from config."""
     from app.config import settings
-    from qdrant_client import QdrantClient
-    import redis.asyncio as aioredis
+    from app.infrastructure.qdrant_client import get_qdrant_client
+    from app.infrastructure.redis_client import get_redis_client
 
-    redis_client = aioredis.from_url(settings.redis_url, decode_responses=True)
-    qdrant = QdrantClient(host=settings.qdrant_host, port=settings.qdrant_port)
+    redis_client = get_redis_client()
+    qdrant = get_qdrant_client()
 
     provider = get_embedding_provider(
         provider=getattr(settings, "embedding_provider", "stub"),

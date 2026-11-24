@@ -29,8 +29,8 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 def _build_orchestrator() -> ChatOrchestrator:
     """Build chat orchestrator with all multi-tier dependencies."""
     from app.config import settings
-    from qdrant_client import QdrantClient
-    import redis.asyncio as aioredis
+    from app.infrastructure.qdrant_client import get_qdrant_client
+    from app.infrastructure.redis_client import get_redis_client
 
     # LLM provider
     llm = get_llm_provider(
@@ -51,8 +51,8 @@ def _build_orchestrator() -> ChatOrchestrator:
         model=getattr(settings, "embedding_model", "text-embedding-004"),
         api_key=getattr(settings, "google_api_key", "") or getattr(settings, "openai_api_key", ""),
     )
-    qdrant = QdrantClient(host=settings.qdrant_host, port=settings.qdrant_port)
-    redis_client = aioredis.from_url(settings.redis_url, decode_responses=True)
+    qdrant = get_qdrant_client()
+    redis_client = get_redis_client()
     cache = EmbeddingCache(redis_client)
     embedding_service = EmbeddingService(provider=emb_provider, qdrant=qdrant, cache=cache)
 

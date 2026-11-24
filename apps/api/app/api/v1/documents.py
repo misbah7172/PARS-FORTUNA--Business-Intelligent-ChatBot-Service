@@ -20,15 +20,9 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 
 
 def _get_minio_client():
-    """Get MinIO client instance."""
-    from app.config import settings
-    from minio import Minio
-    return Minio(
-        settings.minio_endpoint,
-        access_key=settings.minio_access_key,
-        secret_key=settings.minio_secret_key,
-        secure=False,
-    )
+    """Get MinIO / S3 object storage client instance."""
+    from app.infrastructure.minio_client import get_minio_client
+    return get_minio_client()
 
 
 @router.post("/upload", status_code=201)

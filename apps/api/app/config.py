@@ -20,16 +20,21 @@ class Settings(BaseSettings):
     qdrant_host: str = "localhost"
     qdrant_port: int = 6333
     qdrant_grpc_port: int = 6334
+    qdrant_url: str | None = None          # Cloud URL (e.g. https://xxx.cloud.qdrant.io:6333)
+    qdrant_api_key: str | None = None      # Cloud Qdrant API key
+    qdrant_timeout: float = 10.0
 
-    # ── Redis ──
+    # ── Redis (Local or Upstash TLS) ──
     redis_url: str = "redis://localhost:6379/0"
+    redis_ssl_cert_reqs: str | None = None # Optional SSL cert validation (e.g. 'none' or auto)
 
-    # ── MinIO ──
+    # ── MinIO / S3 Object Storage (Local MinIO, AWS S3, Cloudflare R2) ──
     minio_endpoint: str = "localhost:9000"
     minio_access_key: str = "minioadmin"
     minio_secret_key: str = "minioadmin"
     minio_bucket: str = "rag-documents"
-    minio_secure: bool = False
+    minio_secure: bool = False             # Set True for AWS S3 / Cloudflare R2 HTTPS
+    minio_region: str | None = None        # e.g. 'us-east-1' or 'auto'
 
     # ── API ──
     api_host: str = "0.0.0.0"
