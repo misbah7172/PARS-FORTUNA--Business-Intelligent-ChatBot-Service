@@ -8,6 +8,7 @@ import {
   Zap,
   Activity,
   Menu,
+  X,
 } from "lucide-react";
 import type { Chatbot } from "../types";
 
@@ -19,6 +20,8 @@ interface HeaderProps {
   onNewChat: () => void;
   onToggleSidebar: () => void;
   isBackendConnected: boolean;
+  isEmbedded?: boolean;
+  onCloseWidget?: () => void;
 }
 
 export function Header({
@@ -29,7 +32,62 @@ export function Header({
   onNewChat,
   onToggleSidebar,
   isBackendConnected,
+  isEmbedded,
+  onCloseWidget,
 }: HeaderProps) {
+  if (isEmbedded) {
+    const selectedBot = chatbots.find((b) => b.id === selectedBotId);
+    return (
+      <header className="h-13 border-b border-white/10 bg-[#07080c] px-3.5 flex items-center justify-between shrink-0 select-none z-20">
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={onToggleSidebar}
+            className="p-1 rounded-lg text-neutral-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+            title="Toggle History Sidebar"
+          >
+            <Menu size={16} />
+          </button>
+          <div className="w-7 h-7 rounded-lg bg-[#090a0f] border border-white/10 flex items-center justify-center shadow-[0_0_8px_rgba(204,255,0,0.2)]">
+            <FortunaLogo size={15} glow />
+          </div>
+          <div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-bold text-white tracking-wide truncate max-w-[160px]">
+                {selectedBot ? `${selectedBot.avatar || "🤖"} ${selectedBot.name}` : "Fortuna AI Assistant"}
+              </span>
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  isBackendConnected ? "bg-[#ccff00] animate-pulse" : "bg-rose-500"
+                }`}
+                title={isBackendConnected ? "Connected" : "Offline"}
+              />
+            </div>
+            <p className="text-[9px] text-neutral-400 font-mono">PARS FORTUNA</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <button
+            onClick={onNewChat}
+            className="p-1.5 rounded-lg text-neutral-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+            title="Start fresh conversation"
+          >
+            <Plus size={16} className="text-[#ccff00]" />
+          </button>
+          {onCloseWidget && (
+            <button
+              onClick={onCloseWidget}
+              className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+              title="Minimize chat"
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
+      </header>
+    );
+  }
+
   return (
     <header className="h-14 border-b border-white/10 bg-[#07080c] px-4 flex items-center justify-between shrink-0 select-none z-20">
       {/* Left Brand & Sidebar Toggle */}

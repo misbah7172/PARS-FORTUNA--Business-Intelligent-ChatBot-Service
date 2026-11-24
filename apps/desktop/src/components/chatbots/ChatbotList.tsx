@@ -34,6 +34,7 @@ export function ChatbotList() {
   const [searchQuery, setSearchQuery] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [credentialsBot, setCredentialsBot] = useState<Chatbot | null>(null);
+  const [embedBot, setEmbedBot] = useState<Chatbot | null>(null);
 
   const { chatbots, isLive, add, update, saveConfig, remove } = useChatbots();
   const { knowledgeBases } = useKnowledgeBases();
@@ -178,18 +179,32 @@ export function ChatbotList() {
             </div>
 
             <div className="flex items-center justify-between pt-3 border-t border-border/60 text-[11px] text-muted-foreground">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setCredentialsBot(cb);
-                }}
-                className="flex items-center gap-1.5 px-2 py-1 rounded-md text-muted-foreground hover:text-primary hover:bg-muted/80 transition-colors cursor-pointer"
-                title="Get Client API Credentials"
-              >
-                <Key size={12} />
-                <span>API Keys</span>
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCredentialsBot(cb);
+                  }}
+                  className="flex items-center gap-1.5 px-2 py-1 rounded-md text-muted-foreground hover:text-primary hover:bg-muted/80 transition-colors cursor-pointer"
+                  title="Get Client API Credentials"
+                >
+                  <Key size={12} />
+                  <span>API Keys</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setEmbedBot(cb);
+                  }}
+                  className="flex items-center gap-1.5 px-2 py-1 rounded-md text-muted-foreground hover:text-primary hover:bg-muted/80 transition-colors cursor-pointer"
+                  title="Get Website Embed Snippet"
+                >
+                  <Code2 size={12} />
+                  <span>Embed</span>
+                </button>
+              </div>
               <span className="flex items-center gap-1 text-primary font-medium opacity-0 group-hover:opacity-100 transition-opacity">
                 Configure <ChevronRight size={13} />
               </span>
@@ -229,6 +244,15 @@ export function ChatbotList() {
           chatbot={credentialsBot}
           tenants={tenants}
           onClose={() => setCredentialsBot(null)}
+        />
+      )}
+
+      {/* Embed Modal Dialog */}
+      {embedBot && (
+        <ChatbotEmbedModal
+          chatbot={embedBot}
+          tenants={tenants}
+          onClose={() => setEmbedBot(null)}
         />
       )}
     </div>
@@ -1420,6 +1444,167 @@ print("AI Response:", response["content"])`;
                 <span>{copiedKey === "code" ? "Copied" : "Copy Code"}</span>
               </button>
             </div>
+          </div>
+        </div>
+
+        <div className="flex justify-end pt-2 border-t border-border">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-1.5 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-opacity cursor-pointer"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ChatbotEmbedModal({
+  chatbot,
+  tenants,
+  onClose,
+}: {
+  chatbot: any;
+  tenants: any[];
+  onClose: () => void;
+}) {
+  const [position, setPosition] = useState<"bottom-right" | "bottom-left">("bottom-right");
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [copied, setCopied] = useState(false);
+
+  const tenant = tenants.find((t) => t.id === chatbot.tenantId) || tenants[0];
+  const tenantId = tenant?.id || chatbot.tenantId || "default";
+  const clientApiKey = tenant?.apiKey || "pf_live_default_dev_key";
+  const chatHost = "http://localhost:5175";
+
+  const embedSnippet = `<!-- PARS FORTUNA — Live Chatbot Widget -->
+<script
+  src="${chatHost}/embed.js"
+  data-chatbot-id="${chatbot.id}"
+  data-tenant-id="${tenantId}"
+  data-api-key="${clientApiKey}"
+  data-position="${position}"
+  data-theme="${theme}"
+  data-title="Chat with ${chatbot.name}"
+  defer>
+</script>`;
+
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(embedSnippet);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4 animate-in fade-in duration-150">
+      <div className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-border">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+              <Code2 size={16} />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-foreground">Website Embed Snippet</h3>
+              <p className="text-[11px] text-muted-foreground">{chatbot.name}</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+          >
+            <X size={15} />
+          </button>
+        </div>
+
+        {/* Options */}
+        <div className="grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <label className="block font-medium text-foreground mb-1">Screen Position</label>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPosition("bottom-right")}
+                className={cn(
+                  "py-1.5 px-2 rounded-lg border text-center transition-all cursor-pointer font-medium text-[11px]",
+                  position === "bottom-right"
+                    ? "border-primary bg-primary/15 text-primary font-semibold"
+                    : "border-border hover:bg-muted text-muted-foreground"
+                )}
+              >
+                Bottom Right
+              </button>
+              <button
+                type="button"
+                onClick={() => setPosition("bottom-left")}
+                className={cn(
+                  "py-1.5 px-2 rounded-lg border text-center transition-all cursor-pointer font-medium text-[11px]",
+                  position === "bottom-left"
+                    ? "border-primary bg-primary/15 text-primary font-semibold"
+                    : "border-border hover:bg-muted text-muted-foreground"
+                )}
+              >
+                Bottom Left
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-medium text-foreground mb-1">Theme</label>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => setTheme("dark")}
+                className={cn(
+                  "py-1.5 px-2 rounded-lg border text-center transition-all cursor-pointer font-medium text-[11px]",
+                  theme === "dark"
+                    ? "border-primary bg-primary/15 text-primary font-semibold"
+                    : "border-border hover:bg-muted text-muted-foreground"
+                )}
+              >
+                Dark (Neon)
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme("light")}
+                className={cn(
+                  "py-1.5 px-2 rounded-lg border text-center transition-all cursor-pointer font-medium text-[11px]",
+                  theme === "light"
+                    ? "border-primary bg-primary/15 text-primary font-semibold"
+                    : "border-border hover:bg-muted text-muted-foreground"
+                )}
+              >
+                Light
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Code Snippet Box */}
+        <div className="space-y-1.5">
+          <div className="flex justify-between items-center text-xs">
+            <span className="font-semibold text-foreground">HTML Snippet</span>
+            <span className="text-[10px] text-muted-foreground font-mono">Paste before &lt;/body&gt;</span>
+          </div>
+          <div className="relative rounded-xl border border-border bg-muted/50 p-3 font-mono text-[10px] overflow-x-auto">
+            <pre className="text-foreground whitespace-pre select-all leading-relaxed">{embedSnippet}</pre>
+            <button
+              onClick={copyToClipboard}
+              className="absolute top-2 right-2 flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-md border border-border bg-card hover:bg-muted text-foreground transition-all cursor-pointer shadow-xs"
+            >
+              {copied ? (
+                <>
+                  <Check size={12} className="text-emerald-500" />
+                  <span className="text-emerald-500">Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Copy size={12} />
+                  <span>Copy Code</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
 

@@ -11,7 +11,9 @@ import {
   RefreshCw,
   FileText,
   ShieldCheck,
+  Code,
 } from "lucide-react";
+import { EmbedWidgetModal } from "./EmbedWidgetModal";
 
 export function ChatbotPreview({
   chatbot,
@@ -26,6 +28,7 @@ export function ChatbotPreview({
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const [embedModalOpen, setEmbedModalOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -117,13 +120,25 @@ export function ChatbotPreview({
           </div>
         </div>
 
-        <button
-          onClick={handleResetSession}
-          className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#12141c] transition-colors cursor-pointer"
-          title="Reset conversation session"
-        >
-          <RefreshCw size={13} />
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setEmbedModalOpen(true)}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#ccff00]/10 hover:bg-[#ccff00]/20 border border-[#ccff00]/25 text-[#ccff00] text-[11px] font-semibold transition-all cursor-pointer shadow-[0_0_8px_rgba(204,255,0,0.1)]"
+            title="Get embed code snippet for your website"
+          >
+            <Code size={13} />
+            <span>Embed Widget</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleResetSession}
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#12141c] transition-colors cursor-pointer"
+            title="Reset conversation session"
+          >
+            <RefreshCw size={13} />
+          </button>
+        </div>
       </div>
 
       {/* Messages */}
@@ -200,6 +215,13 @@ export function ChatbotPreview({
           {streaming ? <Loader2 size={15} className="animate-spin text-[#050608]" /> : <Send size={15} />}
         </button>
       </form>
+
+      <EmbedWidgetModal
+        isOpen={embedModalOpen}
+        onClose={() => setEmbedModalOpen(false)}
+        chatbot={chatbot}
+        activeTenant={activeTenant}
+      />
     </div>
   );
 }

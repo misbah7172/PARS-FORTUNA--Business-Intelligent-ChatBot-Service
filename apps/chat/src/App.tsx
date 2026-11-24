@@ -24,13 +24,29 @@ import type {
 } from "./types";
 
 export function App() {
-  const [config, setConfig] = useState<ConnectionConfig>(getStoredConfig());
+  const urlParams = new URLSearchParams(window.location.search);
+  const isEmbedded = urlParams.get("embed") === "true";
+  const urlBotId = urlParams.get("bot");
+  const urlApiKey = urlParams.get("key");
+  const urlApiUrl = urlParams.get("api");
+
+  const [config, setConfig] = useState<ConnectionConfig>(() => {
+    const stored = getStoredConfig();
+    if (urlApiUrl || urlApiKey) {
+      return {
+        ...stored,
+        apiUrl: urlApiUrl || stored.apiUrl,
+        apiKey: urlApiKey || stored.apiKey,
+      };
+    }
+    return stored;
+  });
   const [isBackendConnected, setIsBackendConnected] = useState(false);
   const [credentialsOpen, setCredentialsOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [chatbots, setChatbots] = useState<Chatbot[]>([]);
-  const [selectedBotId, setSelectedBotId] = useState<string>("");
+  const [selectedBotId, setSelectedBotId] = useState<string>(urlBotId || "");
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConvId, setActiveConvId] = useState<string>("");
@@ -51,12 +67,14 @@ export function App() {
 
       const bots = await listChatbots();
       setChatbots(bots);
-      if (bots.length > 0) {
+      if (urlBotId && bots.some((b) => b.id === urlBotId)) {
+        setSelectedBotId(urlBotId);
+      } else if (bots.length > 0 && !selectedBotId) {
         setSelectedBotId(bots[0].id);
       }
     }
     init();
-  }, [config.apiUrl]);
+  }, [config.apiUrl, urlBotId]);
 
   // 2. Load Conversations when Bot changes
   useEffect(() => {
@@ -250,6 +268,12 @@ export function App() {
         onNewChat={handleNewChat}
         onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
         isBackendConnected={isBackendConnected}
+        isEmbedded={isEmbedded}
+        onCloseWidget={() => {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: "fortuna:close" }, "*");
+          }
+        }}
       />
 
       {/* Main Workspace Layout */}
